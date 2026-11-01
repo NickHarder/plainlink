@@ -3,7 +3,7 @@ type: Audit Area
 title: "Audit, compliance: privacy, data disclosure and the two stores' review rules"
 description: The compliance findings of the audit, with no model provider to assess, on Firefox's required data-collection declaration and source upload, the Chrome Web Store's disclosure of locally handled browsing data and review of broad host access, and storage.sync carrying data off the machine.
 tags: [audit, compliance, privacy]
-status: draft
+status: stable
 generated: { by: claude-code/claude-opus-5-5, at: 2026-11-01T20:25:00Z }
 sources:
   - id: amo-consent
@@ -38,6 +38,9 @@ sources:
     title: MDN browser-compat-data, webextensions, read 2026-11-01
   - id: plan
     resource: /PLAN.md
+verified:
+  - { by: human:nickharder, at: 2026-11-01T20:50:13Z }
+approved_sha256: 9694726bb917e8528be58884ba11594b4bbe5a2042712315992440f4806c1e68
 ---
 
 # Compliance

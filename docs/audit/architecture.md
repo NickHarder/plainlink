@@ -3,7 +3,7 @@ type: Audit Area
 title: "Audit, architecture: how declarativeNetRequest, the popup, the clipboard and Firefox behave"
 description: The architecture findings of the audit, each reproduced in headless Chromium or read from MDN's compatibility data, on how redirect rules combine, where an exemption must live, what Firefox lacks, wrappers, the clipboard and the address bar.
 tags: [audit, architecture]
-status: draft
+status: stable
 generated: { by: claude-code/claude-opus-5-5, at: 2026-11-01T20:25:00Z }
 sources:
   - id: probes
@@ -20,6 +20,9 @@ sources:
     title: MDN, manifest.json host_permissions
   - id: plan
     resource: /PLAN.md
+verified:
+  - { by: human:nickharder, at: 2026-11-01T20:50:12Z }
+approved_sha256: 0d829f033e8bb173bf02bd5b7085c2888503f063ef4d9801c139ac1e048e5221
 ---
 
 # Architecture

@@ -3,7 +3,7 @@ type: Audit Area
 title: "Audit, performance: what a cleaning redirect costs and how far the platform's limits are"
 description: The performance findings of the audit, reproduced in headless Chromium, on the time a removeParams redirect adds, the rule and storage limits against the plan's needs, and a start-up race in observation.
 tags: [audit, performance]
-status: draft
+status: stable
 generated: { by: claude-code/claude-opus-5-5, at: 2026-11-01T20:25:00Z }
 sources:
   - id: probes
@@ -12,6 +12,9 @@ sources:
   - id: dnr-ref
     resource: https://developer.chrome.com/docs/extensions/reference/api/declarativeNetRequest
     title: Chrome's declarativeNetRequest reference
+verified:
+  - { by: human:nickharder, at: 2026-11-01T20:50:12Z }
+approved_sha256: 033aa83e2999765c41f32306a2dcf636ed2c245c15cc3b2ef43a84e9a5a04910
 ---
 
 # Performance

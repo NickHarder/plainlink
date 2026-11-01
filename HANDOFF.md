@@ -19,7 +19,7 @@ Last updated: 2026-11-01, after the architecture gate (gates 0 to 3 drafted).
 
 ## Open, for the owner
 
-- Review gates 0 to 3 in one sitting (`make review`): plan, method, deliverables, audit, users, architecture.
+- **Gates 0 to 3 are approved on your word but not reviewed** (2026-11-01, `docs/log.md`). Review them in one sitting (`make review`); `make docs-reopen DOC=<file>` reopens any you disagree with.
 - Confirm or correct the **Assumption:** fields in `docs/USERS.md` and the defaults AD-01 to AD-09 (notably AD-04, `storage.local` over `storage.sync`).
 - Say whether to push `claude/clever-goldberg-ttqj26`.
 - Then gate 4, `define-key-metrics`, and the tracer bullet (Phase 1).

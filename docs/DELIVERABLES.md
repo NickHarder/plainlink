@@ -3,13 +3,16 @@ type: Deliverables
 title: "Deliverables: every requirement of Link Cleaner, where it is met and how it is proved"
 description: One row for each requirement of the brief and of the owner's kickoff answers, with its status, the phase of the plan that meets it and the proof.
 tags: [plan, kickoff]
-status: draft
+status: stable
 generated: { by: claude-code/2.1.316, at: 2026-11-01T20:36:02Z }
 sources:
   - id: brief
     resource: ../BRIEF.md
   - id: owner
     resource: "The owner's answers and messages in the kickoff session, 2026-11-01"
+verified:
+  - { by: human:nickharder, at: 2026-11-01T20:50:10Z }
+approved_sha256: ad17379d6c0be809713dcaca6224011c584b7d7d9dd3345cd228547f45e43739
 ---
 
 # Requirements

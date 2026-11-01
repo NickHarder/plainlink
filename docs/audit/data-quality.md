@@ -3,7 +3,7 @@ type: Audit Area
 title: "Audit, data quality: the rule data, and the parameters that look like tracking but are not"
 description: The data-quality findings of the audit, on the parameter list Link Cleaner removes rather than a dataset, from a committed profile script and the Chromium probes of how removeParams matches and rewrites a query.
 tags: [audit, data-quality]
-status: draft
+status: stable
 generated: { by: claude-code/claude-opus-5-5, at: 2026-11-01T20:25:00Z }
 sources:
   - id: profile
@@ -26,6 +26,9 @@ sources:
     title: WordPress WP_Query, the s search parameter
   - id: plan
     resource: /PLAN.md
+verified:
+  - { by: human:nickharder, at: 2026-11-01T20:50:12Z }
+approved_sha256: 771fac57a947f9983c4d1360cad38fadc34bf9fc80bc100b937ee433f8b5c8d5
 ---
 
 # Data quality
