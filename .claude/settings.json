@@ -1,0 +1,131 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(make gate)",
+      "Bash(make gate-*)",
+      "Bash(make checks)",
+      "Bash(make check C=*)",
+      "Bash(make docs-index)",
+      "Bash(make docs-find *)",
+      "Bash(make docs-status)",
+      "Bash(make docs-touch *)",
+      "Bash(make docs-log *)",
+      "Bash(make look-ahead)",
+      "Bash(make review)",
+      "Bash(make review *)",
+      "Bash(make blockers)",
+      "Bash(make blockers *)",
+      "Bash(make status)",
+      "Bash(make status *)",
+      "Bash(make handoff-facts)",
+      "Bash(make handoff-facts *)",
+      "Bash(make skill-costs)",
+      "Bash(make skill-costs *)",
+      "Bash(make trace)",
+      "Bash(make kit-files)",
+      "Bash(make kit-files *)",
+      "Bash(make security-scan)",
+      "Bash(scripts/okf_bundle.py review-plan *)",
+      "Bash(scripts/okf_bundle.py answer *)",
+      "Bash(scripts/okf_bundle.py named *)",
+      "Bash(scripts/owner_words.py)",
+      "Bash(scripts/owner_words.py *)",
+      "Bash(make help)",
+      "Bash(git status)",
+      "Bash(git status *)",
+      "Bash(git diff)",
+      "Bash(git diff *)",
+      "Bash(git log)",
+      "Bash(git log *)"
+    ],
+    "deny": [
+      "Read(.env)",
+      "Read(.env.*)",
+      "Read(!.env.example)"
+    ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/scripts/cloud_start.sh",
+            "timeout": 300
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/scripts/stand_by.py",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/scripts/guard.py",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Write|Edit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/scripts/guard.py",
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/scripts/rules_context.py",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Skill",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/scripts/skill_costs.py hook",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/scripts/docs_index_hook.py",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/scripts/stop_check.sh",
+            "timeout": 300
+          }
+        ]
+      }
+    ]
+  }
+}

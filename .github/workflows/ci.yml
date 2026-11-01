@@ -1,0 +1,159 @@
+# CI for Link Cleaner.
+#
+# Every pull request runs every check, whatever it changed: a green run is the proof, with no path
+# filter to second-guess. The jobs do not wait for one another. No job is allowed to fail.
+#
+# Runs for pull requests, for a push to the default branch (main or master) and for manual runs, never
+# for a push to any other branch or for a tag: the same checks run on the laptop first, through
+# `make gate`, and a tag names a commit the default branch already ran.
+#
+# Every action is named by its commit, with the version beside it. A tag can be moved to other code
+# by whoever owns the action, and a commit cannot. To move to a newer version, change both.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+# A new push to a pull request cancels the run it supersedes.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # Every skill says when to use it and carries a version (scripts/check_skills.sh).
+  skills:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - run: scripts/check_skills.sh
+
+  # docs/ is a conformant knowledge bundle (scripts/okf_bundle.py). uv runs the check from the
+  # versions its own lock file pins. The whole history, so that the drift of a concept's sources
+  # and the words a concept changed since its review are read, as they are on a machine.
+  okf-bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      UV_FROZEN: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
+      - run: scripts/okf_bundle.py check docs --repository .
+      - run: scripts/okf_bundle.py dashboard docs --out "$${{ runner.temp }}/review.html" --owner ci
+
+
+  # The project's own checks, in any language (scripts/checks.conf and scripts/checks.kit.conf), after
+  # the toolchain setup the project keeps in .github/actions/project-setup. With no checks, it passes.
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: ./.github/actions/project-setup
+      - run: scripts/gate.sh --checks lint --from project
+      - run: scripts/gate.sh --checks tests --from project
+
+  # The TypeScript layer in .: strict types, Biome and vitest (the kit's checks
+  # ts-types, ts-lint and ts-unit, as the gate runs them), then npm audit, which needs the network
+  # and so runs here and not in the gate.
+  typescript:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
+        with:
+          node-version-file: ./.nvmrc
+          cache: npm
+          cache-dependency-path: ./package-lock.json
+      - run: npm ci --prefix . --no-audit --no-fund
+      - run: scripts/gate.sh --check ts-types
+      - run: scripts/gate.sh --check ts-lint
+      - run: scripts/gate.sh --check ts-unit
+      - run: npm audit --prefix . --audit-level=high
+
+  # What this pull request weakened against its base (scripts/check_weakening.py): a core eval case
+  # whose expectation changed with no history entry is red; a lowered threshold, a rewritten baseline
+  # or a test taken out is said, for the pull request's text to explain.
+  weakening:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          # The whole history, so the pull request's base branch is there to compare against.
+          fetch-depth: 0
+      - run: scripts/check_weakening.py --base "origin/$BASE_REF"
+        env:
+          BASE_REF: ${{ github.base_ref }}
+
+  # The notes this pull request is to read before it merges: the look-ahead's (scripts/look_ahead.py,
+  # what else may have to change with the branch) and the bundle check's (a source changed after its
+  # concept, a plan's kind outside the vocabulary). A note is something to read and decide, never a
+  # failure: the job is never red, and writes them to its summary, where the pull request shows them.
+  notes:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          # The whole history, so the pull request's base branch is there to compare against.
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
+      - run: |
+          {
+            echo "## Notes to read before merging"
+            echo
+            echo '```'
+            scripts/look_ahead.py --base "origin/$BASE_REF" || true
+            scripts/okf_bundle.py check docs --repository . | grep '^note:' || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+        env:
+          BASE_REF: ${{ github.base_ref }}
+
+  # Every commit this pull request adds has a Conventional Commit first line
+  # (scripts/check_commit_subjects.sh, through .githooks/commit-msg): --no-verify and an edit on the
+  # web page pass the hook on a machine, and not this.
+  commits:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          # The whole history, so the pull request's base branch is there to compare against.
+          fetch-depth: 0
+      - run: scripts/check_commit_subjects.sh "origin/$BASE_REF"
+        env:
+          BASE_REF: ${{ github.base_ref }}
+
+  # Secrets in the commits this pull request adds (scripts/secrets_scan.sh). Tag and manual runs have
+  # no new commits to scan: every commit reached the default branch through a pull request.
+  gitleaks:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          # The whole history, so the pull request's base branch is there to compare against.
+          fetch-depth: 0
+      # The version `make tools` installs, its download checked against the checksum in the script.
+      - run: |
+          scripts/install_tools.sh gitleaks
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - run: scripts/secrets_scan.sh "origin/$BASE_REF..HEAD"
+        env:
+          BASE_REF: ${{ github.base_ref }}

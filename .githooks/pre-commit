@@ -1,0 +1,27 @@
+#!/bin/sh
+# Before each commit: no commit on main or master, since the rules say a feature branch and a pull
+# request; then the lint group, scripts/gate.sh --only lint, the same check the Stop hook runs
+# before a turn ends in Claude Code, so that a person's commit gets it too. Enabled with the other
+# hooks by `make bootstrap`, or once per clone with:
+#     git config core.hooksPath .githooks
+# Red stops the commit and says why; a machine not set up (exit 3) stops it with `make bootstrap`.
+# Emergency bypass: git commit --no-verify   (say why in the merge request).
+#
+# POSIX sh. git gives no arguments; the files as they are in the working tree are checked.
+set -u
+
+# A feature branch, never main: the rules say a change goes through a pull request.
+branch=$(git symbolic-ref --quiet --short HEAD 2>/dev/null || echo "")
+case "$branch" in
+  main|master)
+    echo "pre-commit: this is $branch, and the rules say a feature branch: git switch -c feat/<name> first, or commit with --no-verify and say why" >&2
+    exit 1
+    ;;
+esac
+
+root=$(git rev-parse --show-toplevel) || exit 1
+if "$root/scripts/gate.sh" --only lint; then
+  exit 0
+fi
+echo "pre-commit: the lint group is red (above); fix it, or commit with --no-verify and say why" >&2
+exit 1
