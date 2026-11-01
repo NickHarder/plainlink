@@ -4,7 +4,7 @@ title: "Plan: Link Cleaner, from the brief to two stores"
 description: The phases that take Link Cleaner from an empty starter to a Chrome and Firefox extension that strips tracking from links, each with its tests, its proof and where the owner acts.
 tags: [plan, kickoff]
 status: draft
-generated: { by: claude-code/2.1.316, at: 2026-11-01T19:39:47Z }
+generated: { by: claude-code/2.1.316, at: 2026-11-01T20:36:02Z }
 sources:
   - id: brief
     resource: ../BRIEF.md
@@ -93,18 +93,24 @@ extension platforms and store policies; there is no existing system), personas (
 ## Phase 1: tracer bullet, `utm_source` stripped end to end
 
 One feature, thin: a visit to a URL with `utm_source` reaches the server without it, and the
-address bar shows the clean URL. Layers crossed: rule data → the pure `cleanUrl` core → the DNR
-rule generated from the same data at build → `manifest.json` → the esbuild build into `dist/` →
-a unit test → a browser test in Chromium → the gate → CI. No model call, no storage, no deploy yet.
+address bar shows the clean URL. Layers crossed: rule data → the pure `cleanUrl` core → the pure
+rule builder → the background, which writes the dynamic DNR rule from the same data at install and
+start-up → `manifest.json` → the esbuild build into `dist/` → a unit test → a browser test in
+Chromium → the gate → CI. No model call, no storage, no deploy yet. All redirect rules are dynamic,
+not static, so that Phase 5's exemptions hold ([ARCHITECTURE.md](ARCHITECTURE.md), `DV-01`).
 
 - **Tests and eval cases (written first, seen to fail):**
   - `tests/clean-url.test.ts`: `cleanUrl("https://ex.com/a?utm_source=x&id=7")` returns
     `{ url: "https://ex.com/a?id=7", removed: ["utm_source"] }`
-  - `tests/rules.test.ts`: the generated DNR rule removes exactly the params in the rule data
-  - `tests/e2e/strip.spec.ts`: Playwright loads `dist/` in Chromium, visits a local server URL
-    with `utm_source`, asserts the server saw it without, and the page URL is clean
-- **Files:** `src/rules/data.ts`, `src/core/clean-url.ts`, `scripts/build.ts` (esbuild, writes
-  `dist/manifest.json` and `dist/rules.json`), `src/manifest.ts`, `src/background.ts`,
+  - `tests/rules.test.ts`: the rule builder's global rule removes exactly the params in the rule
+    data, for `main_frame` and `sub_frame`, and no name holds a `*`
+  - `tests/e2e/strip.spec.ts`: Playwright loads `dist/` in Chromium, waits until the service
+    worker reports the dynamic rule present (the ready signal), visits a local server URL with
+    `utm_source`, asserts the server saw exactly `cleanUrl`'s result, and the page URL is clean
+- **Files:** `src/rules/data.ts`, `src/core/clean-url.ts`, `src/core/dnr-rules.ts` (the rule
+  builder), `scripts/build.ts` (esbuild, writes `dist/manifest.json`; no static ruleset),
+  `src/manifest.ts`, `src/background.ts` (writes the dynamic ruleset at `onInstalled` and
+  `onStartup`),
   `playwright.config.ts`, `scripts/checks.conf` (a `ts-e2e` check), CI job installing Playwright's
   Chromium; `src/index.ts` placeholder removed
 - **Verify:** `npm run build && make gate`; `make check C=ts-e2e`; CI green on the pull request
@@ -117,18 +123,27 @@ a unit test → a browser test in Chromium → the gate → CI. No model call, n
 ## Phase 2: the parameter list and the corpus
 
 The product's quality bar, and the answer to "doesn't work": global params (utm_*, fbclid, gclid,
-dclid, gbraid, wbraid, msclkid, mc_cid, mc_eid, igshid, _hsenc, _hsmi, yclid, oly_*, vero_*, ...)
-and per-host params (Amazon `ref_`, `pd_rd_*`; YouTube and Spotify `si`).
+dclid, gbraid, wbraid, msclkid, mc_cid, mc_eid, igshid, _hsenc, _hsmi, yclid, ...)
+and per-host params (Amazon `ref_`; YouTube and Spotify `si`). Every entry is an exact name:
+`removeParams` takes no pattern, so the `utm_` family is the nine names Google Analytics documents,
+written out, and `oly_*`, `vero_*` and `pd_rd_*` stay out until each name has a source and a corpus
+case ([DQ-01](audit/data-quality.md), `DV-04`). Each per-host rule carries the global names plus the
+host's own, and the global rule excludes that host ([ARCH-01](audit/architecture.md), `DV-03`).
+`cleanUrl` matches raw, case-sensitive names and copies DNR's `f` → `f=` and `;` behaviour
+([DQ-02](audit/data-quality.md), [DQ-03](audit/data-quality.md), `DV-05`).
 
 - **Tests and eval cases (written first):** `tests/corpus/tracked.test.ts`, a table of real-shaped
   tracked URLs → expected clean URL; `tests/corpus/must-not-touch.test.ts`, URLs left byte for byte
   (a functional `ref`, a signed URL, OAuth `state`/`code`, fragments, encoded values, a
-  `utm_`-looking value inside another param); a browser test that the address bar is clean after a
-  typed URL and after a link click
+  `utm_`-looking value inside another param, `UTM_SOURCE` and `utm%5Fsource` left as they are), a
+  case of `f` → `f=` and of a `;` pair, and a test that no functional name is on the global list;
+  `tests/e2e/parity.spec.ts`, every corpus URL through Chromium with the server seeing exactly
+  `cleanUrl`'s result; a browser test that the address bar is clean after a typed URL, a link click
+  and in an iframe
 - **Files:** `src/rules/data.ts` (global and per-host lists), `src/core/clean-url.ts`,
-  `scripts/build.ts` (per-host DNR rules), the corpus files
-- **Verify:** `make gate`; `make check C=ts-e2e`; the generated rule count is printed and stays under
-  Chrome's static rule limit
+  `src/core/dnr-rules.ts` (per-host rules), the corpus files, `tests/e2e/parity.spec.ts`
+- **Verify:** `make gate`; `make check C=ts-e2e`; the rule count is printed and stays far under the
+  5,000 dynamic redirect rules Chrome allows ([PERF-02](audit/performance.md))
 - **Effort:** about 2 hours
 - **Cost:** no cost, no model calls
 
@@ -139,7 +154,8 @@ the content script decodes the target, requires `http:` or `https:`, cleans it, 
 `href` (also on `mousedown`/`auxclick` for links built late). Never `javascript:` or `data:`.
 
 - **Tests and eval cases (written first):** `tests/core/unwrap.test.ts`, one case per wrapper, plus
-  `javascript:`, `data:`, double-encoded and malformed targets refused; a browser test on a local
+  `javascript:`, `data:`, mixed-case, leading-space, double-encoded and malformed targets refused
+  ([SEC-01](audit/security.md)); a browser test on a local
   page with wrapped links that lands on the real destination
 - **Files:** `src/core/unwrap.ts`, `src/rules/wrappers.ts`, `src/content.ts`, manifest content-script
   entry
@@ -151,14 +167,22 @@ the content script decodes the target, requires `http:` or `https:`, cleans it, 
 
 The context menu "Copy clean link", and a popup with the count of links cleaned on this tab, the
 list of what was removed (the proof URL Cleaner's users could not get), and "off on this site",
-which adds a DNR allow rule for the host and stops the content script there.
+which adds a DNR allow rule for the host and stops the content script there. The list comes from a
+passive `webRequest.onBeforeRedirect` listener, counted only when the redirect equals `cleanUrl`'s
+result, and is kept in `storage.session` for the tab (`DV-06`); `getMatchedRules` and
+`declarativeNetRequestFeedback` are not used ([SEC-03](audit/security.md)). The copy goes through an
+offscreen document with `execCommand("copy")` (`DV-07`). The popup says when the site is not
+allowed and offers to grant it (`DV-13`). Sites turned off are kept in `storage.local` (`DV-11`).
 
 - **Tests and eval cases (written first):** unit tests for the per-tab tally and the allow-rule
-  builder; browser tests: the menu item copies the clean URL; the popup shows the count and the
-  removed names after a tracked visit; with the site off, a tracked URL on it is left alone and
-  on another site is still cleaned
-- **Files:** `src/background.ts` (menu, tally), `src/offscreen.ts` or the content script for the
-  clipboard, `src/popup/`, `src/core/site-switch.ts`, manifest permissions
+  builder; a tally test that a redirect disagreeing with `cleanUrl` is not counted; browser tests:
+  the menu item copies the clean URL, on a site turned off too; the popup shows the count and the
+  removed names after a tracked visit; it names a site without host access; with the site off, a
+  tracked URL on it is left alone and on another site is still cleaned
+- **Files:** `src/background.ts` (menu, `onBeforeRedirect`, ruleset rewrite on
+  `storage.onChanged`), `src/core/tally.ts`, `src/core/settings.ts`, `src/offscreen.html` and
+  `src/offscreen.ts` (the clipboard), `src/popup/`, `src/core/dnr-rules.ts` (allow rules), manifest
+  permissions `webRequest`, `contextMenus`, `storage`, `offscreen`, `clipboardWrite`
 - **Verify:** `make gate`; `make check C=ts-e2e`
 - **Effort:** about 3 hours
 - **Cost:** no cost, no model calls
@@ -167,13 +191,16 @@ which adds a DNR allow rule for the host and stops the content script there.
 ## Phase 5: keep a parameter on a site
 
 Beyond the whole-site switch: keep one named parameter on one site (`t` on youtube.com), from the
-popup, stored in `chrome.storage.sync`, applied as a higher-priority dynamic DNR rule and in
-`cleanUrl`. This is the request URL Cleaner's reviewers left unanswered.
+popup, stored in `storage.local`, and applied by the rule builder: the global rule excludes the
+host, and the host's own rule removes every name but the kept one; `cleanUrl` applies the same
+settings ([ARCH-02](audit/architecture.md), `DV-02`, `DV-11`). At most 1,000 hosts carry a rule of
+their own. This is the request URL Cleaner's reviewers left unanswered.
 
 - **Tests and eval cases (written first):** unit tests that an exemption keeps exactly that param on
-  that host and its subdomains and nowhere else; a browser test with `t` kept on one host and removed
-  on another
-- **Files:** `src/core/exemptions.ts`, `src/background.ts`, `src/popup/`
+  that host and its subdomains and nowhere else, and that the cap refuses one more; a browser test
+  with `t` kept on one host and removed on another, every other name still removed
+- **Files:** `src/core/exemptions.ts`, `src/core/dnr-rules.ts`, `src/core/settings.ts`,
+  `src/popup/`
 - **Verify:** `make gate`; `make check C=ts-e2e`
 - **Effort:** about 2 hours
 - **Cost:** no cost, no model calls
@@ -182,13 +209,18 @@ popup, stored in `chrome.storage.sync`, applied as a higher-priority dynamic DNR
 ## Phase 6: Firefox
 
 The same build for Firefox: a Firefox manifest variant (`background.scripts`,
-`browser_specific_settings.gecko.id`), the same rule data. It starts with a one-hour spike that
-settles the two unverified facts: Firefox's `removeParams` support, and an automated way to load the
-extension in Firefox (Playwright's Firefox cannot load extensions; the candidates are `web-ext` with
-geckodriver). If no automated route works, Firefox gets `web-ext lint` and the unit corpus in the
+`browser_specific_settings.gecko.id`, `data_collection_permissions: { required: ["none"] }`,
+`strict_min_version` 140, no `offscreen`), the same rule data ([CMP-01](audit/compliance.md),
+`DV-08`). The copy runs in the event page. It starts with a one-hour spike that settles the
+unverified facts: Firefox's `removeParams` support, whether DNR redirects reach
+`webRequest.onBeforeRedirect`, `storage.session`, the event page's clipboard write, and an automated
+way to load the extension in Firefox (Playwright's Firefox cannot load extensions; the candidates are
+`web-ext` with geckodriver). If the listener does not see DNR redirects, Firefox's popup ships with
+its controls and without the list. If no automated route works, Firefox gets `web-ext lint` and the unit corpus in the
 gate and a manual check, and that is recorded as a deviation.
 
-- **Tests and eval cases (written first):** a manifest test that the Firefox variant is valid;
+- **Tests and eval cases (written first):** a manifest test that the Firefox variant is valid and
+  carries `gecko.id` and `data_collection_permissions`;
   `web-ext lint dist-firefox/` in the gate; the strip test run in Firefox if the spike finds a route
 - **Files:** `scripts/build.ts` (`--target firefox`), `src/manifest.ts`, `scripts/checks.conf`, CI job
 - **Verify:** `make gate`; `npx web-ext lint -s dist-firefox`
@@ -199,16 +231,21 @@ gate and a manual check, and that is recorded as a deviation.
 
 ## Phase 7: hardening and the two stores
 
-Minimal permissions, each justified (`declarativeNetRequestWithHostAccess`, `contextMenus`,
-`storage`, `offscreen` if used, host access `<all_urls>` for redirect rules and the content
-script); a privacy policy (no data collected); listing text; icons; minified, never obfuscated code;
-the no-network invariant test.
+Minimal permissions, each justified with its audit probe (`declarativeNetRequestWithHostAccess`,
+`webRequest`, `contextMenus`, `storage`, `offscreen` and `clipboardWrite` in Chrome, host access
+`<all_urls>` for redirect rules and the content script; `DV-12`); a privacy policy and store
+disclosure saying web browsing activity is handled on the device only, never transmitted, not kept
+past the tab ([CMP-03](audit/compliance.md), `DV-09`); listing text; icons; minified, never
+obfuscated code in Chrome, an unminified Firefox bundle with a source archive and a deterministic
+build ([CMP-02](audit/compliance.md), `DV-10`); the Firefox policies in force on the day of
+submission read first (`DV-14`); the no-network invariant test.
 
 - **Tests and eval cases (written first):** a manifest test that the permission list is exactly the
   justified set; the no-network bundle scan; the full corpus and browser suites
 - **Files:** `store/` listing text and icons, the privacy policy as a concept under `docs/`,
-  `src/manifest.ts`, a zip step in `scripts/build.ts`
-- **Verify:** `make gate`; `npm run build -- --zip` produces both store packages
+  `src/manifest.ts`, a zip step in `scripts/build.ts` that also writes the source archive
+- **Verify:** `make gate`; `npm run build -- --zip` produces both store packages and the source
+  archive, and two builds of the same commit give the same bytes
 - **Effort:** about 2 hours
 - **Cost:** the Chrome Web Store's one-time developer registration fee (the amount the store shows
   at registration); no model calls
