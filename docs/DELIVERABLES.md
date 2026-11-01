@@ -4,7 +4,7 @@ title: "Deliverables: every requirement of Link Cleaner, where it is met and how
 description: One row for each requirement of the brief and of the owner's kickoff answers, with its status, the phase of the plan that meets it and the proof.
 tags: [plan, kickoff]
 status: stable
-generated: { by: claude-code/2.1.316, at: 2026-11-01T20:36:02Z }
+generated: { by: claude-code/2.1.316, at: 2026-11-01T21:15:36Z }
 sources:
   - id: brief
     resource: ../BRIEF.md
@@ -22,7 +22,7 @@ The brief sets no deadline, so no row has a due date. A hard gate: no product co
 
 | Requirement | Status | Where | Proof |
 |---|---|---|---|
-| R1. A Chrome extension, Manifest V3 (brief) | Not yet | Phase 1 | `dist/manifest.json` has `manifest_version: 3`; the e2e suite loads it in Chromium |
+| R1. A Chrome extension, Manifest V3 (brief) | Met | Phase 1 | `dist/manifest.json` has `manifest_version: 3`; the e2e suite loads it in Chromium: `make check C=ts-e2e`, 1 passed (Phase 1, 2026-11-01) |
 | R2. Tracking params (utm_*, fbclid, gclid, msclkid, mc_eid, igshid, ...) gone before the request leaves the browser (brief) | Not yet | Phases 1, 2 | `tests/e2e/strip.spec.ts`: the local server never sees them; `tests/corpus/tracked.test.ts`, with the `utm_` names written out ([ARCHITECTURE.md](ARCHITECTURE.md), `DV-04`); `tests/e2e/parity.spec.ts`: the server sees exactly what `cleanUrl` returns |
 | R3. The address bar shows the clean URL, not only copied links (owner: do what URL Cleaner does not) | Not yet | Phases 1, 2 | Browser test: the page URL is clean after a typed URL and after a link click |
 | R4. A cleaned URL never changes where the page goes (brief's invariant) | Not yet | Phase 2 | `tests/corpus/must-not-touch.test.ts`, green before every push |
@@ -33,8 +33,8 @@ The brief sets no deadline, so no row has a due date. A hard gate: no product co
 | R9. Turn it off for one site when a site breaks (brief) | Not yet | Phase 4 | Browser test: with the site off, its tracked URL is untouched and another site's is cleaned |
 | R10. Keep one named parameter on one site, such as `t` on youtube.com (owner: URL Cleaner's reviewers asked for it) | Not yet | Phase 5 | `tests/core/exemptions.test.ts`; `tests/rules.test.ts` (the global rule excludes the host, `DV-02`); browser test across two hosts; kept in `storage.local` (`DV-11`) |
 | R11. Nothing leaves the machine: no analytics, no remote rule fetching, no account (brief) | Not yet | Phases 1, 7 | The no-network scan of the built bundle; the permission list test; settings in `storage.local`, not synced (`DV-11`) |
-| R12. TypeScript, strict; no backend (brief) | Not yet | Phase 1 | `make gate` (`ts-types` under `strict`); the repository has no server code |
-| R13. Tests run offline in seconds (brief) | Not yet | Phases 1, 2 | `make gate` tests group timing in its output; the e2e suite uses only a local server |
+| R12. TypeScript, strict; no backend (brief) | Met | Phase 1 | `make gate` (`ts-types` under `strict`); the repository has no server code; green on Phase 1 (2026-11-01) |
+| R13. Tests run offline in seconds (brief) | Met | Phases 1, 2 | `make gate` tests group timing in its output; the e2e suite uses only a local server; Phase 1: the whole tests group, unit and browser, in 9 s |
 | R14. Our own rule list, every entry tested (owner, 2026-11-01) | Not yet | Phase 2 | Each entry of `src/rules/data.ts` appears in the tracked corpus |
 | R15. Firefox as well as Chrome (owner, 2026-11-01) | Not yet | Phase 6 | `web-ext lint`; the Firefox manifest test (`gecko.id`, `data_collection_permissions`, `DV-08`); the strip test in Firefox, or the recorded deviation |
 | R16. Published on the Chrome Web Store (owner, 2026-11-01) | Owner to do | Phase 7 | The store listing's address, after the owner registers, pays the fee and submits |

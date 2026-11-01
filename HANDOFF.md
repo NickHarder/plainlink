@@ -3,7 +3,7 @@
 If you are picking this work up, human or model: read this file top to bottom first. The `handoff` skill
 refreshes it; it describes the current state.
 
-Last updated: 2026-11-01, after the architecture gate (gates 0 to 3 drafted).
+Last updated: 2026-11-01, after Phase 1 (the tracer bullet).
 
 ## Where things stand
 
@@ -15,14 +15,17 @@ Last updated: 2026-11-01, after the architecture gate (gates 0 to 3 drafted).
 | Audit | `docs/AUDIT.md` and `docs/audit/` drafted, 24 findings; probes re-runnable | `node docs/audit/probes/p05-chain.mjs` |
 | Personas | `docs/USERS.md` drafted (P-01 to P-04, UC-01 to UC-06), from URL Cleaner's reviews | `docs/USERS.md` |
 | Architecture | `docs/ARCHITECTURE.md` drafted, decisions AD-01 to AD-09, deviations DV-01 to DV-14 | `docs/ARCHITECTURE.md` |
-| Product code | None yet | `src/index.ts` is the kit placeholder |
+| Key metrics | `docs/KEY_METRICS.md`, NS-01, DR-01 to DR-04, GR-01 to GR-03; approved unreviewed | `make trace` |
+| Phase 1, tracer bullet | Done: `utm_source` stripped end to end in Chromium; NS-01 attested 1.0 over 1 case | `npm run build && make gate && make check C=ts-e2e` |
+| Phase 2 onwards | Not started | `docs/PLAN.md` |
 
 ## Open, for the owner
 
 - **Gates 0 to 3 are approved on your word but not reviewed** (2026-11-01, `docs/log.md`). Review them in one sitting (`make review`); `make docs-reopen DOC=<file>` reopens any you disagree with.
 - Confirm or correct the **Assumption:** fields in `docs/USERS.md` and the defaults AD-01 to AD-09 (notably AD-04, `storage.local` over `storage.sync`).
 - Say whether to push `claude/clever-goldberg-ttqj26`.
-- Then gate 4, `define-key-metrics`, and the tracer bullet (Phase 1).
+- `docs/DELIVERABLES.md` and `docs/metrics/NS-01.md` changed after your approval (Phase 1's results) and wait for it again.
+- On your machine: `npm ci` (adds esbuild, Playwright 1.63.0, `@types/chrome`), then load `dist/` unpacked once.
 
 ## How to check your work
 
