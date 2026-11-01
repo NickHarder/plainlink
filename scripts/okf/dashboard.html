@@ -1,0 +1,1468 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<!-- The page reaches nothing: no request of any kind, whatever a script inside it would try. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:">
+<title>Review dashboard</title>
+<style>
+  /* Dark is the page's own scheme, at the owner's word; light is the switch in the header, kept
+     in this browser. */
+  :root {
+    color-scheme: dark;
+    --bg: #141517; --fg: #e6e6e3; --muted: #a3a39e; --line: #353638; --panel: #1d1e21;
+    --accent: #8ab4f8; --on-accent: #0b1a33; --focus: #ffb86b;
+    --approve: #6fcf8a; --edit: #e0b45a; --refuse: #ff8a80; --rethink: #b39ddb; --ask: #6fd3dc;
+  }
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --bg: #ffffff; --fg: #1b1b1b; --muted: #5c5c5c; --line: #d6d6d6; --panel: #f5f5f2;
+    --accent: #0b57d0; --on-accent: #ffffff; --focus: #e8590c;
+    --approve: #1b7f3b; --edit: #8a5a00; --refuse: #b3261e; --rethink: #5a3fbf; --ask: #00676f;
+  }
+  * { box-sizing: border-box; }
+  /* A rule that sets display would beat the attribute; nothing hidden is shown. */
+  [hidden] { display: none !important; }
+  body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--fg); }
+  .bar { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: .5rem .75rem; align-items: center; padding: .6rem 1rem; background: var(--panel); border-bottom: 1px solid var(--line); }
+  .bar h1 { font-size: 1.05rem; margin: 0; }
+  .bar .grow { flex: 1; }
+  .muted { color: var(--muted); }
+  #summary .count { font-weight: 600; }
+  .count.approve { color: var(--approve); }
+  .count.edit { color: var(--edit); }
+  .count.refuse { color: var(--refuse); }
+  .count.rethink { color: var(--rethink); }
+  .count.ask { color: var(--ask); }
+  .count.changed { color: var(--edit); }
+  #confirm-list li { margin: .15rem 0; }
+  #confirm-list li::marker { color: var(--muted); }
+  #confirm-list li.approve { color: var(--approve); }
+  #confirm-list li.edit { color: var(--edit); }
+  #confirm-list li.refuse { color: var(--refuse); }
+  #confirm-list li.rethink { color: var(--rethink); }
+  #confirm-list li.ask { color: var(--ask); }
+  /* Printed: the documents and the verdicts chosen, one column, nothing to click. */
+  @media print {
+    :root { --bg: #ffffff; --fg: #1b1b1b; --muted: #5c5c5c; --line: #d6d6d6; --panel: #f5f5f2; --approve: #1b7f3b; --edit: #8a5a00; --refuse: #b3261e; --rethink: #5a3fbf; --ask: #00676f; }
+    .bar, #documents-list, #phone-bar, #status, #context, .context-button, fieldset.verdict .choices, fieldset.verdict button, .trail, dialog { display: none !important; }
+    main { display: block; }
+    article.item { grid-template-columns: 1fr; break-inside: avoid; }
+    article.item::after { content: attr(data-verdict); font-weight: 600; text-transform: capitalize; }
+    details.document > summary { break-after: avoid; }
+  }
+  main { display: grid; grid-template-columns: 14rem minmax(0, 1fr); gap: 1rem; max-width: 96rem; margin: 0 auto; padding: 1rem; }
+  #content { min-width: 0; max-width: 76rem; }
+  /* The documents at the side, the one in view marked; a strip across the top on a narrow screen. */
+  #documents-list { position: sticky; top: 3.4rem; align-self: start; max-height: calc(100vh - 4rem); overflow: auto; font-size: .9rem; }
+  #documents-list a { display: block; padding: .2rem .5rem; color: var(--fg); text-decoration: none; border-left: 3px solid transparent; border-radius: 0 .3rem .3rem 0; }
+  #documents-list a[aria-current] { border-left-color: var(--accent); background: var(--panel); }
+  #documents-list a small { display: block; color: var(--muted); }
+  #documents-list a[data-all-judged] small { color: var(--approve); }
+  /* The document in view opens in the list to its items, each in its verdict's colour; the trace
+     and the diagrams have a row each above the documents. */
+  #documents-list .rows { border-bottom: 1px solid var(--line); margin-bottom: .3rem; padding-bottom: .3rem; }
+  #documents-list .items { display: none; list-style: none; margin: 0; padding: 0 0 .3rem .7rem; }
+  #documents-list a[aria-current] + .items { display: block; }
+  #documents-list .items a { font-size: .85rem; padding: .1rem .5rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #documents-list .items a[data-verdict="approve"] { border-left-color: var(--approve); }
+  #documents-list .items a[data-verdict="edit"] { border-left-color: var(--edit); }
+  #documents-list .items a[data-verdict="refuse"] { border-left-color: var(--refuse); }
+  #documents-list .items a[data-verdict="rethink"] { border-left-color: var(--rethink); }
+  #documents-list .items a[data-verdict="ask"] { border-left-color: var(--ask); }
+  details.document { scroll-margin-top: 3.8rem; }
+  progress#progress { width: 9rem; height: .7rem; accent-color: var(--accent); }
+  details.menu { position: relative; }
+  details.menu > summary { list-style: none; cursor: pointer; min-block-size: 32px; padding: .3rem .8rem; border-radius: .4rem; border: 1px solid var(--line); background: var(--panel); }
+  details.menu > summary::-webkit-details-marker { display: none; }
+  details.menu .menu-items { position: absolute; right: 0; top: 2.5rem; z-index: 2; display: grid; gap: .3rem; min-width: 16rem; padding: .5rem; background: var(--panel); border: 1px solid var(--line); border-radius: .4rem; }
+  dialog dl { display: grid; grid-template-columns: max-content 1fr; gap: .3rem .8rem; margin: .5rem 0; }
+  dialog dd { margin: 0; }
+  #phone-bar { display: none; }
+  @media (max-width: 70rem) {
+    main { display: block; }
+    #documents-list { position: static; max-height: none; display: flex; gap: .3rem; overflow-x: auto; padding-bottom: .3rem; margin-bottom: .5rem; }
+    #documents-list > *, #documents-list .rows > a { flex: 0 0 auto; }
+    #documents-list .rows { display: contents; }
+    #documents-list .items { display: none !important; }
+    #documents-list a { border-left: none; border-bottom: 3px solid transparent; }
+    #documents-list a[aria-current] { border-bottom-color: var(--accent); }
+  }
+  @media (max-width: 58rem) {
+    #phone-bar { display: flex; position: fixed; bottom: 0; left: 0; right: 0; z-index: 1; gap: .5rem; padding: .5rem 1rem; background: var(--panel); border-top: 1px solid var(--line); }
+    #phone-bar button { flex: 1; }
+    body { padding-bottom: 4rem; }
+    .bar .phone-hidden { display: none; }
+  }
+  details.document { border: 1px solid var(--line); border-radius: .5rem; margin-block: 1rem; background: var(--bg); }
+  details.document > summary { padding: .75rem 1rem; cursor: pointer; font-weight: 600; }
+  details.document > summary small { font-weight: 400; color: var(--muted); }
+  details.document > summary .judged { margin-left: .5rem; }
+  article.item { border-top: 1px solid var(--line); padding: 1rem; display: grid; grid-template-columns: minmax(0, 1fr) 27rem; gap: 1rem; border-left: 4px solid transparent; }
+  article.item[data-verdict="approve"] { border-left-color: var(--approve); }
+  article.item[data-verdict="edit"] { border-left-color: var(--edit); }
+  article.item[data-verdict="refuse"] { border-left-color: var(--refuse); }
+  article.item[data-verdict="rethink"] { border-left-color: var(--rethink); }
+  article.item[data-verdict="ask"] { border-left-color: var(--ask); }
+  @media (max-width: 58rem) { article.item { grid-template-columns: 1fr; } }
+  .draft .where { margin: 0 0 .5rem; font-size: .85rem; color: var(--muted); }
+  .draft .where .kind { text-transform: capitalize; }
+  .draft .where .name { color: var(--fg); }
+  .draft .where .place { opacity: 0; transition: opacity .15s; }
+  article.item:hover .where .place, article.item:focus-within .where .place { opacity: 1; }
+  @media (hover: none) { .draft .where .place { opacity: 1; } }
+  .draft dl.facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .1rem .75rem; margin: 0 0 .6rem; padding: .4rem .6rem; font-size: .9rem; background: var(--panel); border-radius: .4rem; }
+  .draft dl.facts dt { color: var(--muted); }
+  .draft dl.facts dd { margin: 0; overflow-wrap: anywhere; }
+  .draft dl.decision { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .3rem .75rem; margin: 0 0 .6rem; }
+  .draft dl.decision dt { font-weight: 600; }
+  .draft dl.decision dd { margin: 0; }
+  .draft details.as-written > summary { cursor: pointer; color: var(--muted); font-size: .9rem; }
+  .draft details.as-written[open] > summary { margin-bottom: .4rem; }
+  .draft details.changes { margin: 0 0 .6rem; font-size: .9rem; }
+  .draft details.changes > summary { cursor: pointer; color: var(--muted); }
+  .draft .diff { margin: .3rem 0 0; }
+  .draft .diff del { background: color-mix(in srgb, var(--refuse) 30%, transparent); text-decoration: line-through; }
+  .draft .diff ins { background: color-mix(in srgb, var(--approve) 30%, transparent); text-decoration: none; }
+  .draft h1, .draft h2, .draft h3, .draft h4 { font-size: 1.05rem; margin: 0 0 .5rem; }
+  .draft p, .draft ul, .draft ol { margin: 0 0 .6rem; }
+  .draft table { border-collapse: collapse; max-width: 100%; }
+  .draft td, .draft th { border: 1px solid var(--line); padding: .15rem .5rem; vertical-align: top; }
+  .draft td { overflow-wrap: anywhere; }
+  /* A row's first cell is an id or a name: it breaks between words, never inside one. */
+  .draft td:first-child { overflow-wrap: normal; }
+  /* A header cell breaks between words, never inside one. */
+  .draft th { overflow-wrap: normal; text-align: left; background: var(--panel); }
+  .draft pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--panel); padding: .5rem; }
+  .draft code { background: var(--panel); padding: 0 .2rem; }
+  .draft a { color: var(--accent); }
+  .draft blockquote { margin: 0 0 .6rem; padding: .1rem .75rem; border-left: 3px solid var(--line); color: var(--muted); }
+  .draft sup.footnote { font-size: .7em; color: var(--muted); }
+  .draft p.footnote { font-size: .85rem; color: var(--muted); }
+  .draft li.task { list-style: none; margin-left: -1.1rem; }
+  .draft li.task input { margin: 0 .3rem 0 0; vertical-align: middle; }
+  kbd { font: .85em ui-monospace, SFMono-Regular, Menlo, monospace; padding: 0 .3rem; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: .25rem; background: var(--panel); }
+  .draft .edited { color: var(--edit); font-weight: 600; }
+  .badge { display: inline-block; padding: 0 .4rem; border-radius: .3rem; background: var(--edit); color: var(--bg); font-weight: 600; }
+  .badge.answered { background: var(--ask); }
+  .draft .drafted { color: var(--ask); font-weight: 600; }
+  article.item:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+  label.filter { display: flex; gap: .4rem; align-items: center; }
+  fieldset.verdict { border: 1px solid var(--line); border-radius: .5rem; padding: .5rem .75rem .75rem; margin: 0; }
+  fieldset.verdict legend { font-weight: 600; padding: 0 .25rem; }
+  fieldset.verdict .choices { display: flex; flex-wrap: wrap; gap: .3rem; }
+  label.choice { position: relative; display: inline-flex; align-items: center; min-block-size: 32px; padding: .2rem .6rem; border: 1px solid var(--line); border-radius: .4rem; background: var(--panel); cursor: pointer; }
+  label.choice input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+  label.choice:has(input:checked) { border-width: 2px; font-weight: 600; }
+  label.choice.approve:has(input:checked) { border-color: var(--approve); }
+  label.choice.edit:has(input:checked) { border-color: var(--edit); }
+  label.choice.refuse:has(input:checked) { border-color: var(--refuse); }
+  label.choice.rethink:has(input:checked) { border-color: var(--rethink); }
+  label.choice.ask:has(input:checked) { border-color: var(--ask); }
+  label.choice:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+  fieldset.verdict button.small { margin-top: .5rem; }
+  .field { display: grid; gap: .2rem; margin-top: .5rem; }
+  .field label { font-size: .9rem; }
+  .hint { font-size: .8rem; color: var(--muted); }
+  textarea { font: inherit; width: 100%; min-height: 4lh; padding: .4rem; border: 1px solid var(--line); border-radius: .4rem; background: var(--bg); color: var(--fg); }
+  textarea:user-invalid { border-color: var(--refuse); }
+  button { font: inherit; min-block-size: 32px; min-inline-size: 32px; padding: .3rem .8rem; border-radius: .4rem; border: 1px solid var(--line); background: var(--panel); color: var(--fg); cursor: pointer; }
+  button.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  button.small { font-size: .85rem; min-block-size: 28px; padding: .15rem .6rem; }
+  :where(a, button, input, textarea, summary):focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  #trace { overflow: auto; padding: .25rem .75rem .75rem; }
+  #trace svg { display: block; font: 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  #trace .edge { fill: none; stroke: var(--line); stroke-width: 1.5; }
+  #trace .node rect { fill: var(--panel); stroke: var(--line); }
+  #trace .node text { fill: var(--fg); }
+  #trace .node[data-verdict="approve"] rect { stroke: var(--approve); stroke-width: 2; }
+  #trace .node[data-verdict="edit"] rect { stroke: var(--edit); stroke-width: 2; }
+  #trace .node[data-verdict="refuse"] rect { stroke: var(--refuse); stroke-width: 2; }
+  #trace .node[data-verdict="rethink"] rect { stroke: var(--rethink); stroke-width: 2; }
+  #trace .node[data-verdict="ask"] rect { stroke: var(--ask); stroke-width: 2; }
+  #trace a:hover rect, #trace a:focus-visible rect { stroke: var(--focus); stroke-width: 3; }
+  figure.diagram { margin: 0 0 .6rem; }
+  figure.diagram .drawing { overflow: auto; padding: .5rem; border: 1px solid var(--line); border-radius: .4rem; background: var(--panel); }
+  figure.diagram .drawing svg { display: block; margin: 0 auto; max-width: none; }
+  figure.diagram details { margin-top: .3rem; font-size: .85rem; }
+  .diagram g.node[data-key] { cursor: pointer; }
+  .diagram g.node[data-key]:focus-visible { outline: 3px solid var(--focus); }
+  .diagram g.node[data-key] :is(rect, polygon, circle, ellipse, path) { stroke-dasharray: 4 2 !important; }
+  .diagram g.node[data-verdict] :is(rect, polygon, circle, ellipse, path) { stroke-width: 3px !important; stroke-dasharray: none !important; }
+  .diagram g.node[data-verdict="approve"] :is(rect, polygon, circle, ellipse, path) { stroke: var(--approve) !important; }
+  .diagram g.node[data-verdict="edit"] :is(rect, polygon, circle, ellipse, path) { stroke: var(--edit) !important; }
+  .diagram g.node[data-verdict="refuse"] :is(rect, polygon, circle, ellipse, path) { stroke: var(--refuse) !important; }
+  .diagram g.node[data-verdict="rethink"] :is(rect, polygon, circle, ellipse, path) { stroke: var(--rethink) !important; }
+  .diagram g.node[data-verdict="ask"] :is(rect, polygon, circle, ellipse, path) { stroke: var(--ask) !important; }
+  details.trail { margin-top: .6rem; font-size: .9rem; }
+  details.trail ol { margin: .3rem 0 0; padding-left: 1.2rem; }
+  details.trail .answer { margin: .3rem 0 .5rem; padding: .3rem .6rem; border-left: 3px solid var(--ask); background: var(--panel); }
+  details.trail .answer p, details.trail .answer ul, details.trail .answer ol { margin: 0 0 .4rem; }
+  dialog { max-width: 62rem; width: 92vw; border: 1px solid var(--line); border-radius: .5rem; padding: 1rem; background: var(--bg); color: var(--fg); }
+  dialog::backdrop { background: rgb(0 0 0 / .55); }
+  dialog h2 { margin: 0 0 .3rem; font-size: 1.1rem; }
+  dialog textarea { min-height: 18lh; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .9rem; }
+  .actions { display: flex; gap: .5rem; justify-content: flex-end; margin-top: .75rem; }
+  .status { position: fixed; z-index: 3; bottom: 1rem; right: 1rem; max-width: 28rem; padding: .5rem .75rem; border-radius: .4rem; background: var(--panel); border: 1px solid var(--line); }
+  .status:empty { display: none; }
+  /* The context of the item you are on: a rail at the side, the page narrowed beside it so that it
+     covers no item; on a phone a sheet at the bottom, above the bar. */
+  #context { position: fixed; z-index: 2; top: 0; right: 0; bottom: 0; width: min(30rem, 42vw); overflow: auto; padding: .75rem 1rem 1rem; background: var(--panel); border-left: 1px solid var(--line); font-size: .9rem; }
+  body.context-open { padding-right: min(30rem, 42vw); }
+  @media (max-width: 110rem) { body.context-open article.item { grid-template-columns: 1fr; } }
+  #context .context-head { display: flex; align-items: baseline; gap: .5rem; }
+  #context h2 { flex: 1; margin: 0; font-size: 1rem; }
+  #context h2::first-letter { text-transform: uppercase; }
+  #context h3 { margin: .9rem 0 .3rem; font-size: .85rem; font-weight: 600; color: var(--muted); }
+  #context pre { margin: 0; padding: .5rem; max-height: 40vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: .85rem/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--bg); border: 1px solid var(--line); border-radius: .4rem; }
+  #context dl.facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .1rem .75rem; margin: 0; }
+  #context dl.facts dt { color: var(--muted); }
+  #context dl.facts dd { margin: 0; overflow-wrap: anywhere; }
+  #context p { margin: 0 0 .4rem; }
+  #context a { color: var(--accent); }
+  #context .trace-place { margin: 0 0 .5rem; padding-left: .5rem; border-left: 2px solid var(--line); font: .8rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  #context .trace-place p { margin: 0; }
+  #context .trace-place .above { color: var(--muted); }
+  #context .trace-place ul { margin: 0; padding-left: 1.2rem; }
+  #context .then-now { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+  #context .then-now > div { min-width: 0; padding: .4rem .5rem; background: var(--bg); border: 1px solid var(--line); border-radius: .4rem; }
+  #context h4 { margin: 0 0 .2rem; font-size: .8rem; font-weight: 600; color: var(--muted); }
+  #context .diff { margin: 0; overflow-wrap: anywhere; }
+  #context ul.notes { margin: 0; padding-left: 1.1rem; }
+  #context ul.notes li { margin: 0 0 .3rem; overflow-wrap: anywhere; }
+  #context code { padding: 0 .2rem; background: var(--bg); }
+  #context dl.facts + h4, #context ul.notes + h4, #context p + h4 { margin-top: .5rem; }
+  #context section[data-part="evidence"] pre + pre { margin-top: .3rem; }
+  #context .diff del { background: color-mix(in srgb, var(--refuse) 30%, transparent); text-decoration: line-through; }
+  #context .diff ins { background: color-mix(in srgb, var(--approve) 30%, transparent); text-decoration: none; }
+  .draft .where .context-button { float: right; margin-left: .4rem; }
+  article.item { scroll-margin-top: calc(var(--bar-height, 3.4rem) + .5rem); }
+  @media (max-width: 58rem) {
+    #context { top: auto; left: 0; bottom: var(--below-the-sheet, 0); width: auto; max-height: 55vh; border-left: none; border-top: 1px solid var(--line); }
+    body.context-open { padding-right: 0; padding-bottom: calc(55vh + 4rem); }
+  }
+  @media (pointer: coarse) { button, label.choice { min-block-size: 44px; } }
+</style>
+</head>
+<body>
+<header class="bar">
+  <h1>Review</h1>
+  <progress id="progress" value="0" max="1" aria-label="The share judged"></progress>
+  <span id="summary" class="muted"></span>
+  <span class="grow"></span>
+  <label class="filter phone-hidden">Show <select id="filter">
+    <option value="all">everything</option>
+    <option value="unjudged">the unjudged</option>
+    <option value="changed" id="changed-option" hidden>what changed since your last review</option>
+    <option value="approve">the approved</option>
+    <option value="edit">the edited</option>
+    <option value="refuse">the refused</option>
+    <option value="rethink">those to rethink</option>
+    <option value="ask">the asked</option>
+  </select></label>
+  <label class="filter phone-hidden">of <select id="type-filter"><option value="">every document</option></select></label>
+  <button type="button" id="next-unjudged" class="phone-hidden">Next unjudged</button>
+  <button type="button" id="theme" class="small" aria-pressed="false">Light</button>
+  <details class="menu" id="more">
+    <summary>More</summary>
+    <div class="menu-items">
+      <button type="button" id="copy-questions" hidden>Copy the questions</button>
+      <button type="button" id="approve-rest">Approve everything unjudged</button>
+      <button type="button" id="clear">Clear the draft</button>
+      <button type="button" id="copy-review">Copy the review</button>
+      <button type="button" id="download" hidden>Download the review</button>
+      <button type="button" id="save-into" hidden>Save into docs/reviews</button>
+      <button type="button" id="show-keys">The keys</button>
+    </div>
+  </details>
+  <button type="submit" form="review-form" class="primary" id="save">Save the review</button>
+</header>
+<main>
+  <nav id="documents-list" aria-label="The documents">
+    <div class="rows">
+      <a href="#trace-tree" id="trace-row" hidden>The trace <small></small></a>
+      <a href="#documents" id="diagrams-row" hidden>Diagrams <small></small></a>
+    </div>
+  </nav>
+  <div id="content">
+    <p class="muted" id="about"></p>
+    <details class="document" id="trace-tree" hidden>
+      <summary>The trace <small>the north star down to the cases, each with its last verdict</small></summary>
+      <div id="trace"></div>
+    </details>
+    <form id="review-form">
+      <div id="documents"></div>
+    </form>
+  </div>
+</main>
+<aside id="context" aria-labelledby="context-title" hidden>
+  <div class="context-head">
+    <h2 id="context-title">Context</h2>
+    <button type="button" id="context-close" class="small">Close</button>
+  </div>
+  <div id="context-body"></div>
+</aside>
+<div id="phone-bar">
+  <button type="button" id="next-unjudged-phone">Next unjudged</button>
+  <button type="submit" form="review-form" class="primary" id="save-phone">Save the review</button>
+</div>
+<dialog id="keys" aria-labelledby="keys-title">
+  <form method="dialog">
+    <h2 id="keys-title">The keys</h2>
+    <dl id="keys-list"></dl>
+    <div class="actions">
+      <button type="submit" value="close">Close</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="confirm" aria-labelledby="confirm-title">
+  <form method="dialog">
+    <h2 id="confirm-title">Save the review?</h2>
+    <p id="confirm-summary" class="muted"></p>
+    <ol id="confirm-list"></ol>
+    <div class="actions">
+      <button type="submit" value="back">Back</button>
+      <button type="submit" value="save" id="confirm-save" class="primary">Save</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="editor" aria-labelledby="editor-title">
+  <form method="dialog">
+    <h2 id="editor-title">Edit the item</h2>
+    <p id="editor-item" class="muted"></p>
+    <div class="field">
+      <label for="editor-text">The item's Markdown, in your words; it replaces the draft as written</label>
+      <textarea id="editor-text" name="editor-text" spellcheck="true"></textarea>
+    </div>
+    <div class="actions">
+      <button type="submit" value="cancel">Cancel</button>
+      <button type="submit" value="save" class="primary">Use this text</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="questions" aria-labelledby="questions-title">
+  <form method="dialog">
+    <h2 id="questions-title">Your questions, for the session</h2>
+    <p class="muted">Paste them into the session: the agent answers in the chat and changes no document. Save the review as well, and the same answers go on its record.</p>
+    <div class="field">
+      <label for="questions-text">The questions, with the revision you have in mind</label>
+      <textarea id="questions-text" name="questions-text" readonly></textarea>
+    </div>
+    <div class="actions">
+      <button type="submit" value="close">Close</button>
+      <button type="button" id="questions-copy" class="primary">Copy</button>
+    </div>
+  </form>
+</dialog>
+<div id="status" class="status" aria-live="polite"></div>
+<script type="application/json" id="review-data">__REVIEW_DATA__</script>
+<!-- __MERMAID_LIBRARY__ -->
+<script>
+(() => {
+  'use strict';
+  const DATA = JSON.parse(document.getElementById('review-data').textContent);
+  const STORAGE_KEY = `ai-kit-review:${DATA.bundle}:${DATA.commit}`;
+  const VERDICTS = ['approve', 'edit', 'refuse', 'rethink', 'ask'];
+  const LABELS = {
+    approve: 'Approve as recommended',
+    edit: 'Edit: your words replace it',
+    refuse: 'Refuse, with the reason',
+    rethink: 'Rethink, from the angle you name',
+    ask: 'Ask first: a question, and nothing changes yet',
+  };
+  // The row of buttons says the verdict in a word; the long form is its tooltip.
+  const SHORT_LABELS = { approve: 'Approve', edit: 'Edit', refuse: 'Refuse', rethink: 'Rethink', ask: 'Ask' };
+
+  /* buildReview:start */
+  // The verdicts that carry a note: a refusal its reason, a rethink its angle, an ask its question.
+  const NEEDS_A_NOTE = ['refuse', 'rethink', 'ask'];
+  // An ask carries the owner's draft of the revision they have in mind, as an edit carries its text.
+  const CARRIES_A_TEXT = ['edit', 'ask'];
+  // An id outside backticks is put in them: a cut item must never leave a dangling id behind.
+  const ID_IN_TEXT = /(?<![A-Za-z0-9`-])([A-Z]{1,5}-\d{2,})(?!-\d)(?![A-Za-z0-9`])/g;
+  function inBackticks(text) { return text.replace(ID_IN_TEXT, '`$1`'); }
+  function tableCell(text) { return inBackticks(text).replace(/\|/g, '\\|').replace(/\s+/g, ' ').trim(); }
+  function keyOf(conceptPath, fragment) { return `${conceptPath}#${fragment}`; }
+  // An item changed since the owner last judged it when its text no longer hashes as that verdict saw it.
+  function changedSince(item) {
+    const trail = item.trail || [];
+    const last = trail[trail.length - 1];
+    return Boolean(last) && last.item_hash !== item.item_hash;
+  }
+  // A verdict that lacks what the review rule asks of it: an edit without the owner's text, a
+  // refusal, a rethink or an ask without a note. The page names them before it writes the file.
+  function incompleteVerdicts(data, state) {
+    const keys = [];
+    for (const concept of data.concepts) {
+      for (const item of concept.items) {
+        const key = keyOf(concept.path, item.fragment);
+        const chosen = state.verdicts[key];
+        if (!chosen || !chosen.verdict) continue;
+        const missingText = chosen.verdict === 'edit' && !(chosen.text || '').trim();
+        const missingNote = NEEDS_A_NOTE.includes(chosen.verdict) && !(chosen.note || '').trim();
+        if (missingText || missingNote) keys.push(key);
+      }
+    }
+    return keys;
+  }
+  // The trace as `make trace` prints it, a line at a depth, laid out as a tree: each line hangs
+  // from the nearest line before it that is one level up, or from nothing at the top.
+  function treeLayout(lines) {
+    const lastAtDepth = [];
+    return lines.map((line, index) => {
+      const parent = line.depth > 0 && lastAtDepth[line.depth - 1] !== undefined ? lastAtDepth[line.depth - 1] : null;
+      lastAtDepth[line.depth] = index;
+      lastAtDepth.length = line.depth + 1;
+      return { index, depth: line.depth, parent, text: line.text, identifier: line.identifier };
+    });
+  }
+  // The review as a concept of the bundle: the verdicts in the frontmatter, a table in the body.
+  function buildReview(data, state, nowIso) {
+    const verdicts = [];
+    for (const concept of data.concepts) {
+      for (const item of concept.items) {
+        const chosen = state.verdicts[keyOf(concept.path, item.fragment)];
+        if (!chosen || !chosen.verdict) continue;
+        verdicts.push({
+          concept: concept.path, item: item.fragment, hash: concept.hash, item_hash: item.item_hash,
+          verdict: chosen.verdict, note: chosen.note || '', text: CARRIES_A_TEXT.includes(chosen.verdict) ? (chosen.text || '') : '',
+        });
+      }
+    }
+    const counts = { approve: 0, edit: 0, refuse: 0, rethink: 0, ask: 0 };
+    for (const verdict of verdicts) counts[verdict.verdict] += 1;
+    const documents = new Set(verdicts.map((verdict) => verdict.concept)).size;
+    const stamp = `${nowIso.slice(0, 10)}-${nowIso.slice(11, 13)}${nowIso.slice(14, 16)}`;
+    const shown = `${nowIso.slice(0, 10)} ${nowIso.slice(11, 16)}`;
+    const q = JSON.stringify;
+    const lines = [
+      '---',
+      'type: Review',
+      `title: ${q(`Review of ${shown}`)}`,
+      `description: ${q(`The owner's verdicts on ${verdicts.length} item(s) of ${documents} document(s): ${counts.approve} approved, ${counts.edit} edited, ${counts.refuse} refused, ${counts.rethink} to rethink${counts.ask ? `, ${counts.ask} asked` : ''}.`)}`,
+      'tags: [review]',
+      'status: draft',
+      `generated: { by: human:${data.owner}, at: ${nowIso} }`,
+      `reviewed_commit: ${q(data.commit)}`,
+      'verdicts:',
+    ];
+    for (const verdict of verdicts) {
+      lines.push(`  - { concept: ${q(verdict.concept)}, item: ${q(verdict.item)}, hash: ${q(verdict.hash)}, item_hash: ${q(verdict.item_hash)}, verdict: ${q(verdict.verdict)}, note: ${q(verdict.note)}, text: ${q(verdict.text)} }`);
+    }
+    lines.push('answers: []', '---', '', '# Verdicts', '', '| Document | Item | Verdict | Note |', '|---|---|---|---|');
+    for (const verdict of verdicts) {
+      lines.push(`| \`${verdict.concept}\` | \`${verdict.item}\` | ${verdict.verdict} | ${tableCell(verdict.note)} |`);
+    }
+    lines.push('', '# Answers', '', 'None yet: the `apply-review` skill writes one under each verdict.', '');
+    return { name: `${stamp}.md`, text: lines.join('\n'), counts, total: verdicts.length };
+  }
+  // The draft the owner sent with their last ask on an item, handed back to the editor, and
+  // whether the item's text moved since; nothing once a later verdict closed the question.
+  function draftFrom(item) {
+    const last = item.trail[item.trail.length - 1];
+    if (!last || last.verdict !== 'ask' || !(last.text || '').trim()) return null;
+    return { text: last.text, moved: last.item_hash !== item.item_hash };
+  }
+  // The asks of this page as one text to paste into the session, for an answer in the chat.
+  function questionsPacket(data, state) {
+    const asked = [];
+    for (const concept of data.concepts) {
+      for (const item of concept.items) {
+        const chosen = state.verdicts[keyOf(concept.path, item.fragment)];
+        if (chosen && chosen.verdict === 'ask' && (chosen.note || '').trim()) asked.push({ concept, item, chosen });
+      }
+    }
+    if (!asked.length) return '';
+    const fence = '```';
+    const lines = [
+      `Questions from the review dashboard, built from ${data.bundle} at ${data.commit || 'an uncommitted tree'}.`,
+      'Answer each one in the chat. Change no document: an ask is a question before a verdict.',
+      'When I save these questions as a review, apply-review puts the same answers on its record.',
+    ];
+    asked.forEach(({ concept, item, chosen }, index) => {
+      lines.push('', `${index + 1}. \`${concept.path}\`, item \`${item.fragment}\``, `   Question: ${chosen.note.trim()}`);
+      if ((chosen.text || '').trim()) lines.push('   The revision I have in mind, a draft, not to apply:', `${fence}markdown`, chosen.text.trim(), fence);
+    });
+    return `${lines.join('\n')}\n`;
+  }
+  // The ids a diagram's node names, in order, each once: a node that names an item links to it.
+  function identifiersIn(text) {
+    return [...new Set([...text.matchAll(ID_IN_TEXT)].map((matched) => matched[1]))];
+  }
+  // The items a filter shows: everything, the unjudged, what changed since the last review, or
+  // one verdict's; and of one document type when one is chosen.
+  // The summary bar: the share judged, then each verdict's count, then what changed.
+  function summaryParts(counts, total, items, changed) {
+    return [
+      { kind: '', text: `${total} of ${items} judged` },
+      { kind: 'approve', text: `${counts.approve} approved` },
+      { kind: 'edit', text: `${counts.edit} edited` },
+      { kind: 'refuse', text: `${counts.refuse} refused` },
+      { kind: 'rethink', text: `${counts.rethink} to rethink` },
+      { kind: 'ask', text: `${counts.ask} asked` },
+      ...(changed ? [{ kind: 'changed', text: `${changed} changed since your last review` }] : []),
+    ];
+  }
+
+  function keysShown(data, state, filterName, typeName) {
+    const shown = [];
+    for (const concept of data.concepts) {
+      if (typeName && concept.type !== typeName) continue;
+      for (const item of concept.items) {
+        const key = keyOf(concept.path, item.fragment);
+        const verdict = (state.verdicts[key] || {}).verdict || '';
+        const passes = filterName === 'all' || (filterName === 'unjudged' && !verdict)
+          || (filterName === 'changed' && changedSince(item)) || verdict === filterName;
+        if (passes) shown.push(key);
+      }
+    }
+    return shown;
+  }
+  // The next item without a verdict after the current one among those shown, wrapping round;
+  // null when every shown item is judged.
+  function nextUnjudgedKey(shownKeys, state, currentKey, step) {
+    if (!shownKeys.length) return null;
+    const start = shownKeys.indexOf(currentKey);
+    for (let offset = 1; offset <= shownKeys.length; offset += 1) {
+      const position = ((start + offset * step) % shownKeys.length + shownKeys.length) % shownKeys.length;
+      const key = shownKeys[position];
+      if (!((state.verdicts[key] || {}).verdict)) return key;
+    }
+    return null;
+  }
+  // The trace sits above the documents and starts open; on a page of more than this many items it
+  // starts folded, and its row at the top of the side list opens it.
+  const LONG_PAGE_ITEMS = 24;
+  function traceOpenByDefault(itemCount) { return itemCount <= LONG_PAGE_ITEMS; }
+  // The position after the current one among `count`, round to the first; null when there is none.
+  function nextPosition(count, current) {
+    if (!count) return null;
+    return current === null || current === undefined ? 0 : (current + 1) % count;
+  }
+  // The places the trace names an item: each line that names its id, with the line it hangs from
+  // and the lines that hang from it, each with the ids it names; none for an item without an id.
+  function traceNeighbours(lines, identifier) {
+    if (!identifier) return [];
+    const laidOut = treeLayout(lines);
+    const named = (node) => ({ text: node.text, identifiers: identifiersIn(node.text) });
+    return laidOut
+      .filter((node) => identifiersIn(node.text).includes(identifier))
+      .map((node) => ({
+        above: node.parent === null ? null : named(laidOut[node.parent]),
+        line: named(node),
+        below: laidOut.filter((other) => other.parent === node.index).map(named),
+      }));
+  }
+  // An item's words when the owner last judged it and now, from the runs the builder carries: the
+  // earlier text is what stayed and what went, the current one what stayed and what came.
+  function sideBySide(changes) {
+    return {
+      then: changes.filter((run) => run.kind !== 'new'),
+      now: changes.filter((run) => run.kind !== 'gone'),
+    };
+  }
+  /* buildReview:end */
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      const loaded = raw ? JSON.parse(raw) : null;
+      return loaded && loaded.verdicts ? loaded : { verdicts: {} };
+    } catch { return { verdicts: {} }; }
+  }
+  function saveState() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch { /* a private window keeps nothing */ }
+  }
+  function el(tag, props, ...children) {
+    const node = document.createElement(tag);
+    Object.assign(node, props || {});
+    for (const child of children) if (child !== null && child !== undefined) node.append(child);
+    return node;
+  }
+  function announce(text) { document.getElementById('status').textContent = text; }
+  function nowIso() { return new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'); }
+
+  const state = loadState();
+  const nodes = new Map();
+
+  function chosen(key) { return state.verdicts[key] || {}; }
+  function setVerdict(key, changes) {
+    state.verdicts[key] = { ...chosen(key), ...changes };
+    saveState();
+    refreshItem(key);
+    refreshSummary();
+  }
+  function refreshItem(key) {
+    const node = nodes.get(key);
+    if (!node) return;
+    const current = chosen(key);
+    node.article.dataset.verdict = current.verdict || '';
+    if (node.listLink) node.listLink.dataset.verdict = current.verdict || '';
+    node.note.required = NEEDS_A_NOTE.includes(current.verdict);
+    node.noteField.hidden = !(NEEDS_A_NOTE.includes(current.verdict) || (current.note || '').trim());
+    node.open.hidden = !CARRIES_A_TEXT.includes(current.verdict);
+    node.open.textContent = current.verdict === 'ask' ? 'Draft the revision' : 'Open the editor';
+    node.edited.hidden = !(current.verdict === 'edit' && current.text);
+    node.drafted.hidden = !(current.verdict === 'ask' && (current.text || '').trim());
+    for (const radio of node.radios) radio.checked = radio.value === current.verdict;
+    if (node.note.value !== (current.note || '')) node.note.value = current.note || '';
+  }
+  // The trace as a tree: each line of `make trace` at its depth, with the last verdict on the
+  // item its id names, and a link to that item.
+  const keysByIdentifier = new Map();
+  function lastVerdictOf(key) {
+    const current = chosen(key).verdict;
+    if (current) return `${current}, this review`;
+    const node = nodes.get(key);
+    const trail = node ? node.item.trail : [];
+    const last = trail[trail.length - 1];
+    return last ? `${last.verdict}, ${last.at.slice(0, 10)}` : 'not judged yet';
+  }
+  function svgEl(tag, attributes, text) {
+    const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [name, value] of Object.entries(attributes || {})) node.setAttribute(name, String(value));
+    if (text !== undefined) node.append(document.createTextNode(text));
+    return node;
+  }
+  function lastTrailVerdict(item) {
+    const last = item.trail[item.trail.length - 1];
+    return last ? last.verdict : '';
+  }
+  // Drawn as boxes and elbows: a box per line, its border in the colour of the item's verdict,
+  // a link to the item, and the whole line in its tooltip.
+  function renderTrace() {
+    const lines = DATA.trace || [];
+    document.getElementById('trace-tree').hidden = lines.length === 0;
+    if (!lines.length) return;
+    const laidOut = treeLayout(lines);
+    const rowHeight = 26, indent = 28, boxHeight = 20, charWidth = 7.2, left = 8, top = 6, longestLabel = 96;
+    const drawn = laidOut.map((node) => {
+      const key = node.identifier ? keysByIdentifier.get(node.identifier) : undefined;
+      const item = key ? nodes.get(key) : undefined;
+      const verdictText = item ? lastVerdictOf(key) : '';
+      const label = node.text.length > longestLabel ? `${node.text.slice(0, longestLabel - 1)}…` : node.text;
+      const shown = verdictText ? `${label}  · ${verdictText}` : label;
+      return { node, key, item, shown, x: left + node.depth * indent, y: top + node.index * rowHeight, width: shown.length * charWidth + 16 };
+    });
+    const width = Math.max(600, ...drawn.map((box) => box.x + box.width + left));
+    const height = top + laidOut.length * rowHeight;
+    const svg = svgEl('svg', { viewBox: `0 0 ${width} ${height}`, width, height, role: 'img', 'aria-label': 'The trace, each line with its last verdict' });
+    for (const box of drawn) {
+      if (box.node.parent !== null) {
+        const parentBox = drawn[box.node.parent];
+        svg.append(svgEl('path', { class: 'edge', d: `M ${parentBox.x + 10} ${parentBox.y + boxHeight} V ${box.y + boxHeight / 2} H ${box.x}` }));
+      }
+      const group = svgEl('g', { class: 'node' });
+      if (box.item) group.dataset.verdict = chosen(box.key).verdict || lastTrailVerdict(box.item.item);
+      group.append(svgEl('rect', { x: box.x, y: box.y, width: box.width, height: boxHeight, rx: 4 }));
+      group.append(svgEl('text', { x: box.x + 8, y: box.y + 14 }, box.shown));
+      group.append(svgEl('title', {}, box.item ? `${box.node.text}\n${lastVerdictOf(box.key)}` : box.node.text));
+      if (box.item) {
+        const link = svgEl('a', { href: `#${box.item.article.id}` });
+        link.append(group);
+        svg.append(link);
+      } else {
+        svg.append(group);
+      }
+    }
+    document.getElementById('trace').replaceChildren(svg);
+  }
+  // Each document's heading and its entry in the list count the verdicts given on its items, as
+  // they are given; a document closes once every item of it is judged, unless the owner is in it.
+  const documentCounts = [];
+  function refreshJudgedCounts() {
+    for (const entry of documentCounts) {
+      const { concept, node, link, details } = entry;
+      const judged = concept.items.filter((item) => chosen(keyOf(concept.path, item.fragment)).verdict).length;
+      node.textContent = `${judged} of ${concept.items.length} judged`;
+      link.lastElementChild.textContent = `${judged} of ${concept.items.length}`;
+      const allJudged = judged === concept.items.length && concept.items.length > 0;
+      link.toggleAttribute('data-all-judged', allJudged);
+      if (allJudged && !entry.wasAllJudged && !details.contains(document.activeElement)) details.open = false;
+      entry.wasAllJudged = allJudged;
+    }
+  }
+  const filterSelect = document.getElementById('filter');
+  const typeSelect = document.getElementById('type-filter');
+  function applyFilter() {
+    const shown = new Set(keysShown(DATA, state, filterSelect.value, typeSelect.value));
+    for (const [key, node] of nodes) {
+      node.article.hidden = !shown.has(key);
+      if (node.listLink) node.listLink.parentElement.hidden = node.article.hidden;
+    }
+    for (const { details } of documentCounts) {
+      details.hidden = ![...details.querySelectorAll('article.item')].some((article) => !article.hidden);
+    }
+    refreshDiagramsRow();
+  }
+  function refreshSummary() {
+    renderTrace();
+    colourDiagrams();
+    refreshJudgedCounts();
+    applyFilter();
+    const built = buildReview(DATA, state, nowIso());
+    const items = DATA.concepts.reduce((sum, concept) => sum + concept.items.length, 0);
+    const changed = DATA.concepts.reduce((sum, concept) => sum + concept.items.filter(changedSince).length, 0);
+    const counts = built.counts;
+    const progress = document.getElementById('progress');
+    progress.max = Math.max(items, 1);
+    progress.value = built.total;
+    const summary = document.getElementById('summary');
+    summary.replaceChildren();
+    summaryParts(counts, built.total, items, changed).forEach((part, index) => {
+      if (index) summary.append(' · ');
+      summary.append(part.kind ? el('span', { className: `count ${part.kind}` }, part.text) : part.text);
+    });
+    document.getElementById('changed-option').hidden = changed === 0;
+    document.getElementById('copy-questions').hidden = counts.ask === 0;
+  }
+
+  const editor = document.getElementById('editor');
+  const editorText = document.getElementById('editor-text');
+  let editing = null;
+  // The editor writes an edit's text, or the draft an ask carries; a draft sent with an earlier
+  // ask comes back into it.
+  function openEditor(key, item) {
+    editing = key;
+    const asking = chosen(key).verdict === 'ask';
+    const draft = draftFrom(item);
+    document.getElementById('editor-title').textContent = asking ? 'Draft the revision you have in mind' : 'Edit the item';
+    document.getElementById('editor-item').textContent = `${item.kind} ${item.identifier || item.heading}${asking ? ': kept with your question, applied to nothing' : ''}`;
+    editorText.value = chosen(key).text || (draft ? draft.text : '') || item.markdown;
+    editor.showModal();
+    if (!chosen(key).text && draft) {
+      announce(draft.moved ? 'Your draft from your last question is in the editor; the item changed since you wrote it.' : 'Your draft from your last question is in the editor.');
+    }
+  }
+  editor.addEventListener('close', () => {
+    if (editor.returnValue === 'save' && editing !== null && chosen(editing).verdict === 'ask') {
+      setVerdict(editing, { text: editorText.value });
+      announce('Your draft goes with the question; nothing is applied.');
+    } else if (editor.returnValue === 'save' && editing !== null) {
+      setVerdict(editing, { verdict: 'edit', text: editorText.value });
+      announce('Your text is kept for this item; it goes into the review as an edit.');
+    } else if (editing !== null && chosen(editing).verdict === 'edit' && !(chosen(editing).text || '').trim()) {
+      setVerdict(editing, { verdict: '' });
+      announce('The edit was cancelled; the item has no verdict.');
+    }
+    editing = null;
+  });
+
+  // Every verdict and question on the item, each with its answer; the agent's reply to a question
+  // is shown rendered, and the list is open when the last step is a question answered.
+  function answeredAsk(trail) {
+    const last = trail[trail.length - 1];
+    return Boolean(last) && last.verdict === 'ask' && Boolean(last.answer);
+  }
+  function trailNode(trail) {
+    if (!trail.length) return null;
+    const list = el('ol');
+    for (const step of trail) {
+      const answer = step.answer ? ` → ${step.answer.done}${step.answer.commit ? ` (${step.answer.commit})` : ''}` : ' → not answered yet';
+      const entry = el('li', {}, `${step.at.slice(0, 16).replace('T', ' ')}: ${step.verdict}${step.note ? `, "${step.note}"` : ''}${answer}`);
+      if (step.answer && step.answer.html) {
+        const reply = el('div', { className: 'answer' });
+        reply.innerHTML = step.answer.html;
+        entry.append(reply);
+      }
+      list.append(entry);
+    }
+    return el('details', { className: 'trail', open: answeredAsk(trail) }, el('summary', {}, `Earlier verdicts and questions (${trail.length})`), list);
+  }
+
+  // The words that changed since the owner judged the item, read from git at build time: the
+  // old struck through, the new marked, under the badge, with a toggle.
+  function wordsNode(runs) {
+    const text = el('p', { className: 'diff' });
+    for (const run of runs) {
+      if (run.kind === 'gone') text.append(el('del', {}, run.text), ' ');
+      else if (run.kind === 'new') text.append(el('ins', {}, run.text), ' ');
+      else text.append(`${run.text} `);
+    }
+    return text;
+  }
+  function changesNode(changes) {
+    if (!changes || !changes.length) return null;
+    return el('details', { className: 'changes', open: true }, el('summary', {}, 'What changed since your last review'), wordsNode(changes));
+  }
+
+  // What an item opens with: a metric's role and place in the trace, an eval case's fields.
+  function factsNode(facts) {
+    if (!facts || !facts.length) return null;
+    const list = el('dl', { className: 'facts' });
+    for (const fact of facts) list.append(el('dt', {}, fact.label), el('dd', {}, fact.value));
+    return list;
+  }
+
+  function renderItem(concept, item, number) {
+    const key = keyOf(concept.path, item.fragment);
+    const draft = el('div', { className: 'draft' });
+    // The kind and the id, or the heading; the path and the line show on hover. The fragment stays
+    // in the review, where apply-review reads it.
+    const where = el('p', { className: 'where' },
+      el('span', { className: 'kind' }, item.kind), ' ',
+      el('strong', { className: 'name' }, item.identifier || item.heading), ' ',
+      el('span', { className: 'place' }, `${concept.path} line ${item.line_number}`));
+    if (changedSince(item)) where.append(' ', el('span', { className: 'badge' }, 'Changed since your last review'));
+    if (answeredAsk(item.trail)) where.append(' ', el('span', { className: 'badge answered' }, 'Your question is answered'));
+    const contextButton = el('button', { type: 'button', className: 'small context-button', title: 'What the page knows of this item, beside it (i)' }, 'Context');
+    contextButton.addEventListener('click', () => {
+      const showingThisItem = !contextPanel.hidden && contextKey === key;
+      currentKey = key;
+      article.focus({ preventScroll: true });
+      if (showingThisItem) closeContext(); else openContext(key);
+    });
+    where.append(contextButton);
+    draft.append(where);
+    const changesList = changesNode(item.changes);
+    if (changesList) draft.append(changesList);
+    const factsList = factsNode(item.facts);
+    if (factsList) draft.append(factsList);
+    const edited = el('p', { className: 'edited', hidden: true }, 'Your text replaces this item; open the editor to change it again.');
+    draft.append(edited);
+    const drafted = el('p', { className: 'drafted', hidden: true }, 'Your draft goes with the question; nothing is applied yet.');
+    draft.append(drafted);
+    const rendered = el('div');
+    rendered.innerHTML = item.html;
+    draft.append(rendered);
+
+    const fieldset = el('fieldset', { className: 'verdict' }, el('legend', {}, 'Your verdict'));
+    const choices = el('div', { className: 'choices' });
+    const radios = [];
+    for (const verdict of VERDICTS) {
+      const radio = el('input', { type: 'radio', name: `verdict-${number}`, value: verdict, title: LABELS[verdict] });
+      radio.addEventListener('change', () => {
+        setVerdict(key, { verdict });
+        if (verdict === 'edit' && !chosen(key).text) openEditor(key, item);
+      });
+      radios.push(radio);
+      choices.append(el('label', { className: `choice ${verdict}`, title: LABELS[verdict] }, radio, SHORT_LABELS[verdict]));
+    }
+    fieldset.append(choices);
+    const open = el('button', { type: 'button', className: 'small', hidden: true }, 'Open the editor');
+    open.addEventListener('click', () => openEditor(key, item));
+    fieldset.append(open);
+    const note = el('textarea', { id: `note-${number}`, name: `note-${number}` });
+    note.setAttribute('aria-describedby', `hint-${number}`);
+    note.addEventListener('input', () => { state.verdicts[key] = { ...chosen(key), note: note.value }; saveState(); });
+    note.addEventListener('invalid', () => note.setCustomValidity('A refusal needs its reason, a rethink the angle to take, and an ask its question.'));
+    note.addEventListener('input', () => note.setCustomValidity(''));
+    const noteField = el('div', { className: 'field', hidden: true },
+      el('label', { htmlFor: `note-${number}` }, 'Your note'),
+      note,
+      el('span', { className: 'hint', id: `hint-${number}` }, 'The reason for a refusal, the angle for a rethink, the question for an ask.'));
+    fieldset.append(noteField);
+
+    const judge = el('div', { className: 'judge' }, fieldset, trailNode(item.trail));
+    const article = el('article', { className: 'item', id: `item-${number}`, tabIndex: -1 }, draft, judge);
+    article.dataset.key = key;
+    if (changedSince(item)) article.dataset.changed = 'true';
+    if (item.identifier && !keysByIdentifier.has(item.identifier)) keysByIdentifier.set(item.identifier, key);
+    nodes.set(key, { article, radios, note, noteField, open, edited, drafted, concept, item });
+    return article;
+  }
+
+  // The diagrams: each Mermaid block of an item, drawn by the library the page embeds when it has
+  // one, its source kept below it. A node that names an item's id links to that item and is
+  // bordered in the colour of its verdict, as the trace's boxes are.
+  const diagrams = [];
+  function goToItem(key) {
+    const node = nodes.get(key);
+    if (!node) return;
+    if (node.article.hidden) {
+      announce(`${node.item.identifier || node.item.heading} is hidden by the filter; show everything to go to it.`);
+      return;
+    }
+    node.article.closest('details').open = true;
+    node.article.scrollIntoView({ block: scrollBlock() });
+    node.article.focus();
+    currentKey = key;
+  }
+  function linkDiagramNodes(drawing) {
+    for (const shape of drawing.querySelectorAll('g.node')) {
+      const key = identifiersIn(shape.textContent || '').map((identifier) => keysByIdentifier.get(identifier)).find(Boolean);
+      if (!key) continue;
+      shape.dataset.key = key;
+      shape.setAttribute('tabindex', '0');
+      shape.setAttribute('role', 'link');
+      shape.setAttribute('aria-label', `Go to ${nodes.get(key).item.identifier || nodes.get(key).item.heading}`);
+      shape.addEventListener('click', () => goToItem(key));
+      shape.addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); goToItem(key); } });
+    }
+  }
+  function colourDiagrams() {
+    for (const shape of document.querySelectorAll('.diagram g.node[data-key]')) {
+      const node = nodes.get(shape.dataset.key);
+      const verdict = chosen(shape.dataset.key).verdict || (node ? lastTrailVerdict(node.item) : '');
+      if (verdict) shape.dataset.verdict = verdict; else delete shape.dataset.verdict;
+    }
+  }
+  async function drawDiagrams() {
+    if (!window.mermaid) return;
+    if (!diagrams.length) {
+      for (const code of document.querySelectorAll('.draft pre > code.language-mermaid')) {
+        const pre = code.parentElement;
+        const drawing = el('div', { className: 'drawing' });
+        const figure = el('figure', { className: 'diagram' });
+        pre.replaceWith(figure);
+        figure.append(drawing, el('details', {}, el('summary', {}, 'The diagram as written'), pre));
+        diagrams.push({ text: code.textContent, drawing });
+      }
+    }
+    const theme = document.documentElement.dataset.theme === 'light' ? 'default' : 'dark';
+    window.mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme });
+    for (const [index, diagram] of diagrams.entries()) {
+      try {
+        const { svg } = await window.mermaid.render(`diagram-${index}-${theme}`, diagram.text);
+        diagram.drawing.innerHTML = svg;
+        linkDiagramNodes(diagram.drawing);
+      } catch (error) {
+        diagram.drawing.replaceChildren(el('p', { className: 'hint' }, `Mermaid could not draw this diagram: ${error && error.message ? error.message : error}`));
+      }
+    }
+    colourDiagrams();
+  }
+
+  function render() {
+    const root = document.getElementById('documents');
+    const list = document.getElementById('documents-list');
+    root.replaceChildren();
+    for (const entry of list.querySelectorAll('.entry')) entry.remove();
+    let number = 0;
+    for (const [position, concept] of DATA.concepts.entries()) {
+      const judged = el('small', { className: 'judged' });
+      const summary = el('summary', {}, concept.title, ' ', el('small', {}, `${concept.type} · ${concept.path} · ${concept.status} · ${concept.approval}`), judged);
+      const details = el('details', { className: 'document', open: true, id: `document-${position + 1}` }, summary);
+      const link = el('a', { href: `#document-${position + 1}`, title: `${concept.type} · ${concept.path}` }, concept.title, el('small', {}, ''));
+      link.addEventListener('click', (event) => {
+        event.preventDefault();
+        details.open = true;
+        details.hidden = false;
+        const first = details.querySelector('article.item:not([hidden])') || details.querySelector('article.item');
+        if (first) goToItem(first.dataset.key); else details.scrollIntoView({ block: 'start' });
+      });
+      documentCounts.push({ concept, node: judged, link, details, wasAllJudged: false });
+      // The list opens the document in view to its items, as a contents of one level more.
+      const items = el('ol', { className: 'items' });
+      for (const item of concept.items) {
+        const article = renderItem(concept, item, ++number);
+        details.append(article);
+        const itemLink = el('a', { href: `#${article.id}`, title: `${item.kind} · line ${item.line_number}` }, item.identifier || item.heading);
+        itemLink.addEventListener('click', (event) => { event.preventDefault(); goToItem(article.dataset.key); });
+        nodes.get(article.dataset.key).listLink = itemLink;
+        items.append(el('li', {}, itemLink));
+      }
+      list.append(el('div', { className: 'entry' }, link, items));
+      root.append(details);
+    }
+    traceTree.open = traceOpenByDefault(number);
+    refreshTraceRow();
+    refreshDiagramsRow();
+    for (const type of [...new Set(DATA.concepts.map((concept) => concept.type))]) {
+      typeSelect.append(el('option', { value: type }, type));
+    }
+    for (const key of nodes.keys()) refreshItem(key);
+    refreshSummary();
+    markInView(sectionInView());
+    document.getElementById('about').replaceChildren(
+      `${DATA.serve ? 'Served' : 'Built'} ${DATA.generated_at.slice(0, 16).replace('T', ' ')} from ${DATA.bundle} at ${DATA.commit || 'an uncommitted tree'} for ${DATA.owner}. Verdicts stay in this browser until you save${DATA.serve ? '; the review lands in the project, and a reload rebuilds the page' : ''}. `,
+      el('kbd', {}, '?'), ' shows the keys.');
+    const keysList = document.getElementById('keys-list');
+    for (const [keys, what] of KEYS) {
+      const term = el('dt');
+      keys.forEach((key, index) => { if (index) term.append(' / '); term.append(el('kbd', {}, key)); });
+      keysList.append(term, el('dd', {}, what));
+    }
+  }
+  const KEYS = [
+    [['j'], 'the next item'], [['k'], 'the previous item'], [['n'], 'the next item without a verdict'], [['p'], 'the previous one'],
+    [['a'], 'approve as recommended'], [['e'], 'edit: your words replace it'], [['r'], 'refuse, with the reason'],
+    [['t'], 'rethink, from the angle you name'], [['q'], 'ask first: a question, and nothing changes yet'],
+    [['i'], 'the context of the item, beside it: its place in the trace, its text then and now, its document\'s standing, a case\'s last run and recording; i again or Esc closes it'],
+    [['Esc'], 'leaves the note; Esc leaves the note and hands the item back to the keys'], [['?'], 'the keys'],
+  ];
+
+  // The keys: j and k walk the items the page shows; a, e, r and t judge the one you are on, and q
+  // asks about it first.
+  const KEY_VERDICTS = { a: 'approve', e: 'edit', r: 'refuse', t: 'rethink', q: 'ask' };
+  let currentKey = null;
+  document.getElementById('documents').addEventListener('focusin', (event) => {
+    const article = event.target.closest('article.item');
+    if (article) currentKey = article.dataset.key;
+  });
+  function shownArticles() {
+    return [...document.querySelectorAll('article.item')].filter((article) => article.offsetParent !== null);
+  }
+  function moveBy(step) {
+    const articles = shownArticles();
+    if (!articles.length) return;
+    const position = articles.findIndex((article) => article.dataset.key === currentKey);
+    const next = articles[Math.min(Math.max(position + step, 0), articles.length - 1)];
+    next.scrollIntoView({ block: scrollBlock() });
+    next.focus();
+    currentKey = next.dataset.key;
+  }
+  // The next item without a verdict, among those the page shows, after the one you are on.
+  function moveToUnjudged(step) {
+    const shownKeys = shownArticles().map((article) => article.dataset.key);
+    const key = nextUnjudgedKey(shownKeys, state, currentKey, step);
+    if (key === null) { announce('Every item shown has its verdict.'); return; }
+    goToItem(key);
+  }
+  document.getElementById('next-unjudged').addEventListener('click', () => moveToUnjudged(1));
+  document.getElementById('next-unjudged-phone').addEventListener('click', () => moveToUnjudged(1));
+  const keysDialog = document.getElementById('keys');
+  document.getElementById('show-keys').addEventListener('click', () => { document.getElementById('more').open = false; keysDialog.showModal(); });
+  document.addEventListener('keydown', (event) => {
+    if (event.altKey || event.ctrlKey || event.metaKey || editor.open || questionsDialog.open || keysDialog.open) return;
+    const target = event.target;
+    const typing = target.tagName === 'TEXTAREA' || (target.tagName === 'INPUT' && !['radio', 'checkbox'].includes(target.type));
+    if (typing) {
+      // Esc leaves the note and hands the item back to the keys; the note stays as typed.
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        const article = target.closest('article.item');
+        if (article) article.focus(); else target.blur();
+      }
+      return;
+    }
+    if (event.key === 'j' || event.key === 'k') { event.preventDefault(); moveBy(event.key === 'j' ? 1 : -1); return; }
+    if (event.key === 'n' || event.key === 'p') { event.preventDefault(); moveToUnjudged(event.key === 'n' ? 1 : -1); return; }
+    if (event.key === '?') { event.preventDefault(); keysDialog.showModal(); return; }
+    if (event.key === 'i') { event.preventDefault(); toggleContext(); return; }
+    if (event.key === 'Escape' && !contextPanel.hidden) { event.preventDefault(); closeContext(); return; }
+    const verdict = KEY_VERDICTS[event.key];
+    const node = verdict ? nodes.get(currentKey) : null;
+    if (!node) return;
+    event.preventDefault();
+    setVerdict(currentKey, { verdict });
+    if (verdict === 'edit') openEditor(currentKey, node.item);
+    else if (NEEDS_A_NOTE.includes(verdict)) node.note.focus();
+    else announce(`${node.item.identifier || node.item.heading}: approved as recommended.`);
+  });
+  for (const select of [filterSelect, typeSelect]) {
+    select.addEventListener('change', () => {
+      applyFilter();
+      const current = nodes.get(currentKey);
+      if (current && current.article.hidden) moveToUnjudged(1);
+    });
+  }
+  // The document in view is marked in the list and opened there to its items, the item you are on
+  // marked among them: the list follows the focus and the scroll. The trace has the first row of
+  // the list and the diagrams the second.
+  const traceTree = document.getElementById('trace-tree');
+  const traceRow = document.getElementById('trace-row');
+  const diagramsRow = document.getElementById('diagrams-row');
+  function markInView(section) {
+    traceRow.toggleAttribute('aria-current', section === traceTree);
+    for (const { details, link } of documentCounts) link.toggleAttribute('aria-current', details === section);
+  }
+  // The section holding the focus while what is focused is in the window; else the last section
+  // whose top is above the reading line, a third of the way down the window.
+  function sectionInView() {
+    const focused = document.activeElement;
+    const holdingTheFocus = focused ? focused.closest('details.document') : null;
+    if (holdingTheFocus && !holdingTheFocus.hidden) {
+      const box = focused.getBoundingClientRect();
+      if (box.bottom > 0 && box.top < window.innerHeight) return holdingTheFocus;
+    }
+    const readingLine = window.innerHeight / 3;
+    const sections = [traceTree, ...documentCounts.map((entry) => entry.details)].filter((section) => !section.hidden);
+    let inView = sections.length ? sections[0] : null;
+    for (const section of sections) {
+      if (section.getBoundingClientRect().top > readingLine) break;
+      inView = section;
+    }
+    return inView;
+  }
+  let markPending = false;
+  window.addEventListener('scroll', () => {
+    if (markPending) return;
+    markPending = true;
+    window.requestAnimationFrame(() => { markPending = false; markInView(sectionInView()); });
+  }, { passive: true });
+  let currentListLink = null;
+  document.getElementById('documents').addEventListener('focusin', (event) => {
+    const article = event.target.closest('article.item');
+    if (!article) return;
+    markInView(article.closest('details.document'));
+    // The button's own focus is left to its click, which opens or closes the panel on its item.
+    const onContextButton = Boolean(event.target.closest('.context-button'));
+    if (!contextPanel.hidden && contextKey !== article.dataset.key && !onContextButton) renderContext(article.dataset.key);
+    const node = nodes.get(article.dataset.key);
+    if (currentListLink) currentListLink.removeAttribute('aria-current');
+    currentListLink = node ? node.listLink : null;
+    if (currentListLink) {
+      currentListLink.setAttribute('aria-current', 'true');
+      currentListLink.scrollIntoView({ block: 'nearest' });
+    }
+  });
+  function refreshTraceRow() {
+    const lines = DATA.trace || [];
+    traceRow.hidden = lines.length === 0;
+    traceRow.lastElementChild.textContent = `${lines.length} line${lines.length === 1 ? '' : 's'}${traceTree.open ? '' : ', folded'}`;
+  }
+  traceRow.addEventListener('click', (event) => {
+    event.preventDefault();
+    traceTree.open = true;
+    traceTree.querySelector('summary').focus({ preventScroll: true });
+    traceTree.scrollIntoView({ block: 'start' });
+    markInView(traceTree);
+  });
+  traceTree.addEventListener('toggle', refreshTraceRow);
+  // The drawings the page shows: the figure of each Mermaid block, or the block before it is drawn.
+  function drawingsShown() {
+    return [...document.querySelectorAll('.draft code.language-mermaid')]
+      .map((code) => code.closest('figure.diagram') || code.closest('pre'))
+      .filter((drawing) => !drawing.closest('article.item').hidden);
+  }
+  let drawingReached = null;
+  function refreshDiagramsRow() {
+    const count = drawingsShown().length;
+    diagramsRow.hidden = count === 0;
+    if (drawingReached !== null && drawingReached < count) {
+      diagramsRow.lastElementChild.textContent = `${drawingReached + 1} of ${count}`;
+    } else {
+      drawingReached = null;
+      diagramsRow.lastElementChild.textContent = `${count} drawing${count === 1 ? '' : 's'}`;
+    }
+  }
+  // The row goes from drawing to drawing, round the page: the next one is opened in its document,
+  // its item takes the focus, and the drawing comes into view.
+  diagramsRow.addEventListener('click', (event) => {
+    event.preventDefault();
+    const drawings = drawingsShown();
+    drawingReached = nextPosition(drawings.length, drawingReached);
+    if (drawingReached === null) return;
+    const drawing = drawings[drawingReached];
+    const article = drawing.closest('article.item');
+    article.closest('details').open = true;
+    article.focus({ preventScroll: true });
+    currentKey = article.dataset.key;
+    drawing.scrollIntoView({ block: 'center' });
+    refreshDiagramsRow();
+  });
+
+  // The context of the item you are on, beside it: what the page knows of the item that the item
+  // itself does not show. i opens it on the item in focus and closes it, Esc closes it, an item's
+  // own button opens it on that item; it follows the item as j, k, n and p move, and never takes
+  // the focus, so the keys go on working.
+  const contextPanel = document.getElementById('context');
+  const contextBody = document.getElementById('context-body');
+  const phoneBar = document.getElementById('phone-bar');
+  const phoneWidth = window.matchMedia('(max-width: 58rem)');
+  let contextKey = null;
+  function scrollBlock() { return !contextPanel.hidden && phoneWidth.matches ? 'start' : 'center'; }
+  function contextPart(part, title, ...children) {
+    const section = el('section', { className: 'context-part' }, el('h3', {}, title), ...children);
+    section.dataset.part = part;
+    return section;
+  }
+  function contextParts(concept, item) {
+    const parts = [contextPart('where', 'Where', factsNode([
+      { label: 'Document', value: concept.title },
+      { label: 'Where', value: `${concept.path} line ${item.line_number}` },
+      { label: 'In the review', value: item.fragment },
+    ]))];
+    const factsList = factsNode(item.facts);
+    if (factsList) parts.push(contextPart('facts', 'Facts', factsList));
+    parts.push(tracePart(item));
+    parts.push(historyPart(item));
+    const standing = standingPart(concept);
+    if (standing) parts.push(standing);
+    const evidence = evidencePart(concept);
+    if (evidence) parts.push(evidence);
+    parts.push(contextPart('as-written', 'As written', el('pre', {}, item.markdown)));
+    return parts;
+  }
+  // A line of the trace with each id it names a link to that item, the item's own id in bold.
+  function linkedText(text, ownIdentifier) {
+    const line = el('span');
+    let written = 0;
+    for (const matched of text.matchAll(ID_IN_TEXT)) {
+      const identifier = matched[1];
+      const key = keysByIdentifier.get(identifier);
+      line.append(text.slice(written, matched.index));
+      if (identifier === ownIdentifier) {
+        line.append(el('strong', {}, identifier));
+      } else if (key) {
+        const link = el('a', { href: `#${nodes.get(key).article.id}` }, identifier);
+        link.dataset.key = key;
+        link.addEventListener('click', (event) => { event.preventDefault(); goToItem(key); });
+        line.append(link);
+      } else {
+        line.append(identifier);
+      }
+      written = matched.index + matched[0].length;
+    }
+    line.append(text.slice(written));
+    return line;
+  }
+  // The item's words as the owner last judged them beside today's, when git gave the earlier text.
+  function historyPart(item) {
+    const last = item.trail[item.trail.length - 1];
+    if (!last) return contextPart('history', 'Then and now', el('p', { className: 'hint' }, 'Not judged before.'));
+    const judged = el('p', {}, `Your last verdict: ${last.verdict}, ${last.at.slice(0, 10)}.`);
+    if (!changedSince(item)) return contextPart('history', 'Then and now', judged, el('p', { className: 'hint' }, 'The text is as you judged it.'));
+    if (!item.changes || !item.changes.length) {
+      return contextPart('history', 'Then and now', judged, el('p', { className: 'hint' }, 'It changed since; git could not give the earlier text here.'));
+    }
+    const columns = sideBySide(item.changes);
+    return contextPart('history', 'Then and now', judged, el('div', { className: 'then-now' },
+      el('div', {}, el('h4', {}, 'As you judged it'), wordsNode(columns.then)),
+      el('div', {}, el('h4', {}, 'Now'), wordsNode(columns.now))));
+  }
+  // A note's text with what it puts in backticks shown as code.
+  function codedText(text) {
+    const said = el('span');
+    text.split('`').forEach((piece, index) => said.append(index % 2 ? el('code', {}, piece) : piece));
+    return said;
+  }
+  // Where the item's document stands: its status, how far it is checked, its approval, when it was
+  // last written and judged, and the bundle check's notes on the files it is drawn from.
+  function standingPart(concept) {
+    if (!concept.standing) return null;
+    const notes = concept.standing.notes.length
+      ? el('ul', { className: 'notes' }, ...concept.standing.notes.map((note) => el('li', {}, codedText(note))))
+      : el('p', { className: 'hint' }, 'The bundle check notes nothing on it.');
+    return contextPart('standing', 'Its document', factsNode(concept.standing.facts), el('h4', {}, 'What the bundle check notes'), notes);
+  }
+  // What the suite holds on an eval case beyond its YAML: the last run's verdict on it, with what
+  // failed, and each answer its recording keeps, which the gate replays.
+  function evidencePart(concept) {
+    const evidence = concept.evidence;
+    if (!evidence) return null;
+    const run = evidence.run
+      ? [factsNode(evidence.run.facts), evidence.run.failures.length ? el('ul', { className: 'notes' }, ...evidence.run.failures.map((failure) => el('li', {}, failure))) : null]
+      : [el('p', { className: 'hint' }, 'No run has written a report here yet; make evals writes one.')];
+    const recording = evidence.recording
+      ? [el('p', {}, `Recorded from ${evidence.recording.model}:`), ...evidence.recording.responses.map((response) => el('pre', {}, response))]
+      : [el('p', { className: 'hint' }, 'No recording yet; make evals-record says first what one would cost.')];
+    return contextPart('evidence', 'The evidence', el('h4', {}, 'The last run'), ...run, el('h4', {}, 'The recording'), ...recording);
+  }
+  // Where the trace names the item: what it hangs from, the line itself, what hangs from it.
+  function tracePart(item) {
+    const places = traceNeighbours(DATA.trace || [], item.identifier);
+    if (!places.length) {
+      const said = item.identifier ? `The trace does not name ${item.identifier}.` : 'The trace names items by their ids, and this one has none.';
+      return contextPart('trace', 'In the trace', el('p', { className: 'hint' }, said));
+    }
+    const placed = places.map((place) => el('div', { className: 'trace-place' },
+      place.above ? el('p', { className: 'above' }, 'under ', linkedText(place.above.text, item.identifier)) : null,
+      el('p', { className: 'line' }, linkedText(place.line.text, item.identifier)),
+      place.below.length ? el('ul', {}, ...place.below.map((line) => el('li', {}, linkedText(line.text, item.identifier)))) : null));
+    return contextPart('trace', 'In the trace', ...placed);
+  }
+  function renderContext(key) {
+    const node = nodes.get(key);
+    if (!node) return;
+    contextKey = key;
+    contextPanel.dataset.key = key;
+    document.getElementById('context-title').textContent = `${node.item.kind} ${node.item.identifier || node.item.heading}`;
+    contextBody.replaceChildren(...contextParts(node.concept, node.item));
+    contextPanel.scrollTop = 0;
+  }
+  // The sheet sits on the phone's bar, and an item moved to comes in below the header, however tall
+  // the header wraps.
+  function placeTheSheet() {
+    contextPanel.style.setProperty('--below-the-sheet', `${phoneBar.offsetHeight}px`);
+    document.documentElement.style.setProperty('--bar-height', `${document.querySelector('header.bar').offsetHeight}px`);
+  }
+  function openContext(key) {
+    renderContext(key);
+    contextPanel.hidden = false;
+    document.body.classList.add('context-open');
+    placeTheSheet();
+  }
+  function closeContext() {
+    contextPanel.hidden = true;
+    document.body.classList.remove('context-open');
+    contextKey = null;
+    delete contextPanel.dataset.key;
+  }
+  // With no item in focus, i goes to the first item shown and opens on it.
+  function toggleContext() {
+    if (!contextPanel.hidden) { closeContext(); return; }
+    if (!nodes.has(currentKey)) moveBy(1);
+    if (nodes.has(currentKey)) openContext(currentKey);
+  }
+  document.getElementById('context-close').addEventListener('click', closeContext);
+  window.addEventListener('resize', placeTheSheet);
+
+  // Dark is the page's own scheme; the switch to light is kept in this browser, for every page.
+  const THEME_KEY = 'ai-kit-review:theme';
+  const themeButton = document.getElementById('theme');
+  function showTheme(theme) {
+    document.documentElement.dataset.theme = theme === 'light' ? 'light' : '';
+    themeButton.textContent = theme === 'light' ? 'Dark' : 'Light';
+    themeButton.setAttribute('aria-pressed', theme === 'light' ? 'true' : 'false');
+  }
+  function savedTheme() {
+    try { return localStorage.getItem(THEME_KEY) || ''; } catch { return ''; }
+  }
+  themeButton.addEventListener('click', () => {
+    const next = document.documentElement.dataset.theme === 'light' ? '' : 'light';
+    showTheme(next);
+    try { localStorage.setItem(THEME_KEY, next); } catch { /* a private window keeps nothing */ }
+    drawDiagrams();
+  });
+  showTheme(savedTheme());
+
+  // The first verdict that lacks its text or its note, shown to the owner: the editor for an
+  // edit, the note's own message for a refusal or a rethink.
+  function showFirstIncomplete() {
+    const [key] = incompleteVerdicts(DATA, state);
+    if (!key) return false;
+    const node = nodes.get(key);
+    node.article.closest('details').open = true;
+    if (chosen(key).verdict === 'edit') {
+      openEditor(key, node.item);
+      announce('An edit needs your text: the editor is open on it.');
+    } else {
+      node.note.reportValidity();
+    }
+    return true;
+  }
+  function download(name, text) {
+    const url = URL.createObjectURL(new Blob([text], { type: 'text/markdown' }));
+    const link = el('a', { href: url, download: name });
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  async function saveInto(name, text) {
+    const directory = await window.showDirectoryPicker({ mode: 'readwrite', id: 'ai-kit-reviews' });
+    const handle = await directory.getFileHandle(name, { create: true });
+    const writable = await handle.createWritable();
+    await writable.write(text);
+    await writable.close();
+    return directory.name;
+  }
+  function reviewToSave() {
+    if (showFirstIncomplete()) return null;
+    const built = buildReview(DATA, state, nowIso());
+    if (!built.total) { announce('No verdict yet: judge at least one item first.'); return null; }
+    return built;
+  }
+  // A summary before the save: the counts, and each verdict with its item; Back changes nothing.
+  function confirmed(built) {
+    const dialog = document.getElementById('confirm');
+    const list = document.getElementById('confirm-list');
+    list.replaceChildren();
+    for (const [key, choice] of Object.entries(state.verdicts)) {
+      const node = nodes.get(key);
+      if (!choice.verdict || !node) continue;
+      list.append(el('li', { className: choice.verdict }, `${LABELS[choice.verdict]}: ${node.item.identifier || node.item.heading}`));
+    }
+    const items = DATA.concepts.reduce((sum, concept) => sum + concept.items.length, 0);
+    document.getElementById('confirm-summary').textContent =
+      `${built.name}: ${summaryParts(built.counts, built.total, items, 0).map((part) => part.text).join(', ')}.`;
+    return new Promise((resolve) => {
+      dialog.addEventListener('close', () => resolve(dialog.returnValue === 'save'), { once: true });
+      dialog.showModal();
+    });
+  }
+
+  // Served from the project, the review is posted to the server, which writes it into the
+  // bundle's reviews folder itself; opened as a file, it is downloaded.
+  async function postReview(built) {
+    const response = await fetch(DATA.serve.reviews_path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Review-Token': DATA.serve.token },
+      body: JSON.stringify({ text: built.text }),
+    });
+    if (!response.ok) throw new Error(`${response.status}: ${(await response.text()).trim()}`);
+    return response.json();
+  }
+  async function downloadReview() {
+    const built = reviewToSave();
+    if (!built || !(await confirmed(built))) return;
+    download(built.name, built.text);
+    announce(`Saved ${built.name}: move it into docs/reviews/, commit it, and the agent applies it.`);
+  }
+  document.getElementById('review-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!DATA.serve) { downloadReview(); return; }
+    const built = reviewToSave();
+    if (!built || !(await confirmed(built))) return;
+    try {
+      const saved = await postReview(built);
+      announce(`Saved ${saved.path}: commit it, and the agent applies it; reload this page after that.`);
+    } catch (error) {
+      announce(`Could not save into the project (${error.message}); "Copy the review" or "Download the review" instead.`);
+    }
+  });
+  const downloadButton = document.getElementById('download');
+  downloadButton.addEventListener('click', downloadReview);
+  if (DATA.serve) {
+    document.getElementById('save').textContent = 'Save into docs/reviews';
+    document.getElementById('save-phone').textContent = 'Save into docs/reviews';
+    downloadButton.hidden = false;
+  }
+  // The review as one text on the clipboard, for a page with no server: the agent writes it.
+  document.getElementById('copy-review').addEventListener('click', async () => {
+    const built = reviewToSave();
+    if (!built) return;
+    try {
+      await navigator.clipboard.writeText(built.text);
+      announce(`The review is copied as ${built.name}: paste it to the agent to write into docs/reviews/.`);
+    } catch {
+      questionsText.value = built.text;
+      questionsDialog.showModal();
+      questionsText.select();
+      announce('This browser would not copy from the page: the text is selected, copy it with the keyboard.');
+    }
+  });
+  const saveInto_ = document.getElementById('save-into');
+  if ('showDirectoryPicker' in window && !DATA.serve) {
+    saveInto_.hidden = false;
+    saveInto_.addEventListener('click', async () => {
+      const built = reviewToSave();
+      if (!built || !(await confirmed(built))) return;
+      try {
+        const folder = await saveInto(built.name, built.text);
+        announce(`Saved ${built.name} into ${folder}: commit it, and the agent applies it.`);
+      } catch (error) {
+        if (error && error.name !== 'AbortError') announce(`Could not save there (${error.message}); use "Save the review" instead.`);
+      }
+    });
+  }
+  // The quick route for a question: the asks as one text to paste into the session.
+  const questionsDialog = document.getElementById('questions');
+  const questionsText = document.getElementById('questions-text');
+  document.getElementById('copy-questions').addEventListener('click', () => {
+    questionsText.value = questionsPacket(DATA, state);
+    questionsDialog.showModal();
+    questionsText.select();
+  });
+  document.getElementById('questions-copy').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(questionsText.value);
+      announce('The questions are copied: paste them into the session.');
+    } catch {
+      questionsText.select();
+      announce('This browser would not copy from the page: the text is selected, copy it with the keyboard.');
+    }
+  });
+  document.getElementById('approve-rest').addEventListener('click', () => {
+    for (const [key] of nodes) if (!chosen(key).verdict) setVerdict(key, { verdict: 'approve' });
+    announce('Every item without a verdict is now approved as recommended.');
+  });
+  document.getElementById('clear').addEventListener('click', () => {
+    if (!window.confirm('Forget every verdict kept in this browser for this page?')) return;
+    state.verdicts = {};
+    saveState();
+    for (const key of nodes.keys()) refreshItem(key);
+    refreshSummary();
+    announce('The draft is cleared.');
+  });
+
+  render();
+  drawDiagrams();
+})();
+</script>
+</body>
+</html>

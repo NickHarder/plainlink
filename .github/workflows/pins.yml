@@ -1,0 +1,35 @@
+# Once a week: has a pin this project holds moved? Each action a workflow names by its commit, each
+# tool scripts/install_tools.sh pins, and the library the review page draws with
+# (scripts/check_pins.py, `make pins`). Does every web address the documents name still answer
+# (scripts/check_links.py, `make links`)? And is a newer release of the kit out (scripts/kit_drift.py,
+# `make kit-drift`)? A red run is the message, and GitHub sends it by email. Nothing is changed:
+# moving a pin, or taking the newer kit, is a change of its own, made after reading what moved.
+name: Pins
+
+on:
+  schedule:
+    - cron: "23 6 * * 1"
+  workflow_dispatch:
+
+# Read only: the link check asks the API about this repository's own pull requests and issues,
+# whose pages answer 404 to anyone not signed in when the repository is private.
+permissions:
+  contents: read
+  pull-requests: read
+  issues: read
+
+jobs:
+  pins:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - run: python3 scripts/check_pins.py
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - run: python3 scripts/check_links.py
+        if: ${{ !cancelled() }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - run: python3 scripts/kit_drift.py
+        if: ${{ !cancelled() }}

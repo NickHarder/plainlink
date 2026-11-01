@@ -1,0 +1,16 @@
+# Secret scanning (scripts/secrets_scan.sh): gitleaks' default rules, plus this repository's allowlist.
+#
+# The generic-api-key rule also fires on documentation and comments shaped `key: <value>` (and token,
+# secret, auth). Rename such a field (`ref`, `id`) rather than widening the allowlist. An allowlist
+# entry names exact paths and an exact pattern, with the reason.
+
+[extend]
+useDefault = true
+
+# The Mermaid library the review dashboard embeds (scripts/okf/vendor/, held to its SHA-256 by the
+# kit's tests): minified third-party code, where `v=m.atlasCount` reads to the generic rule as a key.
+[[allowlists]]
+description = "Mermaid, vendored and pinned by hash: a minified variable, not a key"
+condition = "AND"
+paths = ['''(^|/)scripts/okf/vendor/mermaid\.min\.js$''']
+regexes = ['''^v=m\.atlasCount$''']

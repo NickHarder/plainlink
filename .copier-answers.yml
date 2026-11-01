@@ -1,0 +1,16 @@
+# Written by Copier; `copier update` reads it. Do not edit by hand.
+_commit: v0.33.2
+_src_path: gh:NickHarder/ai-kit
+ci_provider: github
+description: A Chrome extension that removes tracking from links automatically
+enable_demo: false
+enable_semgrep_ci: false
+github_owner_handle: NickHarder
+languages:
+- typescript
+owner_id: nickharder
+project_name: Link Cleaner
+project_slug: link-cleaner
+skill_run_cap_tokens: 1000000
+typescript_dir: .
+vendor_skills: true
