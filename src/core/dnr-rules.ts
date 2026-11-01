@@ -5,8 +5,9 @@
  * (ARCHITECTURE.md, AD-01 and AD-02).
  */
 
-import type { HostTrackingRule, TrackingRuleData } from "../rules/data.ts";
-import type { SiteSettings } from "./settings.ts";
+import type { TrackingRuleData } from "../rules/data.ts";
+import { defaultSiteSettings, type SiteSettings } from "./settings.ts";
+import { type EffectiveHostRule, effectiveHostRules, hostSpecificity } from "./site-rules.ts";
 
 /** The id of the global redirect rule; host rules take the ids after it. */
 export const globalRedirectRuleId = 1;
@@ -44,42 +45,45 @@ export function buildGlobalRedirectRule(
 }
 
 /**
- * Build one host's rule: the global names and the host's own, on that host and its subdomains,
- * ranked above the global rule and above any less specific host (ARCHITECTURE.md, AD-02).
+ * Build one host's rule: the names removed there, on that host and its subdomains, ranked above
+ * the global rule and above any less specific host (ARCHITECTURE.md, AD-02).
  */
 function buildHostRedirectRule(
-  hostRule: HostTrackingRule,
-  globalNames: readonly string[],
+  hostRule: EffectiveHostRule,
   ruleId: number,
 ): chrome.declarativeNetRequest.Rule {
-  const hostLabelCount = hostRule.host.split(".").length;
-  const hostNames = hostRule.parameters.map((parameter) => parameter.name);
   return {
     id: ruleId,
-    priority: globalRedirectRulePriority + hostLabelCount,
+    priority: globalRedirectRulePriority + hostSpecificity(hostRule.host),
     action: {
       type: "redirect",
-      redirect: { transform: { queryTransform: { removeParams: [...globalNames, ...hostNames] } } },
+      redirect: { transform: { queryTransform: { removeParams: [...hostRule.removedNames] } } },
     },
     condition: { resourceTypes: ["main_frame", "sub_frame"], requestDomains: [hostRule.host] },
   };
 }
 
 /**
- * Build every redirect rule from the rule data: the global rule, which skips each host that has
- * its own rule, then one rule per host carrying its whole list. All go into one dynamic ruleset.
+ * Build every redirect rule: the global rule, which skips each host that has its own rule, then
+ * one rule per host carrying its whole list. All go into one dynamic ruleset, so a kept name is
+ * never removed again by another ruleset after the redirect (DV-02).
  *
  * @param ruleData - The whole rule data.
+ * @param siteSettings - The user's settings, whose kept names make host rules; none by default.
  * @returns The rules, ready for `updateDynamicRules`.
  */
 export function buildRedirectRules(
   ruleData: TrackingRuleData,
+  siteSettings: SiteSettings = defaultSiteSettings,
 ): chrome.declarativeNetRequest.Rule[] {
   const globalNames = ruleData.globalParameters.map((parameter) => parameter.name);
-  const hostsWithOwnRules = ruleData.hostRules.map((hostRule) => hostRule.host);
-  const globalRule = buildGlobalRedirectRule(globalNames, hostsWithOwnRules);
-  const hostRedirectRules = ruleData.hostRules.map((hostRule, hostIndex) =>
-    buildHostRedirectRule(hostRule, globalNames, globalRedirectRuleId + 1 + hostIndex),
+  const hostRules = effectiveHostRules(ruleData, siteSettings);
+  const globalRule = buildGlobalRedirectRule(
+    globalNames,
+    hostRules.map((hostRule) => hostRule.host),
+  );
+  const hostRedirectRules = hostRules.map((hostRule, hostIndex) =>
+    buildHostRedirectRule(hostRule, globalRedirectRuleId + 1 + hostIndex),
   );
   return [globalRule, ...hostRedirectRules];
 }
@@ -95,7 +99,7 @@ export function buildDynamicRules(
   ruleData: TrackingRuleData,
   siteSettings: SiteSettings,
 ): chrome.declarativeNetRequest.Rule[] {
-  const redirectRules = buildRedirectRules(ruleData);
+  const redirectRules = buildRedirectRules(ruleData, siteSettings);
   if (siteSettings.disabledHosts.length === 0) {
     return redirectRules;
   }

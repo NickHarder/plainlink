@@ -1,14 +1,18 @@
 /**
  * The popup: shows how many links were cleaned on this tab and what was removed, or why nothing
  * can be, and turns the site off or on. It reads the tab's tally from `storage.session` and writes
- * the settings to `storage.local`; the background rewrites the rules from them. `?tab=<id>` opens
+ * the settings to `storage.local` (a site off, a name kept on it); the background rewrites the
+ * rules from them. `?tab=<id>` opens
  * it for a given tab, as the e2e specs do; otherwise it is for the active tab.
  */
 import { buildPopupView, type PopupView } from "../core/popup-view.ts";
 import {
   isSiteOff,
   parseSiteSettings,
+  type SiteSettings,
   siteSettingsStorageKey,
+  withParameterDropped,
+  withParameterKept,
   withSiteOff,
   withSiteOn,
 } from "../core/settings.ts";
@@ -34,8 +38,15 @@ function elementWithText(tagName: string, text: string, testId?: string): HTMLEl
   return element;
 }
 
-/** The list of removed names, each with how many cleanings removed it. */
-function removedNamesList(popupView: PopupView): HTMLElement {
+/** What the popup's controls do: each one writes new settings. */
+interface PopupActions {
+  readonly toggleSite: () => void;
+  readonly keepName: (parameterName: string) => void;
+  readonly dropKeptName: (parameterName: string) => void;
+}
+
+/** The list of removed names, each with how many cleanings removed it and a button to keep it. */
+function removedNamesList(popupView: PopupView, popupActions: PopupActions): HTMLElement {
   const list = document.createElement("ul");
   for (const removedName of popupView.removedNames) {
     const item = document.createElement("li");
@@ -43,13 +54,39 @@ function removedNamesList(popupView: PopupView): HTMLElement {
       elementWithText("code", removedName.name, "removed-name"),
       elementWithText("span", `×${removedName.count}`, "removed-name-count"),
     );
+    if (!popupView.keptNames.includes(removedName.name)) {
+      const keepButton = elementWithText("button", `Keep ${removedName.name} here`, "keep-name");
+      keepButton.classList.add("inline");
+      keepButton.addEventListener("click", () => popupActions.keepName(removedName.name));
+      item.append(keepButton);
+    }
     list.append(item);
   }
   return list;
 }
 
-/** Render the view, with the switch wired to the settings. */
-function renderPopup(popupView: PopupView, onToggleSite: () => void): void {
+/** The names kept on this site, each with a button to stop keeping it. */
+function keptNamesList(popupView: PopupView, popupActions: PopupActions): HTMLElement {
+  const section = document.createElement("section");
+  if (popupView.keptNames.length === 0) {
+    return section;
+  }
+  section.append(elementWithText("p", `Kept on ${popupView.siteHost}:`));
+  const list = document.createElement("ul");
+  for (const keptName of popupView.keptNames) {
+    const item = document.createElement("li");
+    const dropButton = elementWithText("button", `Remove ${keptName} again`, "drop-kept-name");
+    dropButton.classList.add("inline");
+    dropButton.addEventListener("click", () => popupActions.dropKeptName(keptName));
+    item.append(elementWithText("code", keptName, "kept-name"), dropButton);
+    list.append(item);
+  }
+  section.append(list);
+  return section;
+}
+
+/** Render the view, with its controls wired to the settings. */
+function renderPopup(popupView: PopupView, popupActions: PopupActions): void {
   const root = document.getElementById("popup-root");
   if (root === null) {
     throw new Error("popup.html has no #popup-root; rebuild the extension.");
@@ -80,7 +117,11 @@ function renderPopup(popupView: PopupView, onToggleSite: () => void): void {
     elementWithText("span", " links cleaned on this tab so far"),
   );
   countLine.firstElementChild?.classList.add("count");
-  root.append(countLine, removedNamesList(popupView));
+  root.append(
+    countLine,
+    removedNamesList(popupView, popupActions),
+    keptNamesList(popupView, popupActions),
+  );
   if (popupView.kind === "site-off") {
     root.append(elementWithText("p", `Off on ${popupView.siteHost}.`, "site-off"));
   }
@@ -89,7 +130,7 @@ function renderPopup(popupView: PopupView, onToggleSite: () => void): void {
       ? `Turn on for ${popupView.siteHost}`
       : `Turn off for ${popupView.siteHost}`;
   const siteSwitch = elementWithText("button", switchLabel, "site-switch");
-  siteSwitch.addEventListener("click", onToggleSite);
+  siteSwitch.addEventListener("click", popupActions.toggleSite);
   root.append(siteSwitch);
 }
 
@@ -113,13 +154,22 @@ async function showPopup(): Promise<void> {
     hasHostAccess,
     tally,
     isSiteOff: isSiteOff(siteSettings, siteHost),
+    keptNames: siteSettings.keptParameters[siteHost] ?? [],
   });
-  renderPopup(popupView, () => {
-    const updatedSettings =
-      popupView.kind === "site-off"
-        ? withSiteOn(siteSettings, siteHost)
-        : withSiteOff(siteSettings, siteHost);
+  const saveAndShow = (updatedSettings: SiteSettings): void => {
     void chrome.storage.local.set({ [siteSettingsStorageKey]: updatedSettings }).then(showPopup);
+  };
+  renderPopup(popupView, {
+    toggleSite: () =>
+      saveAndShow(
+        popupView.kind === "site-off"
+          ? withSiteOn(siteSettings, siteHost)
+          : withSiteOff(siteSettings, siteHost),
+      ),
+    keepName: (parameterName) =>
+      saveAndShow(withParameterKept(siteSettings, siteHost, parameterName)),
+    dropKeptName: (parameterName) =>
+      saveAndShow(withParameterDropped(siteSettings, siteHost, parameterName)),
   });
 }
 

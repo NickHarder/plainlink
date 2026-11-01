@@ -6,7 +6,7 @@
  */
 import { cleanForSite } from "./core/clean-url.ts";
 import { buildDynamicRules } from "./core/dnr-rules.ts";
-import { parseSiteSettings, siteSettingsStorageKey } from "./core/settings.ts";
+import { parseSiteSettings, type SiteSettings, siteSettingsStorageKey } from "./core/settings.ts";
 import { parseTabTally, recordRedirect, tallyStorageKey } from "./core/tally.ts";
 import { unwrapRedirect } from "./core/unwrap.ts";
 import { trackingRuleData } from "./rules/data.ts";
@@ -17,10 +17,15 @@ const copyCleanLinkMenuId = "copy-clean-link";
 /** The offscreen document that holds the clipboard write. */
 const offscreenDocumentPath = "offscreen.html";
 
+/** The user's settings, read and validated from `storage.local`. */
+async function readSiteSettings(): Promise<SiteSettings> {
+  const storedItems = await chrome.storage.local.get(siteSettingsStorageKey);
+  return parseSiteSettings(storedItems[siteSettingsStorageKey]);
+}
+
 /** Replace every dynamic rule with the ones the bundled data and the stored settings describe. */
 async function writeDynamicRules(): Promise<void> {
-  const storedItems = await chrome.storage.local.get(siteSettingsStorageKey);
-  const siteSettings = parseSiteSettings(storedItems[siteSettingsStorageKey]);
+  const siteSettings = await readSiteSettings();
   const existingRules = await chrome.declarativeNetRequest.getDynamicRules();
   const existingRuleIds = existingRules.map((existingRule) => existingRule.id);
   const dynamicRules = buildDynamicRules(trackingRuleData, siteSettings);
@@ -42,7 +47,14 @@ async function recordRedirectForTab(
   const storageKey = tallyStorageKey(tabId);
   const storedItems = await chrome.storage.session.get(storageKey);
   const tabTally = parseTabTally(storedItems[storageKey]);
-  const updatedTally = recordRedirect(tabTally, { url, redirectUrl }, trackingRuleData, Date.now());
+  const siteSettings = await readSiteSettings();
+  const updatedTally = recordRedirect(
+    tabTally,
+    { url, redirectUrl },
+    trackingRuleData,
+    Date.now(),
+    siteSettings,
+  );
   if (updatedTally !== tabTally) {
     await chrome.storage.session.set({ [storageKey]: updatedTally });
   }
@@ -64,15 +76,17 @@ async function ensureOffscreenDocument(): Promise<void> {
 }
 
 /**
- * Unwrap and clean a link, and put it on the clipboard. It ignores a site's off switch: copying is
- * an explicit action. This is the handler the menu item calls; the e2e specs call it the same way,
+ * Unwrap and clean a link, and put it on the clipboard. It ignores a site's off switch, copying
+ * being an explicit action, and keeps the names the user kept on the link's site. This is the handler the menu item calls; the e2e specs call it the same way,
  * through `globalThis.copyCleanLinkForMenu`, since a test cannot click the browser's own menu.
  *
  * @param linkUrl - The link the user right-clicked.
  */
 async function copyCleanLink(linkUrl: string): Promise<void> {
+  const siteSettings = await readSiteSettings();
   const cleanLink =
-    unwrapRedirect(linkUrl, trackingRuleData) ?? cleanForSite(linkUrl, trackingRuleData).url;
+    unwrapRedirect(linkUrl, trackingRuleData, siteSettings) ??
+    cleanForSite(linkUrl, trackingRuleData, siteSettings).url;
   await ensureOffscreenDocument();
   const copyResult: unknown = await chrome.runtime.sendMessage({
     type: "copy-to-clipboard",

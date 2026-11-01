@@ -5,19 +5,28 @@
  * It does nothing on a site the user turned off. It sends nothing anywhere and reads nothing but
  * the links' own `href` and the extension's settings.
  */
-import { isSiteOff, parseSiteSettings, siteSettingsStorageKey } from "./core/settings.ts";
+import {
+  defaultSiteSettings,
+  isSiteOff,
+  parseSiteSettings,
+  type SiteSettings,
+  siteSettingsStorageKey,
+} from "./core/settings.ts";
 import { unwrapRedirect } from "./core/unwrap.ts";
 import { trackingRuleData } from "./rules/data.ts";
 
 /** Whether this page's site is turned off; links are left alone until the settings say not. */
 let isThisSiteOff = true;
 
+/** The settings, whose kept names stay in an unwrapped link. */
+let currentSiteSettings: SiteSettings = defaultSiteSettings;
+
 /** Put a wrapped link's cleaned destination in its place; leave every other link alone. */
 function unwrapLink(link: HTMLAnchorElement): void {
   if (isThisSiteOff) {
     return;
   }
-  const unwrappedTarget = unwrapRedirect(link.href, trackingRuleData);
+  const unwrappedTarget = unwrapRedirect(link.href, trackingRuleData, currentSiteSettings);
   if (unwrappedTarget !== undefined && unwrappedTarget !== link.href) {
     link.href = unwrappedTarget;
   }
@@ -52,6 +61,7 @@ for (const eventName of ["mousedown", "touchstart", "keydown", "focusin"]) {
 async function startUnwrapping(): Promise<void> {
   const storedItems = await chrome.storage.local.get(siteSettingsStorageKey);
   const siteSettings = parseSiteSettings(storedItems[siteSettingsStorageKey]);
+  currentSiteSettings = siteSettings;
   isThisSiteOff = isSiteOff(siteSettings, location.hostname);
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", unwrapEveryLink, { once: true });

@@ -3,7 +3,7 @@
 If you are picking this work up, human or model: read this file top to bottom first. The `handoff` skill
 refreshes it; it describes the current state.
 
-Last updated: 2026-11-01, after Phase 4 (copy clean link and the popup).
+Last updated: 2026-11-01, after Phase 5 (keep a parameter on a site).
 
 ## Where things stand
 
@@ -20,7 +20,8 @@ Last updated: 2026-11-01, after Phase 4 (copy clean link and the popup).
 | Phase 2, parameter list and corpus | Done: 21 global and 4 host names; 18 tracked and 14 must-not-touch URLs, in vitest and in Chromium; NS-01, DR-01, GR-01, GR-02 attested 1.0 | `make gate` |
 | Phase 3, redirect wrappers | Done: four wrapper hosts unwrapped by the content script, unsafe targets refused; DR-04 attested 1.0 | `make gate` |
 | Phase 4, copy and popup | Done: Copy clean link, popup count and list, off on this site; DR-02, DR-03, DR-04 attested 1.0 | `make gate` |
-| Phase 5 onwards | Not started | `docs/PLAN.md` |
+| Phase 5, kept parameters | Done: keep a name on a site from the popup; DR-03 attested 1.0 | `make gate` |
+| Phase 6 (Firefox), Phase 7 (stores) | Not started | `docs/PLAN.md` |
 
 ## Open, for the owner
 

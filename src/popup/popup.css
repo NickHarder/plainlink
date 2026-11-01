@@ -67,3 +67,13 @@ button {
 button:hover {
   border-color: var(--accent);
 }
+
+button.inline {
+  width: auto;
+  margin: 0 0 0 8px;
+  padding: 1px 6px;
+  font-size: 12px;
+}
+li {
+  align-items: center;
+}
