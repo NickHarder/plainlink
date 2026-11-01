@@ -1,6 +1,6 @@
 /** EC-06: redirect wrappers are skipped to their cleaned target, and unsafe targets are refused. */
 import { describe, expect, it } from "vitest";
-
+import { defaultSiteSettings, withSiteOff } from "../../src/core/settings.ts";
 import { unwrapRedirect } from "../../src/core/unwrap.ts";
 import { trackingRuleData } from "../../src/rules/data.ts";
 
@@ -57,5 +57,34 @@ describe("unwrapRedirect", () => {
     "not a url",
   ])("[GR-01] leaves %s alone: not a known wrapper", (otherUrl) => {
     expect(unwrapRedirect(otherUrl, trackingRuleData)).toBeUndefined();
+  });
+});
+
+describe("unwrapRedirect and a destination turned off", () => {
+  const breaksOff = withSiteOff(defaultSiteSettings, "breaks.example");
+  const wrappedToBreaks =
+    "https://www.google.com/url?q=https%3A%2F%2Fbreaks.example%2Fapp%3Futm_source%3Dx";
+
+  it("[DR-03] skips the wrapper but leaves the destination's parameters when its site is off", () => {
+    expect(
+      unwrapRedirect(wrappedToBreaks, trackingRuleData, breaksOff, { honourSitesOff: true }),
+    ).toBe("https://breaks.example/app?utm_source=x");
+  });
+
+  it("[DR-04] still cleans for Copy clean link, which ignores the off switch", () => {
+    expect(
+      unwrapRedirect(wrappedToBreaks, trackingRuleData, breaksOff, { honourSitesOff: false }),
+    ).toBe("https://breaks.example/app");
+  });
+
+  it("[GR-01] still refuses an unsafe target on a site turned off", () => {
+    expect(
+      unwrapRedirect(
+        "https://www.google.com/url?q=javascript%3Aalert(1)",
+        trackingRuleData,
+        withSiteOff(defaultSiteSettings, "google.com"),
+        { honourSitesOff: true },
+      ),
+    ).toBeUndefined();
   });
 });

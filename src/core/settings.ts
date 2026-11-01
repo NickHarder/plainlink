@@ -161,11 +161,22 @@ export function withSiteOff(siteSettings: SiteSettings, host: string): SiteSetti
   };
 }
 
-/** The settings with a site turned back on. */
+/** The sites turned off that make a host off: the host itself, or a site it belongs to. */
+export function sitesMakingHostOff(siteSettings: SiteSettings, host: string): string[] {
+  return siteSettings.disabledHosts.filter((disabledHost) => isOnSite(host, disabledHost));
+}
+
+/**
+ * The settings with a host turned back on: every site that made it off is turned on, so the
+ * switch works from a subdomain of a site turned off as well.
+ */
 export function withSiteOn(siteSettings: SiteSettings, host: string): SiteSettings {
   const hostName = normalizedHostName(host) ?? host;
+  const sitesToTurnOn = new Set(sitesMakingHostOff(siteSettings, hostName));
   return {
-    disabledHosts: siteSettings.disabledHosts.filter((disabledHost) => disabledHost !== hostName),
+    disabledHosts: siteSettings.disabledHosts.filter(
+      (disabledHost) => !sitesToTurnOn.has(disabledHost),
+    ),
     keptParameters: siteSettings.keptParameters,
   };
 }

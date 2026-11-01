@@ -22,8 +22,8 @@ describe("buildPopupView", () => {
     expect(view.kind).toBe("cleaning");
     expect(view.cleanedLinkCount).toBe(2);
     expect(view.removedNames).toEqual([
-      { name: "utm_source", count: 2 },
-      { name: "fbclid", count: 1 },
+      { name: "utm_source", count: 2, isKeepableHere: true },
+      { name: "fbclid", count: 1, isKeepableHere: true },
     ]);
     expect(view.siteHost).toBe("shop.example");
   });
@@ -60,5 +60,27 @@ describe("buildPopupView", () => {
       isSiteOff: true,
     });
     expect(view.kind).toBe("site-off");
+  });
+});
+
+describe("buildPopupView and names removed on another host", () => {
+  it("[DR-03] offers to keep only names removed on this site, not in a frame from another", () => {
+    const view = buildPopupView({
+      tabUrl: "https://news.example/story",
+      hasHostAccess: true,
+      tally: {
+        cleanings: [
+          { host: "news.example", removed: ["utm_source"], atMilliseconds: 1 },
+          { host: "www.youtube.com", removed: ["si"], atMilliseconds: 2 },
+          { host: "cdn.news.example", removed: ["fbclid"], atMilliseconds: 3 },
+        ],
+      },
+      isSiteOff: false,
+    });
+    expect(view.removedNames).toEqual([
+      { name: "utm_source", count: 1, isKeepableHere: true },
+      { name: "si", count: 1, isKeepableHere: false },
+      { name: "fbclid", count: 1, isKeepableHere: true },
+    ]);
   });
 });

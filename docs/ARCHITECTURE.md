@@ -4,7 +4,7 @@ title: "Architecture: one dynamic ruleset, one pure core, and a popup that check
 description: How Link Cleaner is built from the audit's findings and the users' six use cases, with its trust boundaries, one navigation traced end to end, the verification design, failure behavior per dependency, the deviation register, the traceability matrix and the tracer bullet.
 tags: [architecture, gate]
 status: stable
-generated: { by: claude-code/2.1.316, at: 2026-11-01T21:42:36Z }
+generated: { by: claude-code/2.1.316, at: 2026-11-01T21:51:21Z }
 sources:
   - id: brief
     resource: ../BRIEF.md
@@ -136,10 +136,13 @@ the global rule of `src/core/dnr-rules.ts`, and drop that rule from the dynamic 
 ### AD-02: One rule per scope, carrying its whole list, with priority by specificity
 
 **Claim:** the builder writes one global redirect rule (priority 1) whose `excludedRequestDomains`
-lists every host that has a rule of its own; one redirect rule per such host (priority 10 plus the
+lists every host that has a rule of its own; one redirect rule per such host (priority 1 plus the
 host's number of labels) removing the global names plus the host's own, minus the names the user
-keeps there; and one `allow` rule per site turned off (priority 1000), all for `main_frame` and
-`sub_frame`.
+keeps there; and one `allow` rule listing every site turned off (priority 1000), all for
+`main_frame` and `sub_frame`. The core reads the names per host from the same function
+(`src/core/site-rules.ts`), so the rules and `cleanUrl` cannot disagree. The content script
+honours a site turned off for a wrapped link's destination too: it skips the wrapper and leaves the
+destination's parameters, as the allow rule would.
 **Evidence:** [ARCH-01](audit/architecture.md) (`p05` cases A, A2: a second rule in the same ruleset
 never applies); `p04` "site off": a priority-10 dynamic `allow` left `localhost` untouched.
 `requestDomains` and `excludedRequestDomains` match subdomains, so the more specific host must win
@@ -247,7 +250,7 @@ set and not honoured, the failure P-03 must never be shown.
 | Id | Boundary | What crosses it | Who enforces it, and how |
 |---|---|---|---|
 | TB-01 | A web page ↔ the content script | The page's DOM, read; `href`s, written | The browser, by the isolated world. The content script's code: it reads only `a[href]` on wrapper hosts, writes only an `http:`/`https:` target ([SEC-01](audit/security.md)), and listens to no `window` message ([AP-01](USERS.md#ap-01-a-web-page-that-crafts-links-to-abuse-the-unwrapper)) |
-| TB-02 | The content script ↔ the background | One message, "unwrapped `{ from, to }`" | The background: it takes the tab from `sender.tab.id`, never from the message, accepts only `sender.id === runtime.id`, and counts it only if `cleanUrl(unwrap(from))` equals `to`. There is no `externally_connectable`, so no page or other extension can message it |
+| TB-02 | The content script ↔ the background | None: the content script sends no message; it reads the settings from `storage.local` and writes only links' `href` in the page. An unwrapped link is therefore not counted in the popup's tally unless the browser's own redirect cleans its destination. There is no `externally_connectable`, so no page or other extension can message the background; the offscreen document answers only `sender.id === runtime.id` |
 | TB-03 | The extension ↔ the browser's network stack | Declared rules, never code | The browser runs the rules; it acts only where the extension holds host access, which the user controls ([SEC-02](audit/security.md), [ARCH-07](audit/architecture.md)) |
 | TB-04 | The user ↔ the settings | Sites off, kept names | Only the popup writes settings, from the user's click; no page can reach `storage` ([AP-02](USERS.md#ap-02-a-site-that-wants-its-tracking-to-survive-or-to-exempt-itself)); the background validates them on read (`AD-09`) |
 | TB-05 | The machine ↔ everything outside it | Nothing | The code makes no request: the no-network bundle scan fails the gate on `fetch`, `XMLHttpRequest`, `WebSocket`, `sendBeacon` or a remote URL outside the rule data; MV3's default policy forbids remote code; settings stay in `storage.local` (`AD-04`) |

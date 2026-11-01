@@ -7,6 +7,7 @@ import {
   keptParameterNamesOn,
   maximumHostsWithSettings,
   parseSiteSettings,
+  sitesMakingHostOff,
   withParameterDropped,
   withParameterKept,
   withSiteOff,
@@ -100,5 +101,21 @@ describe("withParameterKept and withParameterDropped", () => {
       keptParameters: { "one-more.example": ["si"] },
     });
     expect(overfull.keptParameters).toEqual({});
+  });
+});
+
+describe("withSiteOn from a subdomain", () => {
+  it("[DR-03] turns on the site that made a subdomain off, so the switch always works", () => {
+    const offSettings = withSiteOff(defaultSiteSettings, "example.com");
+    expect(isSiteOff(offSettings, "www.example.com")).toBe(true);
+    const onSettings = withSiteOn(offSettings, "www.example.com");
+    expect(isSiteOff(onSettings, "www.example.com")).toBe(false);
+    expect(isSiteOff(onSettings, "example.com")).toBe(false);
+  });
+
+  it("[DR-03] names the sites that make a host off", () => {
+    const offSettings = withSiteOff(defaultSiteSettings, "example.com");
+    expect(sitesMakingHostOff(offSettings, "www.example.com")).toEqual(["example.com"]);
+    expect(sitesMakingHostOff(offSettings, "other.example")).toEqual([]);
   });
 });

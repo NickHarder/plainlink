@@ -71,3 +71,27 @@ test("[DR-03] the content script leaves wrapped links alone on a site turned off
   await waitForSiteOffRule(backgroundWorker, "wrapped-off.example", false);
   await page.close();
 });
+
+test("[DR-03] a wrapped link to a site turned off keeps its parameters, on any page", async ({
+  extensionContext,
+  backgroundWorker,
+}) => {
+  await backgroundWorker.evaluate(async () => {
+    await chrome.storage.local.set({ siteSettings: { disabledHosts: ["breaks.example"] } });
+  });
+  await waitForSiteOffRule(backgroundWorker, "breaks.example", true);
+  const wrappedUrl =
+    "https://www.google.com/url?q=https%3A%2F%2Fbreaks.example%2Fapp%3Futm_source%3Dx";
+  const page = await extensionContext.newPage();
+  await page.goto(`https://search.example/__fixture/link?target=${encodeURIComponent(wrappedUrl)}`);
+  await page.locator("#tracked-link").dispatchEvent("mousedown");
+  await expect(page.locator("#tracked-link")).toHaveAttribute(
+    "href",
+    "https://breaks.example/app?utm_source=x",
+  );
+  await backgroundWorker.evaluate(async () => {
+    await chrome.storage.local.set({ siteSettings: { disabledHosts: [] } });
+  });
+  await waitForSiteOffRule(backgroundWorker, "breaks.example", false);
+  await page.close();
+});

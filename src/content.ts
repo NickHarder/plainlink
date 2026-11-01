@@ -26,7 +26,9 @@ function unwrapLink(link: HTMLAnchorElement): void {
   if (isThisSiteOff) {
     return;
   }
-  const unwrappedTarget = unwrapRedirect(link.href, trackingRuleData, currentSiteSettings);
+  const unwrappedTarget = unwrapRedirect(link.href, trackingRuleData, currentSiteSettings, {
+    honourSitesOff: true,
+  });
   if (unwrappedTarget !== undefined && unwrappedTarget !== link.href) {
     link.href = unwrappedTarget;
   }

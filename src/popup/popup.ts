@@ -11,6 +11,7 @@ import {
   parseSiteSettings,
   type SiteSettings,
   siteSettingsStorageKey,
+  sitesMakingHostOff,
   withParameterDropped,
   withParameterKept,
   withSiteOff,
@@ -55,7 +56,7 @@ function removedNamesList(popupView: PopupView, popupActions: PopupActions): HTM
       elementWithText("code", removedName.name, "removed-name"),
       elementWithText("span", `×${removedName.count}`, "removed-name-count"),
     );
-    if (!popupView.keptNames.includes(removedName.name)) {
+    if (removedName.isKeepableHere && !popupView.keptNames.includes(removedName.name)) {
       const keepButton = elementWithText("button", "Keep here", "keep-name");
       keepButton.classList.add("inline");
       keepButton.setAttribute("aria-label", `Keep ${removedName.name} on ${popupView.siteHost}`);
@@ -125,12 +126,13 @@ function renderPopup(popupView: PopupView, popupActions: PopupActions): void {
     removedNamesList(popupView, popupActions),
     keptNamesList(popupView, popupActions),
   );
+  const offSitesText = popupView.sitesMakingThisOff.join(", ") || popupView.siteHost;
   if (popupView.kind === "site-off") {
-    root.append(elementWithText("p", `Off on ${popupView.siteHost}.`, "site-off"));
+    root.append(elementWithText("p", `Off on ${offSitesText}.`, "site-off"));
   }
   const switchLabel =
     popupView.kind === "site-off"
-      ? `Turn on for ${popupView.siteHost}`
+      ? `Turn on for ${offSitesText}`
       : `Turn off for ${popupView.siteHost}`;
   const siteSwitch = elementWithText("button", switchLabel, "site-switch");
   siteSwitch.addEventListener("click", popupActions.toggleSite);
@@ -158,6 +160,7 @@ async function showPopup(): Promise<void> {
     tally,
     isSiteOff: isSiteOff(siteSettings, siteHost),
     keptNames: siteSettings.keptParameters[siteHost] ?? [],
+    sitesMakingThisOff: sitesMakingHostOff(siteSettings, siteHost),
   });
   const saveAndShow = (updatedSettings: SiteSettings): void => {
     void chrome.storage.local.set({ [siteSettingsStorageKey]: updatedSettings }).then(showPopup);
