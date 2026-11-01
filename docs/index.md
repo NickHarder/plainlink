@@ -38,6 +38,7 @@ okf_version: "0.2"
 * [references](references/index.md) - 2 concepts: Reference.
 * [research](research/index.md) - 1 concept: Research.
 * [rules](rules/index.md) - 1 concept: Rule.
+* [store](store/index.md) - 2 concepts: Policy, Store Listing.
 
 # History
 

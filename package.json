@@ -11,7 +11,8 @@
     "test": "vitest run",
     "build": "node scripts/build.ts",
     "test:e2e": "playwright test",
-    "measure": "node scripts/measure.ts"
+    "measure": "node scripts/measure.ts",
+    "package": "node scripts/package.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.15",
