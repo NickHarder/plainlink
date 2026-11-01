@@ -10,6 +10,7 @@ outside:
   - { path: "**/README.md", read_by: "The code host, when a directory is browsed. It points at a concept and holds no knowledge of its own" }
   - { path: AGENTS.md, read_by: "Claude Code and Cursor, directly, at the start of every session" }
   - { path: HANDOFF.md, read_by: "Every session, first. It is the state of the work, not knowledge" }
+  - { path: BRIEF.md, read_by: "The kickoff skill, as the brief it is given (/kickoff BRIEF.md). It is the owner's input; docs/PLAN.md holds what was decided from it" }
 ---
 
 # What this is
