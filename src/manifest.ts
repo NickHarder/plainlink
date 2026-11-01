@@ -12,6 +12,15 @@ export interface ChromeManifest {
   readonly permissions: readonly string[];
   readonly host_permissions: readonly string[];
   readonly background: { readonly service_worker: string; readonly type: "module" };
+  readonly content_scripts: readonly ContentScriptEntry[];
+}
+
+/** One content script entry: where it runs, in which frames, and when. */
+export interface ContentScriptEntry {
+  readonly matches: readonly string[];
+  readonly js: readonly string[];
+  readonly all_frames: boolean;
+  readonly run_at: "document_start" | "document_end" | "document_idle";
 }
 
 /**
@@ -29,5 +38,13 @@ export function buildChromeManifest(extensionVersion: string): ChromeManifest {
     permissions: ["declarativeNetRequestWithHostAccess"],
     host_permissions: ["<all_urls>"],
     background: { service_worker: "background.js", type: "module" },
+    content_scripts: [
+      {
+        matches: ["http://*/*", "https://*/*"],
+        js: ["content.js"],
+        all_frames: true,
+        run_at: "document_start",
+      },
+    ],
   };
 }
