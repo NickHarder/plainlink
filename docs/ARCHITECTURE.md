@@ -3,7 +3,7 @@ type: Architecture
 title: "Architecture: one dynamic ruleset, one pure core, and a popup that checks its own work"
 description: How Link Cleaner is built from the audit's findings and the users' six use cases, with its trust boundaries, one navigation traced end to end, the verification design, failure behavior per dependency, the deviation register, the traceability matrix and the tracer bullet.
 tags: [architecture, gate]
-status: draft
+status: stable
 generated: { by: claude-code/2.1.316, at: 2026-11-01T20:36:02Z }
 sources:
   - id: brief
@@ -23,6 +23,9 @@ sources:
     title: "MDN browser-compat-data, storage.json, read 2026-11-01: storage.session Chrome 102, Firefox 115"
   - id: owner-run
     resource: "The owner's instructions for this gate run, 2026-11-01, as the launching agent passed them: stop only on a true blocker, settle open choices with a defensible default and list each for review; settings in storage.local, reversible; every audit departure from the plan in the deviation register; the tracer bullet stays Phase 1; no product code"
+verified:
+  - { by: human:nickharder, at: 2026-11-01T20:50:13Z }
+approved_sha256: eb7ecc69d9e96743a28b30699ea21172d482b297815db1b55d95648f6d91d5f8
 ---
 
 # Architecture: Link Cleaner

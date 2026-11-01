@@ -3,7 +3,7 @@ type: Plan
 title: "Plan: Link Cleaner, from the brief to two stores"
 description: The phases that take Link Cleaner from an empty starter to a Chrome and Firefox extension that strips tracking from links, each with its tests, its proof and where the owner acts.
 tags: [plan, kickoff]
-status: draft
+status: stable
 generated: { by: claude-code/2.1.316, at: 2026-11-01T20:36:02Z }
 sources:
   - id: brief
@@ -12,6 +12,9 @@ sources:
     resource: "The owner's answers and messages in the kickoff session, 2026-11-01 (scripts/owner_words.py prints them)"
   - id: reviews
     resource: research/url-cleaner-reviews.md
+verified:
+  - { by: human:nickharder, at: 2026-11-01T20:50:10Z }
+approved_sha256: bd6656d8b87ecbe3d6a6b6b95dac3c8dd3cbbbf8dd518850627dfd7ef86da2aa
 ---
 
 # Context

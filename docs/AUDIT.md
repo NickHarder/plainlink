@@ -3,7 +3,7 @@ type: Audit
 title: "Audit: the extension platforms and stores Link Cleaner builds on"
 description: What the Chrome and Firefox Manifest V3 platforms, the two stores' policies and the npm dependencies mean for Link Cleaner, from probes run in headless Chromium and the stores' own pages, with what each finding changes in the plan.
 tags: [audit, gate]
-status: draft
+status: stable
 generated: { by: claude-code/claude-opus-5-5, at: 2026-11-01T20:30:00Z }
 sources:
   - id: plan
@@ -12,6 +12,9 @@ sources:
     resource: ../BRIEF.md
   - id: method
     resource: METHOD.md
+verified:
+  - { by: human:nickharder, at: 2026-11-01T20:50:11Z }
+approved_sha256: c95700b842ddfb254f3cf83e530e989fe907593ba79c6bb0b6a0c16b100183cd
 ---
 
 # Audit: the extension platforms and stores Link Cleaner builds on

@@ -3,11 +3,14 @@ type: Research
 title: What URL Cleaner's users say it gets wrong
 description: The Chrome Web Store reviews of the URL Cleaner extension the owner shared at kickoff, and what each one asks Link Cleaner to do differently.
 tags: [competitors, users]
-status: draft
+status: stable
 generated: { by: claude-code/2.1.316, at: 2026-11-01T19:39:47Z }
 sources:
   - id: owner-paste
     resource: "The owner's message in the kickoff session, 2026-11-01: the Chrome Web Store listing of URL Cleaner (3.5 of 5 from 11 ratings, about 7,000 users) and its ten English reviews"
+verified:
+  - { by: human:nickharder, at: 2026-11-01T20:50:11Z }
+approved_sha256: c3ff5401ee99f05fe68615785a26cb8484c7e7cb8c16fde82ea674c4dc50b5d4
 ---
 
 # Why this exists

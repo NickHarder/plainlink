@@ -4,6 +4,9 @@ title: "Method: gated, skill-driven delivery"
 description: The gates this project moves through, the skill behind each one, and the build order.
 status: stable
 generated: { by: claude-code/2.1.316, at: 2026-11-01T19:39:42Z }
+verified:
+  - { by: human:nickharder, at: 2026-11-01T20:50:10Z }
+approved_sha256: f4a973c5aebf41167260d717c4f366a750f557b7de786a2588087a6b77055de5
 ---
 
 # Method: gated, skill-driven delivery

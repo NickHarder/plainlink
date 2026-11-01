@@ -3,7 +3,7 @@ type: Audit Area
 title: "Audit, security: what Link Cleaner's permissions, wrappers and dependencies expose"
 description: The security findings of the audit, each reproduced locally, on the host access cleaning needs, decoded wrapper targets, the permissions to leave out, and the npm dependencies.
 tags: [audit, security]
-status: draft
+status: stable
 generated: { by: claude-code/claude-opus-5-5, at: 2026-11-01T20:25:00Z }
 sources:
   - id: probes
@@ -14,6 +14,9 @@ sources:
     title: Chrome's permission list, with the warning each shows at install
   - id: plan
     resource: /PLAN.md
+verified:
+  - { by: human:nickharder, at: 2026-11-01T20:50:11Z }
+approved_sha256: 01922869dea1436b1549b4aad460f7eb51049d701f7dc9c8b0e03c84bc6e80f5
 ---
 
 # Security

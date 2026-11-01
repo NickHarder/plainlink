@@ -3,7 +3,7 @@ type: Users
 title: "Users: who Link Cleaner is for, the moments it serves and what it refuses"
 description: The owner as the primary persona, three store users drawn from URL Cleaner's reviews who mark the extension's trust boundaries, the pages and requests it refuses, the moments in a day of browsing and the six use cases that trace to them.
 tags: [users, gate]
-status: draft
+status: stable
 generated: { by: claude-code/claude-opus-5-5, at: 2026-11-01T20:25:09Z }
 sources:
   - id: brief
@@ -18,6 +18,9 @@ sources:
     resource: research/url-cleaner-reviews.md
   - id: owner-run
     resource: "The owner's instructions for this gate run, 2026-11-01, as the launching agent passed them: the owner is the primary user, store users are real personas, the boundary is the extension's own, conservative labelled assumptions over stopping"
+verified:
+  - { by: human:nickharder, at: 2026-11-01T20:50:13Z }
+approved_sha256: 5efcc46eca8d36ffde05395c94ef201ec5cb7bb56109f804bb84bb4023629b05
 ---
 
 # Users: who Link Cleaner is for
