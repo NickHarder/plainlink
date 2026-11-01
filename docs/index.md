@@ -2,6 +2,10 @@
 okf_version: "0.2"
 ---
 
+# Architecture
+
+* [Architecture: one dynamic ruleset, one pure core, and a popup that checks its own work](ARCHITECTURE.md) - How Link Cleaner is built from the audit's findings and the users' six use cases, with its trust boundaries, one navigation traced end to end, the verification design, failure behavior per dependency, the deviation register, the traceability matrix and the tracer bullet.
+
 # Audit
 
 * [Audit: the extension platforms and stores Link Cleaner builds on](AUDIT.md) - What the Chrome and Firefox Manifest V3 platforms, the two stores' policies and the npm dependencies mean for Link Cleaner, from probes run in headless Chromium and the stores' own pages, with what each finding changes in the plan.
