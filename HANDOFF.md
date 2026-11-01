@@ -3,7 +3,7 @@
 If you are picking this work up, human or model: read this file top to bottom first. The `handoff` skill
 refreshes it; it describes the current state.
 
-Last updated: 2026-11-01, after Phase 7 (store readiness, up to the owner's part).
+Last updated: 2026-11-01, after Phase 7 and an independent review (four gaps found and fixed).
 
 ## Where things stand
 
