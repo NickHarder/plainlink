@@ -19,6 +19,7 @@ export interface PopupView {
   readonly siteHost: string;
   readonly cleanedLinkCount: number;
   readonly removedNames: readonly RemovedNameCount[];
+  readonly keptNames: readonly string[];
 }
 
 /** What the popup knows when it opens. */
@@ -27,6 +28,7 @@ export interface PopupFacts {
   readonly hasHostAccess: boolean;
   readonly tally: TabTally;
   readonly isSiteOff: boolean;
+  readonly keptNames?: readonly string[];
 }
 
 /** Each removed name with its count, most removed first, ties in first-seen order. */
@@ -63,5 +65,6 @@ export function buildPopupView(popupFacts: PopupFacts): PopupView {
     }
     return popupFacts.isSiteOff ? "site-off" : "cleaning";
   };
-  return { kind: kindOfView(), siteHost, cleanedLinkCount, removedNames };
+  const keptNames = popupFacts.keptNames ?? [];
+  return { kind: kindOfView(), siteHost, cleanedLinkCount, removedNames, keptNames };
 }

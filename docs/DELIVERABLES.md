@@ -4,7 +4,7 @@ title: "Deliverables: every requirement of Link Cleaner, where it is met and how
 description: One row for each requirement of the brief and of the owner's kickoff answers, with its status, the phase of the plan that meets it and the proof.
 tags: [plan, kickoff]
 status: stable
-generated: { by: claude-code/2.1.316, at: 2026-11-01T21:33:07Z }
+generated: { by: claude-code/2.1.316, at: 2026-11-01T21:38:04Z }
 sources:
   - id: brief
     resource: ../BRIEF.md
@@ -31,7 +31,7 @@ The brief sets no deadline, so no row has a due date. A hard gate: no product co
 | R7. The popup shows how many links were cleaned on this tab (brief) | Met | Phase 4 | Browser test on the popup after a tracked visit; Phase 4: `tests/e2e/popup.spec.ts`, DR-02 attested 1.0; the popup wording waits for the owner |
 | R8. The popup shows what was removed on this tab, so a user can see it working (owner: do what URL Cleaner does not) | Met | Phase 4 | Browser test: the popup lists the removed parameter names, from `webRequest.onBeforeRedirect` checked against `cleanUrl` (`DV-06`), and names a site without host access (`DV-13`); Phase 4: the popup lists each removed name with its count; the no-access notice is tested in `tests/core/popup-view.test.ts` only, since a test cannot withhold a required host permission |
 | R9. Turn it off for one site when a site breaks (brief) | Met | Phase 4 | Browser test: with the site off, its tracked URL is untouched and another site's is cleaned; Phase 4: `tests/e2e/site-switch.spec.ts` turns a site off and on from the popup, DR-03 attested 1.0 |
-| R10. Keep one named parameter on one site, such as `t` on youtube.com (owner: URL Cleaner's reviewers asked for it) | Not yet | Phase 5 | `tests/core/exemptions.test.ts`; `tests/rules.test.ts` (the global rule excludes the host, `DV-02`); browser test across two hosts; kept in `storage.local` (`DV-11`) |
+| R10. Keep one named parameter on one site, such as `t` on youtube.com (owner: URL Cleaner's reviewers asked for it) | Met | Phase 5 | `tests/core/exemptions.test.ts`; `tests/rules.test.ts` (the global rule excludes the host, `DV-02`); browser test across two hosts; kept in `storage.local` (`DV-11`); Phase 5 (2026-11-01): `tests/e2e/exemptions.spec.ts` keeps `si` on www.youtube.com from the popup, still removes it on open.spotify.com, and removes it again once dropped; `t` itself is never on the list, so it is never removed |
 | R11. Nothing leaves the machine: no analytics, no remote rule fetching, no account (brief) | Not yet | Phases 1, 7 | The no-network scan of the built bundle; the permission list test; settings in `storage.local`, not synced (`DV-11`) |
 | R12. TypeScript, strict; no backend (brief) | Met | Phase 1 | `make gate` (`ts-types` under `strict`); the repository has no server code; green on Phase 1 (2026-11-01) |
 | R13. Tests run offline in seconds (brief) | Met | Phases 1, 2 | `make gate` tests group timing in its output; the e2e suite uses only a local server; Phase 1: the whole tests group, unit and browser, in 9 s |

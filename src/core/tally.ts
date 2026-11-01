@@ -6,6 +6,7 @@
  */
 import type { TrackingRuleData } from "../rules/data.ts";
 import { cleanForSite } from "./clean-url.ts";
+import { defaultSiteSettings, type SiteSettings } from "./settings.ts";
 
 /** One cleaning: the host, the names removed and when, in milliseconds since the epoch. */
 export interface TabCleaning {
@@ -43,6 +44,7 @@ export function tallyStorageKey(tabId: number): string {
  * @param observedRedirect - The redirect the browser reported.
  * @param ruleData - The rule data the browser's rules were built from.
  * @param atMilliseconds - When it happened.
+ * @param siteSettings - The settings the rules were built from; none by default.
  * @returns The new tally, or the same object when the redirect is not counted.
  */
 export function recordRedirect(
@@ -50,8 +52,9 @@ export function recordRedirect(
   observedRedirect: ObservedRedirect,
   ruleData: TrackingRuleData,
   atMilliseconds: number,
+  siteSettings: SiteSettings = defaultSiteSettings,
 ): TabTally {
-  const coreResult = cleanForSite(observedRedirect.url, ruleData);
+  const coreResult = cleanForSite(observedRedirect.url, ruleData, siteSettings);
   if (coreResult.removed.length === 0 || coreResult.url !== observedRedirect.redirectUrl) {
     return tabTally;
   }

@@ -77,13 +77,17 @@ describe("buildRedirectRules", () => {
 
 describe("buildDynamicRules", () => {
   it("[DR-03] adds no allow rule while no site is off", () => {
-    const dynamicRules = buildDynamicRules(trackingRuleData, { disabledHosts: [] });
+    const dynamicRules = buildDynamicRules(trackingRuleData, {
+      disabledHosts: [],
+      keptParameters: {},
+    });
     expect(dynamicRules.map((dynamicRule) => dynamicRule.action.type)).not.toContain("allow");
   });
 
   it("[DR-03] adds one allow rule for the sites turned off, above every redirect", () => {
     const dynamicRules = buildDynamicRules(trackingRuleData, {
       disabledHosts: ["news.example", "shop.example"],
+      keptParameters: {},
     });
     const allowRule = dynamicRules.find((dynamicRule) => dynamicRule.id === siteOffRuleId);
     expect(allowRule?.action.type).toBe("allow");
