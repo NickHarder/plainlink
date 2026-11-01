@@ -3,17 +3,7 @@
  * only `execCommand("copy")` in an offscreen document reach it from the background
  * (docs/audit/architecture.md, ARCH-05). It answers one message, and only the extension's own.
  */
-
-/** Copy text to the clipboard through a hidden text area. */
-function copyToClipboard(text: string): boolean {
-  const copyArea = document.createElement("textarea");
-  copyArea.value = text;
-  document.body.append(copyArea);
-  copyArea.select();
-  const didCopy = document.execCommand("copy");
-  copyArea.remove();
-  return didCopy;
-}
+import { copyToClipboard } from "./clipboard.ts";
 
 chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) => {
   if (sender.id !== chrome.runtime.id) {

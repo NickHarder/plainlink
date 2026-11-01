@@ -4,11 +4,13 @@
  * in the tab's tally (AD-05), and serves the "Copy clean link" menu item (AD-06). It makes no
  * network request of its own.
  */
+import { copyToClipboard } from "./clipboard.ts";
 import { cleanForSite } from "./core/clean-url.ts";
 import { buildDynamicRules } from "./core/dnr-rules.ts";
 import { parseSiteSettings, type SiteSettings, siteSettingsStorageKey } from "./core/settings.ts";
 import { parseTabTally, recordRedirect, tallyStorageKey } from "./core/tally.ts";
 import { unwrapRedirect } from "./core/unwrap.ts";
+import { ClipboardRefusedError } from "./errors.ts";
 import { trackingRuleData } from "./rules/data.ts";
 
 /** The menu item's id. */
@@ -60,6 +62,19 @@ async function recordRedirectForTab(
   }
 }
 
+/**
+ * Copy text where this browser allows it: through the offscreen document in Chrome, or right here
+ * in Firefox's event page, which has a document of its own and no offscreen API.
+ */
+async function copyThroughTheBrowser(text: string): Promise<boolean> {
+  if (typeof chrome.offscreen === "undefined") {
+    return copyToClipboard(text);
+  }
+  await ensureOffscreenDocument();
+  const copyResult: unknown = await chrome.runtime.sendMessage({ type: "copy-to-clipboard", text });
+  return copyResult === true;
+}
+
 /** Open the offscreen document unless it is already open. */
 async function ensureOffscreenDocument(): Promise<void> {
   const openDocuments = await chrome.runtime.getContexts({
@@ -77,8 +92,9 @@ async function ensureOffscreenDocument(): Promise<void> {
 
 /**
  * Unwrap and clean a link, and put it on the clipboard. It ignores a site's off switch, copying
- * being an explicit action, and keeps the names the user kept on the link's site. This is the handler the menu item calls; the e2e specs call it the same way,
- * through `globalThis.copyCleanLinkForMenu`, since a test cannot click the browser's own menu.
+ * being an explicit action, and keeps the names the user kept on the link's site. This is the
+ * handler the menu item calls; the e2e specs call it the same way, through
+ * `globalThis.copyCleanLinkForMenu`, since a test cannot click the browser's own menu.
  *
  * @param linkUrl - The link the user right-clicked.
  */
@@ -87,13 +103,11 @@ async function copyCleanLink(linkUrl: string): Promise<void> {
   const cleanLink =
     unwrapRedirect(linkUrl, trackingRuleData, siteSettings) ??
     cleanForSite(linkUrl, trackingRuleData, siteSettings).url;
-  await ensureOffscreenDocument();
-  const copyResult: unknown = await chrome.runtime.sendMessage({
-    type: "copy-to-clipboard",
-    text: cleanLink,
-  });
-  if (copyResult !== true) {
-    throw new Error("The clipboard refused the clean link; reload the extension and try again.");
+  const didCopy = await copyThroughTheBrowser(cleanLink);
+  if (!didCopy) {
+    throw new ClipboardRefusedError(
+      "The clipboard refused the clean link; reload the extension and try again.",
+    );
   }
 }
 
