@@ -18,6 +18,10 @@ okf_version: "0.2"
 
 * [Plan: Link Cleaner, from the brief to two stores](PLAN.md) - The phases that take Link Cleaner from an empty starter to a Chrome and Firefox extension that strips tracking from links, each with its tests, its proof and where the owner acts.
 
+# Users
+
+* [Users: who Link Cleaner is for, the moments it serves and what it refuses](USERS.md) - The owner as the primary persona, three store users drawn from URL Cleaner's reviews who mark the extension's trust boundaries, the pages and requests it refuses, the moments in a day of browsing and the six use cases that trace to them.
+
 # Subdirectories
 
 * [audit](audit/index.md) - 5 concepts: Audit Area.
