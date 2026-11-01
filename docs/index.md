@@ -2,6 +2,10 @@
 okf_version: "0.2"
 ---
 
+# Audit
+
+* [Audit: the extension platforms and stores Link Cleaner builds on](AUDIT.md) - What the Chrome and Firefox Manifest V3 platforms, the two stores' policies and the npm dependencies mean for Link Cleaner, from probes run in headless Chromium and the stores' own pages, with what each finding changes in the plan.
+
 # Deliverables
 
 * [Deliverables: every requirement of Link Cleaner, where it is met and how it is proved](DELIVERABLES.md) - One row for each requirement of the brief and of the owner's kickoff answers, with its status, the phase of the plan that meets it and the proof.
@@ -16,6 +20,7 @@ okf_version: "0.2"
 
 # Subdirectories
 
+* [audit](audit/index.md) - 5 concepts: Audit Area.
 * [references](references/index.md) - 1 concept: Reference.
 * [research](research/index.md) - 1 concept: Research.
 * [rules](rules/index.md) - 1 concept: Rule.
