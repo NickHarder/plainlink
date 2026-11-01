@@ -22,7 +22,7 @@ test("[DR-03] a name kept on a site from the popup stays there and is removed el
   const tabId = await tabIdShowing(backgroundWorker, "https://www.youtube.com/watch?v=dQw4w9WgXcQ");
   const popup = await extensionContext.newPage();
   await popup.goto(`chrome-extension://${extensionIdOf(backgroundWorker)}/popup.html?tab=${tabId}`);
-  await popup.getByTestId("keep-name").filter({ hasText: "si" }).click();
+  await popup.getByRole("button", { name: "Keep si on www.youtube.com", exact: true }).click();
   await expect(popup.getByTestId("kept-name")).toHaveText(["si"]);
   await expect
     .poll(async () =>
@@ -41,7 +41,9 @@ test("[DR-03] a name kept on a site from the popup stays there and is removed el
   await page.goto(spotifyShareUrl);
   expect(receivedFor(recordingServer, spotifyShareUrl)).toEqual(["/track/x"]);
 
-  await popup.getByTestId("drop-kept-name").filter({ hasText: "si" }).click();
+  await popup
+    .getByRole("button", { name: "Stop keeping si on www.youtube.com", exact: true })
+    .click();
   await expect(popup.getByTestId("kept-name")).toHaveCount(0);
   await expect
     .poll(async () =>
