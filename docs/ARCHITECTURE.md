@@ -4,7 +4,7 @@ title: "Architecture: one dynamic ruleset, one pure core, and a popup that check
 description: How Link Cleaner is built from the audit's findings and the users' six use cases, with its trust boundaries, one navigation traced end to end, the verification design, failure behavior per dependency, the deviation register, the traceability matrix and the tracer bullet.
 tags: [architecture, gate]
 status: stable
-generated: { by: claude-code/2.1.316, at: 2026-11-01T20:36:02Z }
+generated: { by: claude-code/2.1.316, at: 2026-11-01T20:55:30Z }
 sources:
   - id: brief
     resource: ../BRIEF.md
@@ -427,20 +427,20 @@ were changed in this gate's commit wherever a phase's files or proof moved.
 
 ## Traceability matrix
 
-The metric column waits for gate 4: `docs/metrics/` does not exist yet, so it names no id.
+The metric column names the [key metrics](KEY_METRICS.md) that measure each capability.
 
 | Use case | Capability | Data | Audit finding | Eval category | Metric |
 |---|---|---|---|---|---|
-| UC-01 | CAP-01: strip tracking names from every navigation (the rule writer, `AD-01`, `AD-02`) | DA-01, DA-02, DA-03 | ARCH-01, ARCH-02, ARCH-06, DQ-01, DQ-04, SEC-02, PERF-01, PERF-02 | EC-01, EC-02, EC-03, EC-04, EC-05 | Gate 4 |
-| UC-01 | CAP-02: `cleanUrl`, byte-compatible with DNR (`AD-03`) | DA-01 | DQ-02, DQ-03 | EC-01, EC-02, EC-03 | Gate 4 |
-| UC-02 | CAP-03: skip redirect wrappers, `http:`/`https:` only | DA-01, DA-05 | ARCH-04, SEC-01 | EC-06 | Gate 4 |
-| UC-03 | CAP-04: the per-tab count and list of what was removed (`AD-05`) | DA-04 | ARCH-03, SEC-03, PERF-03, DQ-02 | EC-07, EC-03 | Gate 4 |
-| UC-03 | CAP-05: say when the site is not allowed (`AD-08`) | DA-04 | ARCH-07 | EC-07 | Gate 4 |
-| UC-04 | CAP-06: off on this site | DA-02, DA-03 | ARCH-02, CMP-05 | EC-08, EC-05 | Gate 4 |
-| UC-05 | CAP-07: keep one name on one site (`AD-02`, `AD-04`, `AD-09`) | DA-02, DA-03 | ARCH-01, ARCH-02, PERF-02, CMP-05 | EC-09, EC-05 | Gate 4 |
-| UC-06 | CAP-08: "Copy clean link" (`AD-06`) | DA-01 | ARCH-05, DQ-02, DQ-03 | EC-10, EC-01 | Gate 4 |
-| UC-01 to UC-06 | CAP-09: the Firefox build | DA-01 to DA-04 | ARCH-03, CMP-01, CMP-02 | EC-11, EC-01, EC-02 | Gate 4 |
-| UC-01 to UC-06 | CAP-10: nothing leaves the machine; the store packages | All | SEC-02, SEC-04, CMP-02, CMP-03, CMP-04, CMP-06 | EC-11 | Gate 4 |
+| UC-01 | CAP-01: strip tracking names from every navigation (the rule writer, `AD-01`, `AD-02`) | DA-01, DA-02, DA-03 | ARCH-01, ARCH-02, ARCH-06, DQ-01, DQ-04, SEC-02, PERF-01, PERF-02 | EC-01, EC-02, EC-03, EC-04, EC-05 | NS-01, GR-01, GR-02 |
+| UC-01 | CAP-02: `cleanUrl`, byte-compatible with DNR (`AD-03`) | DA-01 | DQ-02, DQ-03 | EC-01, EC-02, EC-03 | DR-01 |
+| UC-02 | CAP-03: skip redirect wrappers, `http:`/`https:` only | DA-01, DA-05 | ARCH-04, SEC-01 | EC-06 | DR-04, GR-01, GR-02 |
+| UC-03 | CAP-04: the per-tab count and list of what was removed (`AD-05`) | DA-04 | ARCH-03, SEC-03, PERF-03, DQ-02 | EC-07, EC-03 | DR-02 |
+| UC-03 | CAP-05: say when the site is not allowed (`AD-08`) | DA-04 | ARCH-07 | EC-07 | DR-02 |
+| UC-04 | CAP-06: off on this site | DA-02, DA-03 | ARCH-02, CMP-05 | EC-08, EC-05 | DR-03 |
+| UC-05 | CAP-07: keep one name on one site (`AD-02`, `AD-04`, `AD-09`) | DA-02, DA-03 | ARCH-01, ARCH-02, PERF-02, CMP-05 | EC-09, EC-05 | DR-03 |
+| UC-06 | CAP-08: "Copy clean link" (`AD-06`) | DA-01 | ARCH-05, DQ-02, DQ-03 | EC-10, EC-01 | DR-04 |
+| UC-01 to UC-06 | CAP-09: the Firefox build | DA-01 to DA-04 | ARCH-03, CMP-01, CMP-02 | EC-11, EC-01, EC-02 | GR-03; NS-01, DR-01, DR-02 in Firefox if Phase 6 finds a route |
+| UC-01 to UC-06 | CAP-10: nothing leaves the machine; the store packages | All | SEC-02, SEC-04, CMP-02, CMP-03, CMP-04, CMP-06 | EC-11 | GR-03 |
 
 ### Capabilities
 

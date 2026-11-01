@@ -14,6 +14,10 @@ okf_version: "0.2"
 
 * [Deliverables: every requirement of Link Cleaner, where it is met and how it is proved](DELIVERABLES.md) - One row for each requirement of the brief and of the owner's kickoff answers, with its status, the phase of the plan that meets it and the proof.
 
+# Key Metrics
+
+* [Key metrics: what proves Link Cleaner keeps its promise, measured without watching anyone](KEY_METRICS.md) - The north star, four drivers and three guardrails that prove the promise to the owner in USERS.md, each a pass rate or a count from the vitest corpus and the Playwright browser tests, since the extension collects no usage data by design.
+
 # Method
 
 * [Method: gated, skill-driven delivery](METHOD.md) - The gates this project moves through, the skill behind each one, and the build order.
@@ -29,6 +33,7 @@ okf_version: "0.2"
 # Subdirectories
 
 * [audit](audit/index.md) - 5 concepts: Audit Area.
+* [metrics](metrics/index.md) - 8 concepts: Metric.
 * [references](references/index.md) - 1 concept: Reference.
 * [research](research/index.md) - 1 concept: Research.
 * [rules](rules/index.md) - 1 concept: Rule.

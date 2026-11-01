@@ -4,7 +4,7 @@ title: "Users: who Link Cleaner is for, the moments it serves and what it refuse
 description: The owner as the primary persona, three store users drawn from URL Cleaner's reviews who mark the extension's trust boundaries, the pages and requests it refuses, the moments in a day of browsing and the six use cases that trace to them.
 tags: [users, gate]
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-01T20:25:09Z }
+generated: { by: claude-code/2.1.316, at: 2026-11-01T20:55:30Z }
 sources:
   - id: brief
     resource: ../BRIEF.md
@@ -203,7 +203,7 @@ until the user allows it; not probed in the audit, the architecture to confirm).
 - **Eval categories that guard it:** the tracked corpus and the must-not-touch corpus
   (`tests/corpus/`); the browser test that the server never sees the name and the address bar is
   clean after a typed URL and a click ([ARCH-06](audit/architecture.md)).
-- **Metric that proves it:** not yet named; the `define-key-metrics` gate gives it one.
+- **Metric that proves it:** [NS-01](metrics/NS-01.md), tracked links that land clean; guarded by [GR-01](metrics/GR-01.md) and [GR-02](metrics/GR-02.md).
 - **Grounded in:** the reviews of 2024-04-04 and 2026-04-17[^reviews]; [R2, R3, R4](DELIVERABLES.md).
 
 ### UC-02: Take me to the real page, not the redirect
@@ -226,7 +226,7 @@ until the user allows it; not probed in the audit, the architecture to confirm).
 - **Eval categories that guard it:** the unwrap unit cases, one per wrapper, with `javascript:`,
   `data:`, mixed case and double encoding refused ([SEC-01](audit/security.md)); a browser test on a
   page of wrapped links.
-- **Metric that proves it:** not yet named; the `define-key-metrics` gate gives it one.
+- **Metric that proves it:** [DR-04](metrics/DR-04.md), wrapped and copied links reach the real, clean target; its refusals by [GR-01](metrics/GR-01.md).
 - **Grounded in:** the brief[^brief]; [R5](DELIVERABLES.md).
 
 ### UC-03: Did it actually remove anything here?
@@ -250,7 +250,7 @@ until the user allows it; not probed in the audit, the architecture to confirm).
 - **Turns or chained tools:** none for the user; inside, the listener and `cleanUrl` feed one list.
 - **Eval categories that guard it:** the per-tab tally unit tests; a browser test that the popup
   lists the removed names after a tracked visit; one that it names a site without access.
-- **Metric that proves it:** not yet named; the `define-key-metrics` gate gives it one.
+- **Metric that proves it:** [DR-02](metrics/DR-02.md), the popup's proof matches what was removed, resting on [DR-01](metrics/DR-01.md).
 - **Grounded in:** the reviews of 2026-04-17, 2025-11-26 and 2025-09-30[^reviews];
   [R7, R8](DELIVERABLES.md).
 
@@ -273,7 +273,7 @@ until the user allows it; not probed in the audit, the architecture to confirm).
 - **Turns or chained tools:** none.
 - **Eval categories that guard it:** the allow-rule builder's unit tests; a browser test that with
   the site off its tracked URL is untouched and another site's is cleaned.
-- **Metric that proves it:** not yet named; the `define-key-metrics` gate gives it one.
+- **Metric that proves it:** [DR-03](metrics/DR-03.md), site settings hold where they are set and nowhere else.
 - **Grounded in:** the brief[^brief]; the review of 2026-10-11[^reviews]; [R9](DELIVERABLES.md).
 
 ### UC-05: Keep the parameter this site needs
@@ -297,7 +297,7 @@ until the user allows it; not probed in the audit, the architecture to confirm).
   tools.
 - **Eval categories that guard it:** exemption unit tests (that host and subdomains, nowhere else);
   a browser test with `t` kept on one host and removed on another.
-- **Metric that proves it:** not yet named; the `define-key-metrics` gate gives it one.
+- **Metric that proves it:** [DR-03](metrics/DR-03.md), site settings hold where they are set and nowhere else.
 - **Grounded in:** the review of 2026-10-11[^reviews]; [R10](DELIVERABLES.md).
 
 ### UC-06: Give me this link without the junk
@@ -318,7 +318,7 @@ until the user allows it; not probed in the audit, the architecture to confirm).
 - **Turns or chained tools:** none for the user; inside, menu → `cleanUrl` → clipboard.
 - **Eval categories that guard it:** `cleanUrl` corpus cases shared with UC-01; a browser test that
   the clipboard holds the clean URL, on a site turned off too.
-- **Metric that proves it:** not yet named; the `define-key-metrics` gate gives it one.
+- **Metric that proves it:** [DR-04](metrics/DR-04.md), wrapped and copied links reach the real, clean target, resting on [DR-01](metrics/DR-01.md).
 - **Grounded in:** the brief[^brief]; the reviews of 2025-10-20 and 2024-12-14[^reviews];
   [R6](DELIVERABLES.md).
 
