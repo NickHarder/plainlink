@@ -184,3 +184,53 @@ export function pathWithQueryOf(url: string): string {
 }
 
 export { expect } from "@playwright/test";
+
+/** The extension's id, read from its background worker's URL. */
+export function extensionIdOf(backgroundWorker: Worker): string {
+  return new URL(backgroundWorker.url()).host;
+}
+
+/**
+ * The id of the tab showing a URL, asked of the background, so a spec can open the popup for it.
+ *
+ * @param backgroundWorker - The fixture's background worker.
+ * @param pageUrl - The URL the tab shows.
+ * @returns The tab's id.
+ */
+export async function tabIdShowing(backgroundWorker: Worker, pageUrl: string): Promise<number> {
+  const tabId = await backgroundWorker.evaluate(async (urlToFind) => {
+    const matchingTabs = await chrome.tabs.query({ url: urlToFind });
+    return matchingTabs[0]?.id;
+  }, pageUrl);
+  if (tabId === undefined) {
+    throw new Error(`No tab shows ${pageUrl}; open it before asking for its tab.`);
+  }
+  return tabId;
+}
+
+/**
+ * Wait until the background's dynamic ruleset holds the site-off allow rule for a host, or no
+ * longer holds it: the ready signal after a switch in the popup.
+ */
+export async function waitForSiteOffRule(
+  backgroundWorker: Worker,
+  host: string,
+  shouldBeOff: boolean,
+): Promise<void> {
+  const startedAtMilliseconds = Date.now();
+  while (Date.now() - startedAtMilliseconds < ruleReadyTimeoutMilliseconds) {
+    const isOffInTheRules = await backgroundWorker.evaluate(async (hostToFind) => {
+      const dynamicRules = await chrome.declarativeNetRequest.getDynamicRules();
+      return dynamicRules.some(
+        (dynamicRule) =>
+          dynamicRule.action.type === "allow" &&
+          (dynamicRule.condition.requestDomains ?? []).includes(hostToFind),
+      );
+    }, host);
+    if (isOffInTheRules === shouldBeOff) {
+      return;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  throw new Error(`The site-off rule for ${host} did not become ${String(shouldBeOff)} in time.`);
+}

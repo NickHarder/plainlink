@@ -1,6 +1,7 @@
 /**
  * The Chrome manifest (Manifest V3), built as data so the build writes it and a test can read it.
- * Permissions are the tracer bullet's only: each later one arrives with the slice that needs it.
+ * Each permission arrives with the slice that needs it, and tests/manifest.test.ts holds the list
+ * to exactly the justified set.
  */
 
 /** The fields of the manifest this project writes. */
@@ -13,6 +14,7 @@ export interface ChromeManifest {
   readonly host_permissions: readonly string[];
   readonly background: { readonly service_worker: string; readonly type: "module" };
   readonly content_scripts: readonly ContentScriptEntry[];
+  readonly action: { readonly default_popup: string; readonly default_title: string };
 }
 
 /** One content script entry: where it runs, in which frames, and when. */
@@ -35,9 +37,21 @@ export function buildChromeManifest(extensionVersion: string): ChromeManifest {
     name: "Link Cleaner",
     version: extensionVersion,
     description: "Removes tracking from links automatically. Nothing leaves your machine.",
-    permissions: ["declarativeNetRequestWithHostAccess"],
+    // Each permission, and why: rewriting navigations (declarativeNetRequestWithHostAccess); seeing
+    // the browser's own redirect for the popup's list (webRequest, AD-05); the menu item
+    // (contextMenus); settings and the tally (storage); the clipboard (offscreen, clipboardWrite,
+    // AD-06). Phase 7 justifies each to the stores.
+    permissions: [
+      "declarativeNetRequestWithHostAccess",
+      "webRequest",
+      "contextMenus",
+      "storage",
+      "offscreen",
+      "clipboardWrite",
+    ],
     host_permissions: ["<all_urls>"],
     background: { service_worker: "background.js", type: "module" },
+    action: { default_popup: "popup.html", default_title: "Link Cleaner" },
     content_scripts: [
       {
         matches: ["http://*/*", "https://*/*"],

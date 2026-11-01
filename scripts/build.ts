@@ -1,9 +1,10 @@
 /**
- * The build: bundles the background with esbuild and writes the manifest into `dist/`. Run with
+ * The build: bundles the background, the content script, the offscreen document and the popup with
+ * esbuild, copies their HTML and CSS, and writes the manifest into `dist/`. Run with
  * `npm run build`. It reads nothing from the network and writes no static ruleset: the background
  * writes the rules at install (ARCHITECTURE.md, AD-01).
  */
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 import { build } from "esbuild";
@@ -44,15 +45,26 @@ await build({
   minify: false,
   logLevel: "warning",
 });
-await build({
-  entryPoints: [path.join(repositoryRoot, "src/content.ts")],
-  outfile: path.join(outputDirectory, "content.js"),
-  bundle: true,
-  format: "iife",
-  target: "chrome120",
-  minify: false,
-  logLevel: "warning",
-});
+for (const scriptEntry of ["content", "offscreen", "popup/popup"]) {
+  await build({
+    entryPoints: [path.join(repositoryRoot, `src/${scriptEntry}.ts`)],
+    outfile: path.join(outputDirectory, `${path.basename(scriptEntry)}.js`),
+    bundle: true,
+    format: "iife",
+    target: "chrome120",
+    minify: false,
+    logLevel: "warning",
+  });
+}
+/** The pages' HTML and CSS, copied as they are: each source file and its name in dist/. */
+const copiedPageFiles: readonly (readonly [string, string])[] = [
+  ["src/offscreen.html", "offscreen.html"],
+  ["src/popup/popup.html", "popup.html"],
+  ["src/popup/popup.css", "popup.css"],
+];
+for (const [sourceFile, builtFile] of copiedPageFiles) {
+  await copyFile(path.join(repositoryRoot, sourceFile), path.join(outputDirectory, builtFile));
+}
 const extensionVersion = await readPackageVersion();
 const chromeManifest = buildChromeManifest(extensionVersion);
 await writeFile(

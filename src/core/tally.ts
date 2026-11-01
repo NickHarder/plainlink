@@ -1,0 +1,79 @@
+/**
+ * The per-tab tally the popup shows: each cleaning the browser did on a tab, recorded only when
+ * the browser's redirect equals what the core would have produced, so the popup never claims a
+ * removal the address bar does not show (ARCHITECTURE.md, AD-05). It lives in `storage.session`:
+ * on the device, gone when the browser closes.
+ */
+import type { TrackingRuleData } from "../rules/data.ts";
+import { cleanForSite } from "./clean-url.ts";
+
+/** One cleaning: the host, the names removed and when, in milliseconds since the epoch. */
+export interface TabCleaning {
+  readonly host: string;
+  readonly removed: readonly string[];
+  readonly atMilliseconds: number;
+}
+
+/** A tab's cleanings, oldest first. */
+export interface TabTally {
+  readonly cleanings: readonly TabCleaning[];
+}
+
+/** One redirect the browser reported: the URL requested and where it was sent instead. */
+export interface ObservedRedirect {
+  readonly url: string;
+  readonly redirectUrl: string;
+}
+
+/** The most cleanings kept per tab; the popup shows the newest. */
+export const maximumCleaningsKept = 20;
+
+/** A tab nothing was cleaned on yet. */
+export const emptyTabTally: TabTally = { cleanings: [] };
+
+/** The key one tab's tally lives under in `storage.session`. */
+export function tallyStorageKey(tabId: number): string {
+  return `tally:${tabId}`;
+}
+
+/**
+ * Add a redirect to a tab's tally when it is a cleaning the core agrees with.
+ *
+ * @param tabTally - The tab's tally so far.
+ * @param observedRedirect - The redirect the browser reported.
+ * @param ruleData - The rule data the browser's rules were built from.
+ * @param atMilliseconds - When it happened.
+ * @returns The new tally, or the same object when the redirect is not counted.
+ */
+export function recordRedirect(
+  tabTally: TabTally,
+  observedRedirect: ObservedRedirect,
+  ruleData: TrackingRuleData,
+  atMilliseconds: number,
+): TabTally {
+  const coreResult = cleanForSite(observedRedirect.url, ruleData);
+  if (coreResult.removed.length === 0 || coreResult.url !== observedRedirect.redirectUrl) {
+    return tabTally;
+  }
+  const host = URL.canParse(observedRedirect.url) ? new URL(observedRedirect.url).hostname : "";
+  const newCleaning: TabCleaning = { host, removed: coreResult.removed, atMilliseconds };
+  return { cleanings: [...tabTally.cleanings, newCleaning].slice(-maximumCleaningsKept) };
+}
+
+/** Read a stored tally back, keeping only well-formed cleanings. */
+export function parseTabTally(storedValue: unknown): TabTally {
+  if (typeof storedValue !== "object" || storedValue === null || !("cleanings" in storedValue)) {
+    return emptyTabTally;
+  }
+  const storedCleanings = Array.isArray(storedValue.cleanings) ? storedValue.cleanings : [];
+  const cleanings = storedCleanings.filter(
+    (storedCleaning): storedCleaning is TabCleaning =>
+      typeof storedCleaning === "object" &&
+      storedCleaning !== null &&
+      typeof storedCleaning.host === "string" &&
+      Array.isArray(storedCleaning.removed) &&
+      storedCleaning.removed.every((removedName: unknown) => typeof removedName === "string") &&
+      typeof storedCleaning.atMilliseconds === "number",
+  );
+  return { cleanings };
+}
