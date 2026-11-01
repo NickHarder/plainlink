@@ -20,7 +20,8 @@ sources:
     resource: "The owner's instructions for this gate run, 2026-11-01, as the launching agent passed them: the owner is the primary user, store users are real personas, the boundary is the extension's own, conservative labelled assumptions over stopping"
 verified:
   - { by: human:nickharder, at: 2026-11-01T20:50:13Z }
-approved_sha256: 5efcc46eca8d36ffde05395c94ef201ec5cb7bb56109f804bb84bb4023629b05
+  - { by: human:nickharder, at: 2026-11-01T21:10:15Z }
+approved_sha256: dbd2c22941bcca607f241d14127041a9777bf6fffde70f9bc1a5dafc73ba41d4
 ---
 
 # Users: who Link Cleaner is for
