@@ -4,7 +4,7 @@ title: "Deliverables: every requirement of Link Cleaner, where it is met and how
 description: One row for each requirement of the brief and of the owner's kickoff answers, with its status, the phase of the plan that meets it and the proof.
 tags: [plan, kickoff]
 status: stable
-generated: { by: claude-code/2.1.316, at: 2026-11-01T21:26:46Z }
+generated: { by: claude-code/2.1.316, at: 2026-11-01T21:33:07Z }
 sources:
   - id: brief
     resource: ../BRIEF.md
@@ -27,10 +27,10 @@ The brief sets no deadline, so no row has a due date. A hard gate: no product co
 | R3. The address bar shows the clean URL, not only copied links (owner: do what URL Cleaner does not) | Met | Phases 1, 2 | Browser test: the page URL is clean after a typed URL and after a link click; Phase 2: typed, clicked and framed URLs land clean in `tests/e2e/strip.spec.ts` |
 | R4. A cleaned URL never changes where the page goes (brief's invariant) | Met | Phase 2 | `tests/corpus/must-not-touch.test.ts`, green before every push; Phase 2: 14 must-not-touch URLs byte for byte in Chromium, GR-01 attested 1.0 |
 | R5. Redirect wrappers (google.com/url?q=, l.facebook.com/l.php?u=, youtube.com/redirect?q=, ...) skipped: land on the real destination (brief) | Met | Phase 3 | `tests/core/unwrap.test.ts`; browser test on a page of wrapped links; Phase 3 (2026-11-01), in Chromium: google.com/url, l.facebook.com/l.php, youtube.com/redirect and l.instagram.com, DR-04 attested 1.0; unsafe targets refused |
-| R6. Right-click a link: "Copy clean link" (brief) | Not yet | Phase 4 | Browser test: the clipboard holds the clean URL, copied through the offscreen document (`DV-07`), on a site turned off too |
-| R7. The popup shows how many links were cleaned on this tab (brief) | Not yet | Phase 4 | Browser test on the popup after a tracked visit |
-| R8. The popup shows what was removed on this tab, so a user can see it working (owner: do what URL Cleaner does not) | Not yet | Phase 4 | Browser test: the popup lists the removed parameter names, from `webRequest.onBeforeRedirect` checked against `cleanUrl` (`DV-06`), and names a site without host access (`DV-13`) |
-| R9. Turn it off for one site when a site breaks (brief) | Not yet | Phase 4 | Browser test: with the site off, its tracked URL is untouched and another site's is cleaned |
+| R6. Right-click a link: "Copy clean link" (brief) | Met | Phase 4 | Browser test: the clipboard holds the clean URL, copied through the offscreen document (`DV-07`), on a site turned off too; Phase 4 (2026-11-01): `tests/e2e/copy.spec.ts` reads the clean, unwrapped link back from the clipboard, also on a site turned off; the browser menu itself is not clicked by a test |
+| R7. The popup shows how many links were cleaned on this tab (brief) | Met | Phase 4 | Browser test on the popup after a tracked visit; Phase 4: `tests/e2e/popup.spec.ts`, DR-02 attested 1.0; the popup wording waits for the owner |
+| R8. The popup shows what was removed on this tab, so a user can see it working (owner: do what URL Cleaner does not) | Met | Phase 4 | Browser test: the popup lists the removed parameter names, from `webRequest.onBeforeRedirect` checked against `cleanUrl` (`DV-06`), and names a site without host access (`DV-13`); Phase 4: the popup lists each removed name with its count; the no-access notice is tested in `tests/core/popup-view.test.ts` only, since a test cannot withhold a required host permission |
+| R9. Turn it off for one site when a site breaks (brief) | Met | Phase 4 | Browser test: with the site off, its tracked URL is untouched and another site's is cleaned; Phase 4: `tests/e2e/site-switch.spec.ts` turns a site off and on from the popup, DR-03 attested 1.0 |
 | R10. Keep one named parameter on one site, such as `t` on youtube.com (owner: URL Cleaner's reviewers asked for it) | Not yet | Phase 5 | `tests/core/exemptions.test.ts`; `tests/rules.test.ts` (the global rule excludes the host, `DV-02`); browser test across two hosts; kept in `storage.local` (`DV-11`) |
 | R11. Nothing leaves the machine: no analytics, no remote rule fetching, no account (brief) | Not yet | Phases 1, 7 | The no-network scan of the built bundle; the permission list test; settings in `storage.local`, not synced (`DV-11`) |
 | R12. TypeScript, strict; no backend (brief) | Met | Phase 1 | `make gate` (`ts-types` under `strict`); the repository has no server code; green on Phase 1 (2026-11-01) |

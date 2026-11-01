@@ -6,9 +6,16 @@
  */
 
 import type { HostTrackingRule, TrackingRuleData } from "../rules/data.ts";
+import type { SiteSettings } from "./settings.ts";
 
 /** The id of the global redirect rule; host rules take the ids after it. */
 export const globalRedirectRuleId = 1;
+
+/** The id of the one allow rule that holds every site turned off. */
+export const siteOffRuleId = 1_000_000;
+
+/** Above every redirect: a site turned off is never cleaned (ARCHITECTURE.md, AD-02). */
+const siteOffRulePriority = 1_000;
 
 /** The lowest priority: any per-host rule outranks the global one. */
 const globalRedirectRulePriority = 1;
@@ -75,4 +82,31 @@ export function buildRedirectRules(
     buildHostRedirectRule(hostRule, globalNames, globalRedirectRuleId + 1 + hostIndex),
   );
   return [globalRule, ...hostRedirectRules];
+}
+
+/**
+ * Build the whole dynamic ruleset: the redirect rules, and an allow rule for the sites turned off.
+ *
+ * @param ruleData - The whole rule data.
+ * @param siteSettings - The user's validated settings.
+ * @returns The rules, ready for `updateDynamicRules`.
+ */
+export function buildDynamicRules(
+  ruleData: TrackingRuleData,
+  siteSettings: SiteSettings,
+): chrome.declarativeNetRequest.Rule[] {
+  const redirectRules = buildRedirectRules(ruleData);
+  if (siteSettings.disabledHosts.length === 0) {
+    return redirectRules;
+  }
+  const siteOffRule: chrome.declarativeNetRequest.Rule = {
+    id: siteOffRuleId,
+    priority: siteOffRulePriority,
+    action: { type: "allow" },
+    condition: {
+      resourceTypes: ["main_frame", "sub_frame"],
+      requestDomains: [...siteSettings.disabledHosts],
+    },
+  };
+  return [...redirectRules, siteOffRule];
 }

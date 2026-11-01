@@ -2,9 +2,11 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  buildDynamicRules,
   buildGlobalRedirectRule,
   buildRedirectRules,
   globalRedirectRuleId,
+  siteOffRuleId,
 } from "../src/core/dnr-rules.ts";
 import { globalTrackingParameterNames, trackingRuleData } from "../src/rules/data.ts";
 
@@ -70,5 +72,30 @@ describe("buildRedirectRules", () => {
       (redirectRule) => redirectRule.action.redirect?.transform?.queryTransform?.removeParams ?? [],
     );
     expect(everyRemovedName.filter((removedName) => removedName.includes("*"))).toEqual([]);
+  });
+});
+
+describe("buildDynamicRules", () => {
+  it("[DR-03] adds no allow rule while no site is off", () => {
+    const dynamicRules = buildDynamicRules(trackingRuleData, { disabledHosts: [] });
+    expect(dynamicRules.map((dynamicRule) => dynamicRule.action.type)).not.toContain("allow");
+  });
+
+  it("[DR-03] adds one allow rule for the sites turned off, above every redirect", () => {
+    const dynamicRules = buildDynamicRules(trackingRuleData, {
+      disabledHosts: ["news.example", "shop.example"],
+    });
+    const allowRule = dynamicRules.find((dynamicRule) => dynamicRule.id === siteOffRuleId);
+    expect(allowRule?.action.type).toBe("allow");
+    expect(allowRule?.condition.requestDomains).toEqual(["news.example", "shop.example"]);
+    expect(allowRule?.condition.resourceTypes).toEqual(["main_frame", "sub_frame"]);
+    const highestRedirectPriority = Math.max(
+      ...dynamicRules
+        .filter((dynamicRule) => dynamicRule.action.type === "redirect")
+        .map((dynamicRule) => dynamicRule.priority ?? 1),
+    );
+    expect(allowRule?.priority).toBeGreaterThan(highestRedirectPriority);
+    const ruleIds = dynamicRules.map((dynamicRule) => dynamicRule.id);
+    expect(new Set(ruleIds).size).toBe(ruleIds.length);
   });
 });
