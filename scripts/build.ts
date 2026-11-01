@@ -44,6 +44,15 @@ await build({
   minify: false,
   logLevel: "warning",
 });
+await build({
+  entryPoints: [path.join(repositoryRoot, "src/content.ts")],
+  outfile: path.join(outputDirectory, "content.js"),
+  bundle: true,
+  format: "iife",
+  target: "chrome120",
+  minify: false,
+  logLevel: "warning",
+});
 const extensionVersion = await readPackageVersion();
 const chromeManifest = buildChromeManifest(extensionVersion);
 await writeFile(

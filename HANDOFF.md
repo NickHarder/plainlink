@@ -3,7 +3,7 @@
 If you are picking this work up, human or model: read this file top to bottom first. The `handoff` skill
 refreshes it; it describes the current state.
 
-Last updated: 2026-11-01, after Phase 2 (the parameter list and the corpus).
+Last updated: 2026-11-01, after Phase 3 (redirect wrappers).
 
 ## Where things stand
 
@@ -18,14 +18,15 @@ Last updated: 2026-11-01, after Phase 2 (the parameter list and the corpus).
 | Key metrics | `docs/KEY_METRICS.md`, NS-01, DR-01 to DR-04, GR-01 to GR-03; approved unreviewed | `make trace` |
 | Phase 1, tracer bullet | Done: `utm_source` stripped end to end in Chromium; NS-01 attested 1.0 over 1 case | `npm run build && make gate && make check C=ts-e2e` |
 | Phase 2, parameter list and corpus | Done: 21 global and 4 host names; 18 tracked and 14 must-not-touch URLs, in vitest and in Chromium; NS-01, DR-01, GR-01, GR-02 attested 1.0 | `make gate` |
-| Phase 3 onwards | Not started | `docs/PLAN.md` |
+| Phase 3, redirect wrappers | Done: four wrapper hosts unwrapped by the content script, unsafe targets refused; DR-04 attested 1.0 | `make gate` |
+| Phase 4 onwards | Not started | `docs/PLAN.md` |
 
 ## Open, for the owner
 
 - **Gates 0 to 3 are approved on your word but not reviewed** (2026-11-01, `docs/log.md`). Review them in one sitting (`make review`); `make docs-reopen DOC=<file>` reopens any you disagree with.
 - Confirm or correct the **Assumption:** fields in `docs/USERS.md` and the defaults AD-01 to AD-09 (notably AD-04, `storage.local` over `storage.sync`).
 - Say whether to push `claude/clever-goldberg-ttqj26`.
-- `docs/DELIVERABLES.md` and the metric cards NS-01, DR-01, GR-01, GR-02 changed after your approval (measured values) and wait for it again.
+- `docs/DELIVERABLES.md` and the metric cards NS-01, DR-01, DR-04, GR-01, GR-02 changed after your approval (measured values) and wait for it again.
 - On your machine: `npm ci` (adds esbuild, Playwright 1.63.0, `@types/chrome`), then load `dist/` unpacked once.
 
 ## How to check your work

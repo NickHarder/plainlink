@@ -4,7 +4,7 @@ title: "Deliverables: every requirement of Link Cleaner, where it is met and how
 description: One row for each requirement of the brief and of the owner's kickoff answers, with its status, the phase of the plan that meets it and the proof.
 tags: [plan, kickoff]
 status: stable
-generated: { by: claude-code/2.1.316, at: 2026-11-01T21:23:15Z }
+generated: { by: claude-code/2.1.316, at: 2026-11-01T21:26:46Z }
 sources:
   - id: brief
     resource: ../BRIEF.md
@@ -26,7 +26,7 @@ The brief sets no deadline, so no row has a due date. A hard gate: no product co
 | R2. Tracking params (utm_*, fbclid, gclid, msclkid, mc_eid, igshid, ...) gone before the request leaves the browser (brief) | Met | Phases 1, 2 | `tests/e2e/strip.spec.ts`: the local server never sees them; `tests/corpus/tracked.test.ts`, with the `utm_` names written out ([ARCHITECTURE.md](ARCHITECTURE.md), `DV-04`); `tests/e2e/parity.spec.ts`: the server sees exactly what `cleanUrl` returns; in Chromium, Phase 2 (2026-11-01): 21 global and 4 host names, NS-01 attested 1.0 over 21 cases; Firefox is R15 |
 | R3. The address bar shows the clean URL, not only copied links (owner: do what URL Cleaner does not) | Met | Phases 1, 2 | Browser test: the page URL is clean after a typed URL and after a link click; Phase 2: typed, clicked and framed URLs land clean in `tests/e2e/strip.spec.ts` |
 | R4. A cleaned URL never changes where the page goes (brief's invariant) | Met | Phase 2 | `tests/corpus/must-not-touch.test.ts`, green before every push; Phase 2: 14 must-not-touch URLs byte for byte in Chromium, GR-01 attested 1.0 |
-| R5. Redirect wrappers (google.com/url?q=, l.facebook.com/l.php?u=, youtube.com/redirect?q=, ...) skipped: land on the real destination (brief) | Not yet | Phase 3 | `tests/core/unwrap.test.ts`; browser test on a page of wrapped links |
+| R5. Redirect wrappers (google.com/url?q=, l.facebook.com/l.php?u=, youtube.com/redirect?q=, ...) skipped: land on the real destination (brief) | Met | Phase 3 | `tests/core/unwrap.test.ts`; browser test on a page of wrapped links; Phase 3 (2026-11-01), in Chromium: google.com/url, l.facebook.com/l.php, youtube.com/redirect and l.instagram.com, DR-04 attested 1.0; unsafe targets refused |
 | R6. Right-click a link: "Copy clean link" (brief) | Not yet | Phase 4 | Browser test: the clipboard holds the clean URL, copied through the offscreen document (`DV-07`), on a site turned off too |
 | R7. The popup shows how many links were cleaned on this tab (brief) | Not yet | Phase 4 | Browser test on the popup after a tracked visit |
 | R8. The popup shows what was removed on this tab, so a user can see it working (owner: do what URL Cleaner does not) | Not yet | Phase 4 | Browser test: the popup lists the removed parameter names, from `webRequest.onBeforeRedirect` checked against `cleanUrl` (`DV-06`), and names a site without host access (`DV-13`) |
@@ -39,4 +39,4 @@ The brief sets no deadline, so no row has a due date. A hard gate: no product co
 | R15. Firefox as well as Chrome (owner, 2026-11-01) | Not yet | Phase 6 | `web-ext lint`; the Firefox manifest test (`gecko.id`, `data_collection_permissions`, `DV-08`); the strip test in Firefox, or the recorded deviation |
 | R16. Published on the Chrome Web Store (owner, 2026-11-01) | Owner to do | Phase 7 | The store listing's address, after the owner registers, pays the fee and submits |
 | R17. Published on Firefox Add-ons (owner, 2026-11-01, with Firefox in scope) | Owner to do | Phase 7 | The listing's address, after the owner registers and submits with the source archive (`DV-10`) |
-| R18. The personas take URL Cleaner's reviews into account (owner, 2026-11-01) | Not yet | Phase 0 | `docs/USERS.md` cites [the reviews](research/url-cleaner-reviews.md) |
+| R18. The personas take URL Cleaner's reviews into account (owner, 2026-11-01) | Met | Phase 0 | `docs/USERS.md` cites [the reviews](research/url-cleaner-reviews.md); gate 2 (2026-11-01): P-02 to P-04 and UC-01 to UC-06 cite them by date |
