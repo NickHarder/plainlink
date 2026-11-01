@@ -3,18 +3,20 @@
 If you are picking this work up, human or model: read this file top to bottom first. The `handoff` skill
 refreshes it; it describes the current state.
 
-Last updated: not yet (the project was just created from the kit).
+Last updated: 2026-11-01, after kickoff.
 
 ## Where things stand
 
 | Area | State | Proof |
 |---|---|---|
 | Scaffold | Created from the kit | `.copier-answers.yml` |
-| Gate | Not run yet | `make gate` |
+| Gate | Green | `make gate` |
+| Kickoff | `docs/PLAN.md`, `docs/METHOD.md`, `docs/DELIVERABLES.md` drafted; not approved | `make docs-status` |
 
 ## Open, for the owner
 
-- Run the `kickoff` skill with the brief to produce `docs/PLAN.md`, or `quick-kickoff` with about an hour.
+- Review and approve `docs/PLAN.md`, `docs/METHOD.md` and `docs/DELIVERABLES.md` (`make review`).
+- Then the next gate: `audit-codebase` (the extension platforms and store policies; no product code before it).
 
 ## How to check your work
 
@@ -42,7 +44,8 @@ In `AGENTS.md`.
 
 ## Settled; do not reopen without the owner
 
-Nothing yet.
+The decisions of 2026-11-01 in `docs/PLAN.md`: own rule list, publish to both stores, Chrome and
+Firefox, esbuild, and doing what URL Cleaner does not (`docs/research/url-cleaner-reviews.md`).
 
 ## Known limitations
 
