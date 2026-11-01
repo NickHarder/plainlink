@@ -3,7 +3,7 @@
 If you are picking this work up, human or model: read this file top to bottom first. The `handoff` skill
 refreshes it; it describes the current state.
 
-Last updated: 2026-11-01, after kickoff.
+Last updated: 2026-11-01, after the architecture gate (gates 0 to 3 drafted).
 
 ## Where things stand
 
@@ -12,11 +12,17 @@ Last updated: 2026-11-01, after kickoff.
 | Scaffold | Created from the kit | `.copier-answers.yml` |
 | Gate | Green | `make gate` |
 | Kickoff | `docs/PLAN.md`, `docs/METHOD.md`, `docs/DELIVERABLES.md` drafted; not approved | `make docs-status` |
+| Audit | `docs/AUDIT.md` and `docs/audit/` drafted, 24 findings; probes re-runnable | `node docs/audit/probes/p05-chain.mjs` |
+| Personas | `docs/USERS.md` drafted (P-01 to P-04, UC-01 to UC-06), from URL Cleaner's reviews | `docs/USERS.md` |
+| Architecture | `docs/ARCHITECTURE.md` drafted, decisions AD-01 to AD-09, deviations DV-01 to DV-14 | `docs/ARCHITECTURE.md` |
+| Product code | None yet | `src/index.ts` is the kit placeholder |
 
 ## Open, for the owner
 
-- Review and approve `docs/PLAN.md`, `docs/METHOD.md` and `docs/DELIVERABLES.md` (`make review`).
-- Then the next gate: `audit-codebase` (the extension platforms and store policies; no product code before it).
+- Review gates 0 to 3 in one sitting (`make review`): plan, method, deliverables, audit, users, architecture.
+- Confirm or correct the **Assumption:** fields in `docs/USERS.md` and the defaults AD-01 to AD-09 (notably AD-04, `storage.local` over `storage.sync`).
+- Say whether to push `claude/clever-goldberg-ttqj26`.
+- Then gate 4, `define-key-metrics`, and the tracer bullet (Phase 1).
 
 ## How to check your work
 
