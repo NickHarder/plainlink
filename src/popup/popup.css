@@ -51,11 +51,11 @@ li {
   padding: 4px 0;
   border-bottom: 1px solid var(--border);
 }
-li code {
-  overflow-wrap: anywhere;
-}
 code {
   font-size: 13px;
+}
+li code {
+  overflow-wrap: anywhere;
 }
 button {
   margin-top: 10px;

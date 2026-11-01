@@ -101,7 +101,7 @@ async function ensureOffscreenDocument(): Promise<void> {
 async function copyCleanLink(linkUrl: string): Promise<void> {
   const siteSettings = await readSiteSettings();
   const cleanLink =
-    unwrapRedirect(linkUrl, trackingRuleData, siteSettings) ??
+    unwrapRedirect(linkUrl, trackingRuleData, siteSettings, { honourSitesOff: false }) ??
     cleanForSite(linkUrl, trackingRuleData, siteSettings).url;
   const didCopy = await copyThroughTheBrowser(cleanLink);
   if (!didCopy) {
@@ -114,8 +114,22 @@ async function copyCleanLink(linkUrl: string): Promise<void> {
 (globalThis as { copyCleanLinkForMenu?: (linkUrl: string) => Promise<void> }).copyCleanLinkForMenu =
   copyCleanLink;
 
+/**
+ * Rule rewrites run one after another: two settings changes close together would otherwise both
+ * read the old rule ids, and the second update would be refused for a duplicate id, leaving the
+ * rules behind the settings (AD-09).
+ */
+let pendingRuleWrite: Promise<void> = Promise.resolve();
+
+/** Queue a rewrite of the dynamic rules, and log one that fails rather than lose it silently. */
+function queueRuleWrite(): void {
+  pendingRuleWrite = pendingRuleWrite.then(writeDynamicRules).catch((ruleError: unknown) => {
+    console.error("Link Cleaner: rewriting the rules failed", ruleError);
+  });
+}
+
 chrome.runtime.onInstalled.addListener(() => {
-  void writeDynamicRules();
+  queueRuleWrite();
   chrome.contextMenus.create({
     id: copyCleanLinkMenuId,
     title: "Copy clean link",
@@ -125,12 +139,12 @@ chrome.runtime.onInstalled.addListener(() => {
 });
 
 chrome.runtime.onStartup.addListener(() => {
-  void writeDynamicRules();
+  queueRuleWrite();
 });
 
 chrome.storage.onChanged.addListener((changes, areaName) => {
   if (areaName === "local" && siteSettingsStorageKey in changes) {
-    void writeDynamicRules();
+    queueRuleWrite();
   }
 });
 
