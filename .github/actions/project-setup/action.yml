@@ -1,18 +1,19 @@
 # The toolchain this project's own checks need in CI (scripts/checks.conf), before the `checks` job
 # runs them. This file is the project's: the kit wrote it once, and no update touches it again.
 #
-# Add the steps a check needs, each action named by its commit with the version beside it, as the
-# kit's own workflow does. For example, for TypeScript:
-#
-#     - uses: actions/setup-node@<commit>  # v6.0.0
-#       with:
-#         node-version: 24
-#     - shell: bash
-#       run: npm ci
+# ts-e2e builds the extension and loads it in Playwright's Chromium, so the job needs Node, the
+# project's dev dependencies at the lock file's versions, and that browser.
 name: Project setup
-description: Installs what this project's own checks need.
+description: Installs Node, the dev dependencies and Playwright's Chromium for the project's own checks.
 runs:
   using: composite
   steps:
+    - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
+      with:
+        node-version-file: ./.nvmrc
+        cache: npm
+        cache-dependency-path: ./package-lock.json
     - shell: bash
-      run: echo "project setup - nothing to install yet (.github/actions/project-setup/action.yml)"
+      run: npm ci --no-audit --no-fund
+    - shell: bash
+      run: npx playwright install --with-deps chromium

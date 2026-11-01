@@ -33,8 +33,9 @@ okf_version: "0.2"
 # Subdirectories
 
 * [audit](audit/index.md) - 5 concepts: Audit Area.
+* [computations](computations/index.md) - 2 concepts: Attested Computation.
 * [metrics](metrics/index.md) - 8 concepts: Metric.
-* [references](references/index.md) - 1 concept: Reference.
+* [references](references/index.md) - 2 concepts: Reference.
 * [research](research/index.md) - 1 concept: Research.
 * [rules](rules/index.md) - 1 concept: Rule.
 
