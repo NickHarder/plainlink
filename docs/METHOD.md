@@ -3,7 +3,7 @@ type: Method
 title: "Method: gated, skill-driven delivery"
 description: The gates this project moves through, the skill behind each one, and the build order.
 status: stable
-generated: { by: ai-kit/v0.33.2 }
+generated: { by: claude-code/2.1.316, at: 2026-11-01T19:39:42Z }
 ---
 
 # Method: gated, skill-driven delivery
@@ -16,12 +16,18 @@ both places.
 | Gate | Skill | Artifact |
 |---|---|---|
 | 0 | `kickoff` | `docs/PLAN.md`, this ladder adjusted to the project, `docs/DELIVERABLES.md` |
-| 1 | `audit-codebase` | `docs/AUDIT.md` (**hard gate**: no product code before it) |
-| 2 | `define-personas` | `docs/USERS.md` |
+| 1 | `audit-codebase` | `docs/AUDIT.md` (**hard gate**: no product code before it). Link Cleaner has no existing system, so the audit covers what it builds on: the Chrome and Firefox extension platforms (Manifest V3, `declarativeNetRequest` and its limits, permissions) and both stores' review policies |
+| 2 | `define-personas` | `docs/USERS.md`, which reads [URL Cleaner's reviews](research/url-cleaner-reviews.md) as evidence, at the owner's request |
 | 3 | `plan-architecture` | `docs/ARCHITECTURE.md` |
 | 4 | `define-key-metrics` | `docs/KEY_METRICS.md` |
-| 5 | `write-evals`, then the build | The tracer bullet: one feature, end to end, with its test and its eval case, gate green |
-| 6 and on | `write-evals`, then the build | Vertical slices, one at a time |
+| 5 | Test first, then the build | The tracer bullet: one feature, end to end, with its test and its corpus case, gate green |
+| 6 and on | Test first, then the build | Vertical slices, one at a time |
+
+**Adjusted at kickoff (2026-11-01):** gates 5 and on name no `write-evals` run. The kit's eval
+harness is Python-only and this project has no Python layer and no model calls; the cleaning corpus
+(tracked → clean, and must-not-touch) lives as vitest table tests under `tests/corpus/`, and plays
+the eval suite's part: every slice adds its cases there first, and they block every push. Where this
+ladder says "eval case" below, read "corpus case".
 
 A gate skill runs on its own when this ladder names it as the next gate and the previous artifact is
 committed, its inputs exist, its estimate (`make skill-costs`) is not over the project's cap and its
