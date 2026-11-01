@@ -2,9 +2,10 @@
  * The user's site settings, kept in `storage.local` (ARCHITECTURE.md, AD-04): which sites are
  * turned off, and which parameter names are kept on which site. Storage is a boundary, so whatever is read back is parsed, and only valid host
  * names survive, lower-cased, once each, and at most the cap of them (AD-09), before any rule is
- * written from them.
+ * written from them. It uses `zod/mini`, which bundles only what it uses: this module runs in the
+ * content script on every page.
  */
-import { z } from "zod";
+import * as z from "zod/mini";
 
 /** The `storage.local` key the settings live under. */
 export const siteSettingsStorageKey = "siteSettings";
@@ -22,7 +23,7 @@ const parameterNamePattern = /^[^\s&=#?*]{1,100}$/;
 /** The stored shape, before the host and parameter names are checked one by one. */
 const storedSiteSettingsSchema = z.strictObject({
   disabledHosts: z.array(z.string()),
-  keptParameters: z.record(z.string(), z.array(z.string())).default({}),
+  keptParameters: z._default(z.record(z.string(), z.array(z.string())), {}),
 });
 
 /** The settings, as the background and the popup use them. */

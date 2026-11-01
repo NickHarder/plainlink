@@ -3,7 +3,7 @@
 If you are picking this work up, human or model: read this file top to bottom first. The `handoff` skill
 refreshes it; it describes the current state.
 
-Last updated: 2026-11-01, after Phase 6 (Firefox, built and linted).
+Last updated: 2026-11-01, after Phase 7 (store readiness, up to the owner's part).
 
 ## Where things stand
 
@@ -22,7 +22,7 @@ Last updated: 2026-11-01, after Phase 6 (Firefox, built and linted).
 | Phase 4, copy and popup | Done: Copy clean link, popup count and list, off on this site; DR-02, DR-03, DR-04 attested 1.0 | `make gate` |
 | Phase 5, kept parameters | Done: keep a name on a site from the popup; DR-03 attested 1.0 | `make gate` |
 | Phase 6, Firefox | Built and linted (`dist-firefox/`, `web-ext lint` 0 errors); not run in a Firefox: DV-15 | `make gate` |
-| Phase 7, stores | Not started | `docs/PLAN.md` |
+| Phase 7, stores | Ready to submit but for the owner's part: `npm run package`; drafts in `docs/store/`; no icons yet | `npm run package` |
 
 ## Open, for the owner
 
@@ -31,6 +31,7 @@ Last updated: 2026-11-01, after Phase 6 (Firefox, built and linted).
 - Say whether to push `claude/clever-goldberg-ttqj26`.
 - `docs/DELIVERABLES.md` and the metric cards NS-01, DR-01 to DR-04, GR-01, GR-02 changed after your approval (measured values) and wait for it again.
 - **Firefox:** fetching a Firefox binary was refused in this session. Decide how Firefox is proved (a manual load in `about:debugging`, or a CI job that installs Firefox), and confirm the add-on id `link-cleaner@nickharder.github.io`.
+- **Store submission:** icons (16, 32, 48, 128 px; none exist yet), the listing's and the privacy policy's words and contact line (`docs/store/`), the developer accounts, the Chrome Web Store fee, then the submissions.
 - The popup's wording and look are placeholders: your creative call (`src/popup/`).
 - On your machine: `npm ci` (adds esbuild, Playwright 1.63.0, `@types/chrome`), then load `dist/` unpacked once.
 
