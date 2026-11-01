@@ -15,7 +15,13 @@ async function copyThroughTheMenuHandler(
     const copyHandler = (globalThis as { copyCleanLinkForMenu?: (link: string) => Promise<void> })
       .copyCleanLinkForMenu;
     if (copyHandler === undefined) {
-      throw new Error("The background exposes no copyCleanLinkForMenu.");
+      // The callback runs in the extension's worker, so its error class is defined here.
+      class MissingTestSeamError extends Error {
+        override readonly name = "MissingTestSeamError";
+      }
+      throw new MissingTestSeamError(
+        "The background exposes no copyCleanLinkForMenu; rebuild dist/.",
+      );
     }
     await copyHandler(linkToCopy);
   }, linkUrl);

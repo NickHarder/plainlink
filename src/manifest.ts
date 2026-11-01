@@ -1,5 +1,5 @@
 /**
- * The Chrome manifest (Manifest V3), built as data so the build writes it and a test can read it.
+ * The Chrome and Firefox manifests (Manifest V3), built as data so the build writes it and a test can read it.
  * Each permission arrives with the slice that needs it, and tests/manifest.test.ts holds the list
  * to exactly the justified set.
  */
@@ -60,5 +60,48 @@ export function buildChromeManifest(extensionVersion: string): ChromeManifest {
         run_at: "document_start",
       },
     ],
+  };
+}
+
+/** The fields of the Firefox manifest that differ from Chrome's. */
+export interface FirefoxManifest extends Omit<ChromeManifest, "background"> {
+  readonly background: { readonly scripts: readonly string[]; readonly type: "module" };
+  readonly browser_specific_settings: {
+    readonly gecko: {
+      readonly id: string;
+      readonly strict_min_version: string;
+      readonly data_collection_permissions: { readonly required: readonly string[] };
+    };
+  };
+}
+
+/**
+ * The add-on's id on Firefox Add-ons. It is permanent once the add-on is listed: the owner
+ * confirms it before the first submission (docs/PLAN.md, Phase 7).
+ */
+const firefoxAddOnId = "link-cleaner@nickharder.github.io";
+
+/**
+ * Build the Firefox manifest for a given version: Chrome's, with the background as an event page,
+ * no offscreen document (Firefox has none; the event page copies itself), the add-on id, Firefox
+ * 140 as the oldest version, and the declaration that no data is collected
+ * (docs/ARCHITECTURE.md, DV-08).
+ *
+ * @param extensionVersion - The version, from package.json.
+ * @returns The manifest, ready to be written as `dist-firefox/manifest.json`.
+ */
+export function buildFirefoxManifest(extensionVersion: string): FirefoxManifest {
+  const chromeManifest = buildChromeManifest(extensionVersion);
+  return {
+    ...chromeManifest,
+    permissions: chromeManifest.permissions.filter((permission) => permission !== "offscreen"),
+    background: { scripts: ["background.js"], type: "module" },
+    browser_specific_settings: {
+      gecko: {
+        id: firefoxAddOnId,
+        strict_min_version: "140.0",
+        data_collection_permissions: { required: ["none"] },
+      },
+    },
   };
 }

@@ -15,6 +15,7 @@ import path from "node:path";
 import { type BrowserContext, test as base, chromium, type Worker } from "@playwright/test";
 
 import { globalRedirectRuleId } from "../../src/core/dnr-rules.ts";
+import { TestSetupError } from "../../src/errors.ts";
 
 /** The built extension, as `npm run build` writes it. */
 export const builtExtensionDirectory = path.resolve(import.meta.dirname, "../../dist");
@@ -103,7 +104,7 @@ async function waitForGlobalRule(backgroundWorker: Worker): Promise<void> {
     }
     await new Promise((resolve) => setTimeout(resolve, 50));
   }
-  throw new Error(
+  throw new TestSetupError(
     `The background wrote no global rule within ${ruleReadyTimeoutMilliseconds} ms; read its console in the service worker.`,
   );
 }
@@ -203,7 +204,7 @@ export async function tabIdShowing(backgroundWorker: Worker, pageUrl: string): P
     return matchingTabs[0]?.id;
   }, pageUrl);
   if (tabId === undefined) {
-    throw new Error(`No tab shows ${pageUrl}; open it before asking for its tab.`);
+    throw new TestSetupError(`No tab shows ${pageUrl}; open it before asking for its tab.`);
   }
   return tabId;
 }
@@ -232,5 +233,7 @@ export async function waitForSiteOffRule(
     }
     await new Promise((resolve) => setTimeout(resolve, 50));
   }
-  throw new Error(`The site-off rule for ${host} did not become ${String(shouldBeOff)} in time.`);
+  throw new TestSetupError(
+    `The site-off rule for ${host} did not become ${String(shouldBeOff)} in time.`,
+  );
 }

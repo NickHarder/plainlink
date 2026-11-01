@@ -1,7 +1,7 @@
 /** EC-11: the Chrome manifest asks for exactly the permissions each slice justified, and no more. */
 import { describe, expect, it } from "vitest";
 
-import { buildChromeManifest } from "../src/manifest.ts";
+import { buildChromeManifest, buildFirefoxManifest } from "../src/manifest.ts";
 
 describe("buildChromeManifest", () => {
   const chromeManifest = buildChromeManifest("1.2.3");
@@ -28,5 +28,38 @@ describe("buildChromeManifest", () => {
   it("[GR-03] has a popup and a content script on web pages only", () => {
     expect(chromeManifest.action.default_popup).toBe("popup.html");
     expect(chromeManifest.content_scripts[0]?.matches).toEqual(["http://*/*", "https://*/*"]);
+  });
+});
+
+describe("buildFirefoxManifest", () => {
+  const firefoxManifest = buildFirefoxManifest("1.2.3");
+
+  it("[GR-03] declares that it collects no data, as Firefox requires of a new extension", () => {
+    expect(firefoxManifest.browser_specific_settings.gecko.data_collection_permissions).toEqual({
+      required: ["none"],
+    });
+  });
+
+  it("[GR-03] has a fixed add-on id and Firefox 140 as its oldest version", () => {
+    expect(firefoxManifest.browser_specific_settings.gecko.id).toMatch(/^[\w.-]+@[\w.-]+$/);
+    expect(firefoxManifest.browser_specific_settings.gecko.strict_min_version).toBe("140.0");
+  });
+
+  it("[GR-03] asks for the Chrome permissions less the offscreen document Firefox lacks", () => {
+    expect([...firefoxManifest.permissions].sort()).toEqual(
+      [
+        "clipboardWrite",
+        "contextMenus",
+        "declarativeNetRequestWithHostAccess",
+        "storage",
+        "webRequest",
+      ].sort(),
+    );
+    expect(firefoxManifest.host_permissions).toEqual(["<all_urls>"]);
+  });
+
+  it("[GR-03] runs its background as an event page, since Firefox has no service worker for it", () => {
+    expect(firefoxManifest.background).toEqual({ scripts: ["background.js"], type: "module" });
+    expect(firefoxManifest.content_scripts).toEqual(buildChromeManifest("1.2.3").content_scripts);
   });
 });

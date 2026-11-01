@@ -4,7 +4,7 @@ title: "Deliverables: every requirement of Link Cleaner, where it is met and how
 description: One row for each requirement of the brief and of the owner's kickoff answers, with its status, the phase of the plan that meets it and the proof.
 tags: [plan, kickoff]
 status: stable
-generated: { by: claude-code/2.1.316, at: 2026-11-01T21:38:04Z }
+generated: { by: claude-code/2.1.316, at: 2026-11-01T21:42:36Z }
 sources:
   - id: brief
     resource: ../BRIEF.md
@@ -36,7 +36,7 @@ The brief sets no deadline, so no row has a due date. A hard gate: no product co
 | R12. TypeScript, strict; no backend (brief) | Met | Phase 1 | `make gate` (`ts-types` under `strict`); the repository has no server code; green on Phase 1 (2026-11-01) |
 | R13. Tests run offline in seconds (brief) | Met | Phases 1, 2 | `make gate` tests group timing in its output; the e2e suite uses only a local server; Phase 1: the whole tests group, unit and browser, in 9 s |
 | R14. Our own rule list, every entry tested (owner, 2026-11-01) | Met | Phase 2 | Each entry of `src/rules/data.ts` appears in the tracked corpus; Phase 2: GR-02 attested 1.0; every entry has a source and a corpus case |
-| R15. Firefox as well as Chrome (owner, 2026-11-01) | Not yet | Phase 6 | `web-ext lint`; the Firefox manifest test (`gecko.id`, `data_collection_permissions`, `DV-08`); the strip test in Firefox, or the recorded deviation |
+| R15. Firefox as well as Chrome (owner, 2026-11-01) | Met differently: built and linted for Firefox, not run in Firefox (DV-15) | Phase 6 | `web-ext lint`; the Firefox manifest test (`gecko.id`, `data_collection_permissions`, `DV-08`); the strip test in Firefox, or the recorded deviation; Phase 6 (2026-11-01): `dist-firefox/` built, `web-ext lint` 0 errors in the gate, the Firefox manifest tests pass; no Firefox ran, so a manual load is the owner's |
 | R16. Published on the Chrome Web Store (owner, 2026-11-01) | Owner to do | Phase 7 | The store listing's address, after the owner registers, pays the fee and submits |
 | R17. Published on Firefox Add-ons (owner, 2026-11-01, with Firefox in scope) | Owner to do | Phase 7 | The listing's address, after the owner registers and submits with the source archive (`DV-10`) |
 | R18. The personas take URL Cleaner's reviews into account (owner, 2026-11-01) | Met | Phase 0 | `docs/USERS.md` cites [the reviews](research/url-cleaner-reviews.md); gate 2 (2026-11-01): P-02 to P-04 and UC-01 to UC-06 cite them by date |

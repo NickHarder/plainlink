@@ -7,6 +7,7 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { MeasurementSetupError } from "../src/errors.ts";
 
 /** What one runner's computation runs, and where its report lands. */
 interface RunnerComputation {
@@ -36,11 +37,15 @@ const repositoryRoot = path.resolve(import.meta.dirname, "..");
 const runnerName = process.argv[2] ?? "";
 const runnerComputation = runnerComputations[runnerName];
 if (runnerComputation === undefined) {
-  throw new Error(`Name a runner: npm run measure -- browser, or npm run measure -- unit.`);
+  throw new MeasurementSetupError(
+    `Name a runner: npm run measure -- browser, or npm run measure -- unit.`,
+  );
 }
 const [command, ...commandArguments] = runnerComputation.argumentsRun;
 if (command === undefined) {
-  throw new Error(`The ${runnerName} computation names no command; fix runnerComputations.`);
+  throw new MeasurementSetupError(
+    `The ${runnerName} computation names no command; fix runnerComputations.`,
+  );
 }
 await mkdir(path.join(repositoryRoot, "test-results"), { recursive: true });
 const runResult = spawnSync(command, commandArguments, { cwd: repositoryRoot, stdio: "inherit" });

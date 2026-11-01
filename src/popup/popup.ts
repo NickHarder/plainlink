@@ -17,6 +17,7 @@ import {
   withSiteOn,
 } from "../core/settings.ts";
 import { parseTabTally, tallyStorageKey } from "../core/tally.ts";
+import { ExtensionPageError } from "../errors.ts";
 
 /** The tab the popup is about. */
 async function tabOfPopup(): Promise<chrome.tabs.Tab | undefined> {
@@ -89,7 +90,7 @@ function keptNamesList(popupView: PopupView, popupActions: PopupActions): HTMLEl
 function renderPopup(popupView: PopupView, popupActions: PopupActions): void {
   const root = document.getElementById("popup-root");
   if (root === null) {
-    throw new Error("popup.html has no #popup-root; rebuild the extension.");
+    throw new ExtensionPageError("popup.html has no #popup-root; rebuild the extension.");
   }
   root.replaceChildren(elementWithText("h1", "Link Cleaner"));
   if (popupView.kind === "not-a-web-page") {

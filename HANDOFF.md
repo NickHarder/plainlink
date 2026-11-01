@@ -3,7 +3,7 @@
 If you are picking this work up, human or model: read this file top to bottom first. The `handoff` skill
 refreshes it; it describes the current state.
 
-Last updated: 2026-11-01, after Phase 5 (keep a parameter on a site).
+Last updated: 2026-11-01, after Phase 6 (Firefox, built and linted).
 
 ## Where things stand
 
@@ -21,7 +21,8 @@ Last updated: 2026-11-01, after Phase 5 (keep a parameter on a site).
 | Phase 3, redirect wrappers | Done: four wrapper hosts unwrapped by the content script, unsafe targets refused; DR-04 attested 1.0 | `make gate` |
 | Phase 4, copy and popup | Done: Copy clean link, popup count and list, off on this site; DR-02, DR-03, DR-04 attested 1.0 | `make gate` |
 | Phase 5, kept parameters | Done: keep a name on a site from the popup; DR-03 attested 1.0 | `make gate` |
-| Phase 6 (Firefox), Phase 7 (stores) | Not started | `docs/PLAN.md` |
+| Phase 6, Firefox | Built and linted (`dist-firefox/`, `web-ext lint` 0 errors); not run in a Firefox: DV-15 | `make gate` |
+| Phase 7, stores | Not started | `docs/PLAN.md` |
 
 ## Open, for the owner
 
@@ -29,6 +30,7 @@ Last updated: 2026-11-01, after Phase 5 (keep a parameter on a site).
 - Confirm or correct the **Assumption:** fields in `docs/USERS.md` and the defaults AD-01 to AD-09 (notably AD-04, `storage.local` over `storage.sync`).
 - Say whether to push `claude/clever-goldberg-ttqj26`.
 - `docs/DELIVERABLES.md` and the metric cards NS-01, DR-01 to DR-04, GR-01, GR-02 changed after your approval (measured values) and wait for it again.
+- **Firefox:** fetching a Firefox binary was refused in this session. Decide how Firefox is proved (a manual load in `about:debugging`, or a CI job that installs Firefox), and confirm the add-on id `link-cleaner@nickharder.github.io`.
 - The popup's wording and look are placeholders: your creative call (`src/popup/`).
 - On your machine: `npm ci` (adds esbuild, Playwright 1.63.0, `@types/chrome`), then load `dist/` unpacked once.
 
