@@ -45,10 +45,14 @@ ul {
   padding: 0;
 }
 li {
-  display: flex;
-  justify-content: space-between;
-  padding: 3px 0;
+  display: grid;
+  grid-template-columns: 1fr 2.5em auto;
+  gap: 8px;
+  padding: 4px 0;
   border-bottom: 1px solid var(--border);
+}
+li code {
+  overflow-wrap: anywhere;
 }
 code {
   font-size: 13px;
@@ -70,10 +74,15 @@ button:hover {
 
 button.inline {
   width: auto;
-  margin: 0 0 0 8px;
-  padding: 1px 6px;
+  margin: 0;
+  padding: 1px 8px;
   font-size: 12px;
+  white-space: nowrap;
 }
 li {
   align-items: center;
+}
+li [data-testid="removed-name-count"] {
+  text-align: right;
+  color: var(--muted);
 }

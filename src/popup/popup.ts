@@ -56,8 +56,9 @@ function removedNamesList(popupView: PopupView, popupActions: PopupActions): HTM
       elementWithText("span", `×${removedName.count}`, "removed-name-count"),
     );
     if (!popupView.keptNames.includes(removedName.name)) {
-      const keepButton = elementWithText("button", `Keep ${removedName.name} here`, "keep-name");
+      const keepButton = elementWithText("button", "Keep here", "keep-name");
       keepButton.classList.add("inline");
+      keepButton.setAttribute("aria-label", `Keep ${removedName.name} on ${popupView.siteHost}`);
       keepButton.addEventListener("click", () => popupActions.keepName(removedName.name));
       item.append(keepButton);
     }
@@ -76,8 +77,9 @@ function keptNamesList(popupView: PopupView, popupActions: PopupActions): HTMLEl
   const list = document.createElement("ul");
   for (const keptName of popupView.keptNames) {
     const item = document.createElement("li");
-    const dropButton = elementWithText("button", `Remove ${keptName} again`, "drop-kept-name");
+    const dropButton = elementWithText("button", "Remove again", "drop-kept-name");
     dropButton.classList.add("inline");
+    dropButton.setAttribute("aria-label", `Stop keeping ${keptName} on ${popupView.siteHost}`);
     dropButton.addEventListener("click", () => popupActions.dropKeptName(keptName));
     item.append(elementWithText("code", keptName, "kept-name"), dropButton);
     list.append(item);
