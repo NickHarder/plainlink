@@ -3,7 +3,7 @@ type: Key Metrics
 title: "Key metrics: what proves Link Cleaner keeps its promise, measured without watching anyone"
 description: The north star, four drivers and three guardrails that prove the promise to the owner in USERS.md, each a pass rate or a count from the vitest corpus and the Playwright browser tests, since the extension collects no usage data by design.
 tags: [metrics, gate]
-status: draft
+status: stable
 generated: { by: claude-code/claude-opus-5-5, at: 2026-11-01T20:52:10Z }
 sources:
   - id: brief
@@ -20,6 +20,9 @@ sources:
     resource: AUDIT.md
   - id: owner-run
     resource: "The owner's instructions for this gate run, 2026-11-01, as the launching agent passed them: the measurements are the vitest corpus pass rates and the Playwright browser tests; no metric may depend on usage data collected from users; settle open choices with a defensible default and stop only on a true blocker"
+verified:
+  - { by: human:nickharder, at: 2026-11-01T21:10:15Z }
+approved_sha256: e2ca72f888d74acefa66cce48ec4d87fdc1d10cffe6b64735793225baef0fedb
 ---
 
 # Key metrics: Link Cleaner
