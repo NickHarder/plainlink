@@ -1,10 +1,15 @@
 /**
  * The browser fixture for the e2e specs: the built extension in `dist/`, loaded into Playwright's
- * Chromium, and a local HTTP server that records the path of every request it receives. Nothing
- * here touches the network beyond 127.0.0.1.
+ * Chromium, and a local HTTPS server that records every request it receives. Chromium resolves
+ * every host name to that server (`--host-resolver-rules`), with a throwaway self-signed
+ * certificate made per run, so real names like www.youtube.com reach it and nothing reaches the
+ * network beyond 127.0.0.1.
  */
-import http from "node:http";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import https from "node:https";
 import type { AddressInfo } from "node:net";
+import os from "node:os";
 import path from "node:path";
 
 import { type BrowserContext, test as base, chromium, type Worker } from "@playwright/test";
@@ -14,13 +19,22 @@ import { globalRedirectRuleId } from "../../src/core/dnr-rules.ts";
 /** The built extension, as `npm run build` writes it. */
 export const builtExtensionDirectory = path.resolve(import.meta.dirname, "../../dist");
 
-/** A local server and the request paths it has received, in arrival order. */
-export interface RecordingServer {
-  readonly origin: string;
-  readonly receivedPaths: string[];
+/** One request the local server received: the Host header and the raw path with its query. */
+export interface ReceivedRequest {
+  readonly host: string;
+  readonly pathWithQuery: string;
 }
 
-/** The fixtures each spec receives. */
+/** The local server, its port and the requests it has received, in arrival order. */
+export interface RecordingServer {
+  readonly port: number;
+  readonly receivedRequests: ReceivedRequest[];
+}
+
+/**
+ * The fixtures each spec receives, shared by every test of one worker: one browser, one server,
+ * so a corpus can be one test per URL and still run in seconds.
+ */
 export interface ExtensionFixtures {
   readonly extensionContext: BrowserContext;
   readonly backgroundWorker: Worker;
@@ -29,6 +43,49 @@ export interface ExtensionFixtures {
 
 /** How long the background has to write its rules after install before a spec gives up. */
 const ruleReadyTimeoutMilliseconds = 10_000;
+
+/** A page that holds an `<a>` or an `<iframe>`, served for `/__fixture/...` paths. */
+function fixturePageFor(pathWithQuery: string): string | undefined {
+  const fixtureUrl = new URL(pathWithQuery, "https://fixture.invalid");
+  const target = fixtureUrl.searchParams.get("target") ?? "";
+  const escapedTarget = target.replaceAll("&", "&amp;").replaceAll('"', "&quot;");
+  if (fixtureUrl.pathname === "/__fixture/link") {
+    return `<title>link</title><a id="tracked-link" href="${escapedTarget}">tracked link</a>`;
+  }
+  if (fixtureUrl.pathname === "/__fixture/frame") {
+    return `<title>frame</title><iframe id="tracked-frame" src="${escapedTarget}"></iframe>`;
+  }
+  return undefined;
+}
+
+/** Make a throwaway self-signed certificate for the run; Chromium is told to accept it. */
+function makeThrowawayCertificate(): { key: Buffer; cert: Buffer } {
+  const certificateDirectory = mkdtempSync(path.join(os.tmpdir(), "lc-cert-"));
+  const keyFile = path.join(certificateDirectory, "key.pem");
+  const certificateFile = path.join(certificateDirectory, "cert.pem");
+  execFileSync(
+    "openssl",
+    [
+      "req",
+      "-x509",
+      "-newkey",
+      "rsa:2048",
+      "-nodes",
+      "-subj",
+      "/CN=link-cleaner-test",
+      "-days",
+      "1",
+      "-keyout",
+      keyFile,
+      "-out",
+      certificateFile,
+    ],
+    { stdio: "ignore" },
+  );
+  const certificatePair = { key: readFileSync(keyFile), cert: readFileSync(certificateFile) };
+  rmSync(certificateDirectory, { recursive: true, force: true });
+  return certificatePair;
+}
 
 /**
  * Wait until the background reports the global redirect rule among its dynamic rules: the ready
@@ -52,40 +109,78 @@ async function waitForGlobalRule(backgroundWorker: Worker): Promise<void> {
 }
 
 /** Playwright's `test`, with the extension, its background worker and a recording server. */
-export const test = base.extend<ExtensionFixtures>({
-  // biome-ignore lint/correctness/noEmptyPattern: Playwright's fixture signature requires the first argument to be a destructuring pattern.
-  recordingServer: async ({}, use) => {
-    const receivedPaths: string[] = [];
-    const server = http.createServer((request, response) => {
-      receivedPaths.push(request.url ?? "");
-      response.setHeader("content-type", "text/html");
-      response.end("<title>ok</title>ok");
-    });
-    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-    const serverAddress = server.address() as AddressInfo;
-    await use({ origin: `http://127.0.0.1:${serverAddress.port}`, receivedPaths });
-    await new Promise<void>((resolve) => server.close(() => resolve()));
-  },
-  // biome-ignore lint/correctness/noEmptyPattern: Playwright's fixture signature requires the first argument to be a destructuring pattern.
-  extensionContext: async ({}, use) => {
-    const launchedContext = await chromium.launchPersistentContext("", {
-      channel: "chromium",
-      headless: true,
-      args: [
-        `--disable-extensions-except=${builtExtensionDirectory}`,
-        `--load-extension=${builtExtensionDirectory}`,
-      ],
-    });
-    await use(launchedContext);
-    await launchedContext.close();
-  },
-  backgroundWorker: async ({ extensionContext }, use) => {
-    const [alreadyRunningWorker] = extensionContext.serviceWorkers();
-    const startedWorker =
-      alreadyRunningWorker ?? (await extensionContext.waitForEvent("serviceworker"));
-    await waitForGlobalRule(startedWorker);
-    await use(startedWorker);
-  },
+export const test = base.extend<Record<never, never>, ExtensionFixtures>({
+  recordingServer: [
+    // biome-ignore lint/correctness/noEmptyPattern: Playwright's fixture signature requires the first argument to be a destructuring pattern.
+    async ({}, use) => {
+      const receivedRequests: ReceivedRequest[] = [];
+      const server = https.createServer(makeThrowawayCertificate(), (request, response) => {
+        const pathWithQuery = request.url ?? "";
+        receivedRequests.push({ host: request.headers.host ?? "", pathWithQuery });
+        response.setHeader("content-type", "text/html");
+        response.end(fixturePageFor(pathWithQuery) ?? "<title>ok</title>ok");
+      });
+      await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+      const serverAddress = server.address() as AddressInfo;
+      await use({ port: serverAddress.port, receivedRequests });
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    },
+    { scope: "worker" },
+  ],
+  extensionContext: [
+    async ({ recordingServer }, use) => {
+      const launchedContext = await chromium.launchPersistentContext("", {
+        channel: "chromium",
+        headless: true,
+        ignoreHTTPSErrors: true,
+        args: [
+          `--disable-extensions-except=${builtExtensionDirectory}`,
+          `--load-extension=${builtExtensionDirectory}`,
+          `--host-resolver-rules=MAP * 127.0.0.1:${recordingServer.port}`,
+          // A proxy from the environment would be mapped to the local server too; never use one.
+          "--no-proxy-server",
+        ],
+      });
+      await use(launchedContext);
+      await launchedContext.close();
+    },
+    { scope: "worker" },
+  ],
+  backgroundWorker: [
+    async ({ extensionContext }, use) => {
+      const [alreadyRunningWorker] = extensionContext.serviceWorkers();
+      const startedWorker =
+        alreadyRunningWorker ?? (await extensionContext.waitForEvent("serviceworker"));
+      await waitForGlobalRule(startedWorker);
+      await use(startedWorker);
+    },
+    { scope: "worker" },
+  ],
 });
+
+/**
+ * What the server received for one URL's host and path, in order: the proof of what left the
+ * browser for it.
+ *
+ * @param recordingServer - The fixture's server.
+ * @param url - The URL whose host and path to look for.
+ * @returns Each received path with its query, for that host and path.
+ */
+export function receivedFor(recordingServer: RecordingServer, url: string): string[] {
+  const parsedUrl = new URL(url);
+  return recordingServer.receivedRequests
+    .filter(
+      (receivedRequest) =>
+        receivedRequest.host === parsedUrl.host &&
+        receivedRequest.pathWithQuery.split("?")[0] === parsedUrl.pathname,
+    )
+    .map((receivedRequest) => receivedRequest.pathWithQuery);
+}
+
+/** The path and query of a URL, as a server's request line carries them. */
+export function pathWithQueryOf(url: string): string {
+  const parsedUrl = new URL(url);
+  return parsedUrl.pathname + parsedUrl.search;
+}
 
 export { expect } from "@playwright/test";

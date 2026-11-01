@@ -8,7 +8,12 @@ import path from "node:path";
 
 import { build } from "esbuild";
 
+import { buildRedirectRules } from "../src/core/dnr-rules.ts";
 import { buildChromeManifest } from "../src/manifest.ts";
+import { trackingRuleData } from "../src/rules/data.ts";
+
+/** Chrome's cap on dynamic redirect rules (docs/audit/performance.md, PERF-02). */
+const dynamicRedirectRuleLimit = 5_000;
 
 const repositoryRoot = path.resolve(import.meta.dirname, "..");
 const outputDirectory = path.join(repositoryRoot, "dist");
@@ -45,4 +50,12 @@ await writeFile(
   path.join(outputDirectory, "manifest.json"),
   `${JSON.stringify(chromeManifest, null, 2)}\n`,
 );
-console.log(`build: dist/ written for Link Cleaner ${extensionVersion}`);
+const redirectRuleCount = buildRedirectRules(trackingRuleData).length;
+if (redirectRuleCount >= dynamicRedirectRuleLimit) {
+  throw new Error(
+    `The rule data builds ${redirectRuleCount} redirect rules, at or over Chrome's ${dynamicRedirectRuleLimit}; merge host rules before adding more.`,
+  );
+}
+console.log(
+  `build: dist/ written for Link Cleaner ${extensionVersion}; ${redirectRuleCount} redirect rules of Chrome's ${dynamicRedirectRuleLimit}`,
+);
