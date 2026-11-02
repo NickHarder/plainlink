@@ -1,0 +1,57 @@
+---
+type: Store Listing
+title: Link Cleaner store listing and permission justifications
+description: The draft listing text for the Chrome Web Store and Firefox Add-ons, and why each permission is needed, in the words the review forms ask for.
+tags: [store]
+status: draft
+generated: { by: claude-code/2.1.316, at: 2026-11-02T14:29:30Z }
+sources:
+  - id: reviews
+    resource: ../research/url-cleaner-reviews.md
+  - id: compliance
+    resource: ../audit/compliance.md
+  - id: manifest
+    resource: ../../src/manifest.ts
+---
+
+# Listing
+
+*Draft for the owner's wording (docs/PLAN.md, Phase 7, a creative call).*
+
+**Name:** Link Cleaner
+
+**Summary (132 characters at most):** Removes tracking from links before they load: clean address
+bar, skips redirect wrappers, copy clean links. Nothing leaves your device.
+
+**Description:**
+
+Link Cleaner removes tracking parameters (utm_source, fbclid, gclid and others) from every link
+you open, before the request leaves your browser, so the address bar, your history and what you
+share stay clean. It is not a copy button you have to remember: it works on its own[^reviews].
+
+- Skips redirect wrappers (Google, Facebook, Instagram, YouTube) and takes you straight to the
+  real page.
+- Right-click any link: "Copy clean link".
+- Stops link click beacons (`ping`), and tells other sites only which site you came from, never
+  the full address.
+- The popup shows what was removed on this tab, so you can see it working.
+- A site broke? Turn Link Cleaner off for that site, or keep just the one parameter it needs.
+- Nothing leaves your device: no account, no analytics, no remote rules.
+
+# Permission justifications
+
+| Permission | Why Link Cleaner needs it |
+|---|---|
+| Access to all sites (`<all_urls>`) | Tracking parameters and redirect wrappers appear on links to any site; the rules must apply to every navigation, and the content script must see wrapped links on any page. The narrowest set that does the job: no narrower list of sites can know where a link leads[^compliance] |
+| `declarativeNetRequestWithHostAccess` | Removes the parameters inside the browser's network stack, before the request is sent, without reading page content |
+| `webRequest` | Observes, without blocking or changing anything, the browser's own redirect, so the popup can list what was removed on the tab |
+| `contextMenus` | Adds "Copy clean link" to the link menu |
+| `storage` | Keeps the sites turned off and the parameters kept, on the device, and the per-tab list for the session |
+| `offscreen` (Chrome only) | The one way an extension writes the clipboard from its background: a hidden document holding the copy |
+| `clipboardWrite` | Puts the clean link on the clipboard when the user asks for it |
+
+**Remote code:** none. **Data collected:** none sent; web addresses handled on the device only, as
+the privacy policy says. **Firefox:** `data_collection_permissions` declares `none`.
+
+[^reviews]: [URL Cleaner's reviews](../research/url-cleaner-reviews.md), 2024-04-04.
+[^compliance]: [Audit, compliance](../audit/compliance.md), CMP-03 and CMP-04.

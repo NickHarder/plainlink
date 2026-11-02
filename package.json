@@ -8,12 +8,27 @@
     "typecheck": "tsc --noEmit",
     "lint": "biome check .",
     "format": "biome check --write .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "build": "node scripts/build.ts",
+    "test:e2e": "playwright test",
+    "measure": "node scripts/measure.ts",
+    "package": "node scripts/package.ts",
+    "test:firefox": "node tests/firefox/strip.firefox.ts",
+    "icons": "node scripts/make-icons.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.15",
+    "@playwright/test": "1.63.0",
+    "@types/chrome": "0.3.7",
     "@types/node": "^26.6.4",
+    "@types/selenium-webdriver": "4.35.7",
+    "esbuild": "0.28.2",
+    "selenium-webdriver": "4.52.0",
     "typescript": "^7.0.2",
-    "vitest": "^5.0.3"
+    "vitest": "^5.0.3",
+    "web-ext": "10.8.0"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
   }
 }
