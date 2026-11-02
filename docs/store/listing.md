@@ -4,7 +4,7 @@ title: Link Cleaner store listing and permission justifications
 description: The draft listing text for the Chrome Web Store and Firefox Add-ons, and why each permission is needed, in the words the review forms ask for.
 tags: [store]
 status: draft
-generated: { by: claude-code/2.1.316, at: 2026-11-02T14:29:30Z }
+generated: { by: claude-code/2.1.316, at: 2026-11-02T17:01:34Z }
 sources:
   - id: reviews
     resource: ../research/url-cleaner-reviews.md
@@ -31,11 +31,14 @@ share stay clean. It is not a copy button you have to remember: it works on its 
 
 - Skips redirect wrappers (Google, Facebook, Instagram, YouTube) and takes you straight to the
   real page.
-- Right-click any link: "Copy clean link".
+- Right-click any link, or the page, or press Alt+Shift+C: "Copy clean link". Amazon product
+  links come out as short `/dp/<id>` links, and AMP pages as the publisher's own.
 - Stops link click beacons (`ping`), and tells other sites only which site you came from, never
   the full address.
 - The popup shows what was removed on this tab, so you can see it working.
 - A site broke? Turn Link Cleaner off for that site, or keep just the one parameter it needs.
+- Add your own parameters to remove, and take your settings to another machine as a file.
+- Works in Firefox for Android too.
 - Nothing leaves your device: no account, no analytics, no remote rules.
 
 # Permission justifications

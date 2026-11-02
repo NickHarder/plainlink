@@ -4,7 +4,7 @@ title: "Plan: Link Cleaner, from the brief to two stores"
 description: The phases that take Link Cleaner from an empty starter to a Chrome and Firefox extension that strips tracking from links, each with its tests, its proof and where the owner acts.
 tags: [plan, kickoff]
 status: stable
-generated: { by: claude-code/2.1.316, at: 2026-11-02T14:29:30Z }
+generated: { by: claude-code/2.1.316, at: 2026-11-02T17:01:33Z }
 sources:
   - id: brief
     resource: ../BRIEF.md
@@ -273,6 +273,66 @@ links it already cleans; no new permission.
 - **Effort:** about 1 hour
 - **Cost:** no cost, no model calls
 - **You act:** none
+
+## Phase 9: maintenance setup
+
+At the owner's request on 2026-11-02: a weekly CI run on the default branch, two issue forms (a link
+not cleaned, a site broke), a "Report a problem" link in the popup, and
+[the maintenance guide](guides/maintenance.md).
+
+- **Tests and eval cases (written first):** `tests/e2e/settings-file.spec.ts` checks the popup's
+  report link; `tests/no-network.test.ts` allows exactly that one address, opened by the user
+- **Files:** `.github/workflows/ci.yml`, `.github/ISSUE_TEMPLATE/`, `docs/guides/maintenance.md`,
+  `src/popup/popup.ts`
+- **Verify:** `make gate`; the scheduled CI run on the default branch
+- **Effort:** about 1 hour
+- **Cost:** no cost, no model calls
+- **You act:** none
+
+## Phase 10: your own parameters, and settings as a file
+
+UC-07 and UC-11: names the user adds are removed everywhere (never one that carries function on many
+sites, at most 200); the settings export to a file and import back only after the popup shows what
+the file holds and the user confirms.
+
+- **Tests and eval cases (written first):** `tests/core/custom-parameters.test.ts`,
+  `tests/core/settings-file.test.ts`, `tests/e2e/custom-parameters.spec.ts`,
+  `tests/e2e/settings-file.spec.ts`
+- **Files:** `src/core/settings.ts`, `src/core/site-rules.ts`, `src/core/settings-file.ts`,
+  `src/popup/popup.ts`
+- **Verify:** `make gate`
+- **Effort:** about 2 hours
+- **Cost:** no cost, no model calls
+- **You act:** none
+
+## Phase 11: Amazon product links, AMP pages, and the current page's link
+
+UC-08, UC-09 and UC-10: links and copies cut Amazon product links to `/dp/<id>` and skip AMP pages
+(AD-11, DV-16); a page menu item and Alt+Shift+C copy the current page's clean link, with a check
+on the toolbar button.
+
+- **Tests and eval cases (written first):** `tests/core/rewrite.test.ts`,
+  `tests/e2e/rewrite.spec.ts`, the Amazon and shortcut cases of `tests/e2e/copy.spec.ts`, the
+  `commands` case of `tests/manifest.test.ts`
+- **Files:** `src/rules/rewrites.ts`, `src/core/rewrite.ts`, `src/content.ts`, `src/background.ts`,
+  `src/manifest.ts`
+- **Verify:** `make gate`
+- **Effort:** about 2 hours
+- **Cost:** no cost, no model calls
+- **You act:** none
+
+## Phase 12: Firefox for Android
+
+UC-12: the Firefox manifest declares Firefox for Android from 142; menus and shortcuts are skipped
+where the browser has none (DV-17).
+
+- **Tests and eval cases (written first):** the `gecko_android` case of `tests/manifest.test.ts`;
+  `web-ext lint` with no Android warning
+- **Files:** `src/manifest.ts`, `src/background.ts`
+- **Verify:** `make gate`
+- **Effort:** about half an hour
+- **Cost:** no cost, no model calls
+- **You act:** load it in Firefox for Android once, from a phone (on your machine)
 
 # Cut order
 
