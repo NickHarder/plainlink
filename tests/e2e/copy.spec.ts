@@ -92,3 +92,33 @@ test("[DR-04] Copy clean link cuts an Amazon product link to /dp/<id>", async ({
   );
   expect(copiedText).toBe("https://www.amazon.com/dp/B08N5WRWNW?th=1");
 });
+
+test("[DR-04] the shortcut copies this page's clean link and shows a check on the button", async ({
+  extensionContext,
+  backgroundWorker,
+}) => {
+  const page = await extensionContext.newPage();
+  await page.goto("https://www.amazon.com/Kettle-Name/dp/B08N5WRWNW/ref=sr_1_3?th=1");
+  await page.bringToFront();
+  const tabId = await backgroundWorker.evaluate(async () => {
+    const [activeTab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+    return activeTab?.id ?? -1;
+  });
+  const badgeText = await backgroundWorker.evaluate(async (shortcutTabId) => {
+    const shortcutHandler = (
+      globalThis as { copyCleanPageLinkForShortcut?: (tabId: number) => Promise<void> }
+    ).copyCleanPageLinkForShortcut;
+    if (shortcutHandler === undefined) {
+      class MissingTestSeamError extends Error {
+        override readonly name = "MissingTestSeamError";
+      }
+      throw new MissingTestSeamError("The background exposes no copyCleanPageLinkForShortcut.");
+    }
+    await shortcutHandler(shortcutTabId);
+    return chrome.action.getBadgeText({ tabId: shortcutTabId });
+  }, tabId);
+  expect(badgeText).toBe("✓");
+  const clipboardText = await page.evaluate(() => navigator.clipboard.readText());
+  expect(clipboardText).toBe("https://www.amazon.com/dp/B08N5WRWNW?th=1");
+  await page.close();
+});
