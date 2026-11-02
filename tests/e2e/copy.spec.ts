@@ -80,3 +80,15 @@ test("[DR-04] Copy clean link still cleans on a site turned off", async ({
   });
   await waitForSiteOffRule(backgroundWorker, "shop.example", false);
 });
+
+test("[DR-04] Copy clean link cuts an Amazon product link to /dp/<id>", async ({
+  extensionContext,
+  backgroundWorker,
+}) => {
+  const copiedText = await copyThroughTheMenuHandler(
+    extensionContext,
+    backgroundWorker,
+    "https://www.amazon.com/Kettle-Name/dp/B08N5WRWNW/ref=sr_1_3?th=1&ref_=ast",
+  );
+  expect(copiedText).toBe("https://www.amazon.com/dp/B08N5WRWNW?th=1");
+});

@@ -1,7 +1,8 @@
 /**
  * The content script: on every page, for each link,
- * - replaces a link through a known redirect wrapper with its cleaned destination, so a click goes
- *   straight there and hovering shows where it goes;
+ * - replaces a link through a redirect wrapper or an AMP page with its cleaned destination, and
+ *   cuts an Amazon product link to `/dp/<id>`, so a click goes straight there and hovering shows
+ *   where it goes (src/core/rewrite.ts);
  * - removes its `ping` attribute, so the click sends no tracking beacon;
  * - caps its referrer policy, so another site learns only this page's origin (AD-10).
  * Links a page adds later are handled the moment they are pressed, focused or touched, before the
@@ -10,6 +11,7 @@
  */
 
 import { trimmedReferrerPolicy } from "./core/link-privacy.ts";
+import { rewriteLink } from "./core/rewrite.ts";
 import {
   defaultSiteSettings,
   isSiteOff,
@@ -17,7 +19,6 @@ import {
   type SiteSettings,
   siteSettingsStorageKey,
 } from "./core/settings.ts";
-import { unwrapRedirect } from "./core/unwrap.ts";
 import { trackingRuleData } from "./rules/data.ts";
 
 /** Whether this page's site is turned off; links are left alone until the settings say not. */
@@ -31,11 +32,11 @@ function cleanLinkElement(link: HTMLAnchorElement): void {
   if (isThisSiteOff) {
     return;
   }
-  const unwrappedTarget = unwrapRedirect(link.href, trackingRuleData, currentSiteSettings, {
+  const rewrittenTarget = rewriteLink(link.href, trackingRuleData, currentSiteSettings, {
     honourSitesOff: true,
   });
-  if (unwrappedTarget !== undefined && unwrappedTarget !== link.href) {
-    link.href = unwrappedTarget;
+  if (rewrittenTarget !== undefined && rewrittenTarget !== link.href) {
+    link.href = rewrittenTarget;
   }
   if (link.hasAttribute("ping")) {
     link.removeAttribute("ping");
