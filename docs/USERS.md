@@ -1,10 +1,10 @@
 ---
 type: Users
 title: "Users: who Link Cleaner is for, the moments it serves and what it refuses"
-description: The owner as the primary persona, three store users drawn from URL Cleaner's reviews who mark the extension's trust boundaries, the pages and requests it refuses, the moments in a day of browsing and the six use cases that trace to them.
+description: The owner as the primary persona, five secondary users (three from URL Cleaner's reviews, the sharer and the power user) who mark the extension's trust boundaries, the pages and requests it refuses, the moments in a day of browsing and the twelve use cases that trace to them.
 tags: [users, gate]
 status: stable
-generated: { by: claude-code/2.1.316, at: 2026-11-01T20:55:30Z }
+generated: { by: claude-code/2.1.316, at: 2026-11-02T16:48:17Z }
 sources:
   - id: brief
     resource: ../BRIEF.md
@@ -18,6 +18,8 @@ sources:
     resource: research/url-cleaner-reviews.md
   - id: owner-run
     resource: "The owner's instructions for this gate run, 2026-11-01, as the launching agent passed them: the owner is the primary user, store users are real personas, the boundary is the extension's own, conservative labelled assumptions over stopping"
+  - id: owner-request
+    resource: "The owner's request of 2026-11-02, as the launching agent passed it to this second run: add P-05, the sharer (copy the clean link of the current page, by a keyboard shortcut too, and Amazon product links shortened to /dp/ID), and P-06, the power user (their own parameters to remove, settings moved by export and import, possibly Firefox for Android), with a use case for each new capability; shortener unwrapping and pixel or cookie blocking stay out"
 verified:
   - { by: human:nickharder, at: 2026-11-01T20:50:13Z }
   - { by: human:nickharder, at: 2026-11-01T21:10:15Z }
@@ -32,12 +34,20 @@ or URL Cleaner's reviews[^reviews] answer cites them. A field that none of them 
 at their review after the architecture gate[^owner-run]. No number appears without a source:
 where a count would have to be guessed, the field says so and says what the design assumes instead.
 
+**Second run, 2026-11-02.** P-05, P-06, the moments F to K and UC-07 to UC-12 were added at the
+owner's request[^owner-request]; the earlier ids are unchanged. Where the reviews[^reviews] or the
+audit[^audit] answer a field of theirs, it cites them; otherwise it carries **Assumption:**, from
+the owner's request of 2026-11-02, for the owner to confirm. None of the six is built yet.
+
 ## The setting
 
 - **What the product is:** a Manifest V3 extension for Chrome and Firefox that cleans tracking
   parameters from every navigation before the request leaves the browser, skips redirect wrappers,
   offers "Copy clean link", and shows in a popup what it removed on this tab, with a per-site off
-  switch and a per-site kept parameter[^brief][^plan].
+  switch and a per-site kept parameter[^brief][^plan]. Asked for on 2026-11-02 and not built:
+  the user's own parameters, Amazon product links cut to `/dp/<id>`, Google AMP pages skipped to
+  the publisher, the clean link of the current page (by a shortcut too), settings exported to a
+  file and imported, and Firefox for Android[^owner-request].
 - **Who runs it:** one person, in their own browser, on their own machine. There is no server, no
   account, no organisation and no administrator[^brief].
 - **Where it is installed:** unpacked by the owner first; then from the Chrome Web Store and Firefox
@@ -71,9 +81,9 @@ where a count would have to be guessed, the field says so and says what the desi
 
 ## Secondary personas and anti-personas
 
-The three secondary personas are store users, real once the extension is published
-([R16, R17](DELIVERABLES.md)). Each is drawn from URL Cleaner's reviews[^reviews], and each marks one
-edge of the trust boundary below.
+The five secondary personas are store users, real once the extension is published
+([R16, R17](DELIVERABLES.md)). P-02 to P-04 are drawn from URL Cleaner's reviews[^reviews]; P-05 and
+P-06 are the owner's, of 2026-11-02[^owner-request]. Each marks one edge of the trust boundary below.
 
 ### The trust boundary, in the system's own terms
 
@@ -81,10 +91,11 @@ There are no accounts and no roles[^brief]. What can act, and on what:
 
 | Actor | Runs as | May | May not |
 |---|---|---|---|
-| The user | The browser's own UI: the toolbar popup, the context menu, the extension's settings in the browser | Turn cleaning off for a site; keep a named parameter on a site; copy a clean link; grant or withhold site access; allow or not in private windows | Nothing is closed to them: it is their extension |
+| The user | The browser's own UI: the toolbar popup, the context menu, a keyboard shortcut, the extension's settings in the browser | Turn cleaning off for a site; keep a named parameter on a site; add a name of their own to remove (UC-07); copy a clean link, of a link or of the page they are on (UC-06, UC-10); export their settings to a file and import one (UC-11); grant or withhold site access; allow or not in private windows | Nothing is closed to them: it is their extension |
 | The extension's own pages and background | The extension's origin (`chrome-extension://…`, `moz-extension://…`), with `declarativeNetRequestWithHostAccess`, `<all_urls>` and, per slice, `contextMenus`, `storage`, `offscreen`, `clipboardWrite` and the passive `webRequest` listener ([SEC-02](audit/security.md), [ARCH-03](audit/architecture.md), [ARCH-05](audit/architecture.md)); the architecture settles the list | Write the redirect and allow rules; keep the per-tab list and the user's site settings in extension storage | Make a network request of its own ([R11](DELIVERABLES.md)) |
 | The content script | An isolated world inside each page | Read and rewrite the page's `<a href>` for known wrappers; tell the background what it unwrapped | Take orders from the page; set an `href` to anything but `http:` or `https:` ([SEC-01](audit/security.md)) |
 | A web page or site | Its own origin, untrusted | Be cleaned | Change a setting, read the per-tab list, exempt itself, or have a crafted link turned into script |
+| A settings file being imported | Data the user chose, untrusted until read: it may have come from someone else (**Assumption:** from the owner's request of 2026-11-02; UC-11) | Replace or add to the user's settings, once the user has seen what it changes and confirmed | Carry anything but the known setting fields; turn cleaning off everywhere, or keep a name on every site, without the user seeing it; make the extension fetch anything |
 
 Two platform edges the user controls, both outside the extension's code: **site access** (a user
 who limits it to some sites stops cleaning elsewhere, silently, [ARCH-07](audit/architecture.md)),
@@ -145,6 +156,42 @@ until the user allows it; not probed in the audit, the architecture to confirm).
 | Authorization scope | The user scope. This persona marks the **explicit action** edge: "Copy clean link" acts on the user's gesture and works even where automatic cleaning is off for the site[^brief]. |
 | Success | One right-click gives them a clean link to paste, on any site. |
 
+### P-05: The sharer, who mostly copies links to send them
+
+| Field | |
+|---|---|
+| Name and role | Someone who opens fewer links than they send: articles, products and videos, copied into chat, mail and posts. Approved by the owner on 2026-11-02[^owner-request]. Close to P-04, whose reviewers liked a one-click clean copy (2025-10-20, 2024-12-14)[^reviews], but what they share is most often the page they are on, not a link on it. |
+| Account they sign in with | None to Link Cleaner; a Google or Mozilla account to install from the store. |
+| Setting | **Assumption:** one person, a laptop, Chrome or Firefox, a chat app and webmail open all day; the keyboard under their hands. |
+| Volume | Not known; no store user has been counted. **Assumption:** ten or more shared links a day, which is why one shortcut matters more than one menu. |
+| A full day, by the clock | **Assumption:** 09:40, reading an article, copies its link into the team chat; 13:10, on an Amazon product page reached from a search, sends the product to a partner; 17:30, a news result opened as Google's AMP copy, shares the newspaper's own link; 22:00, sends a video to a friend. |
+| Tools and screens, in order | The page → the address bar (click, select, copy) → today, deleting the query by hand, and on Amazon the product's name and `/ref=…` in the path too → the chat or mail app → paste. |
+| What they type and read | They type the shortcut and the message around the link; they read the pasted link before they send it. |
+| Interruptions and environment | Mid-conversation, hands on the keyboard: reaching for the mouse and a menu is the interruption. |
+| Trust posture | Trusts what they can read in the pasted text. **Assumption:** a long Amazon link full of `ref=`, `keywords=` and `qid=` reads as tracking even after its query is cleaned, and they will not send it. |
+| Tolerances | Latency: **Assumption:** done before they switch to the other app, as UC-06. The copied link opens the same page, and on Amazon the same product and variant, as the one they had open. Never acceptable: a link to another product or page; a shortcut that silently did nothing, so that the old clipboard is pasted. |
+| Must never be shown | A permission prompt at the moment of copying (as P-04); a copy that was not of the tab they acted on. |
+| Authorization scope | The user scope. This persona marks the **gesture on the current tab** edge: the extension reads the URL of the tab the user acts on and writes the clipboard only on their click or shortcut; on a page the extension may not act on, such as the browser's own pages and the stores (**Assumption:** the architecture to confirm), it says so and leaves the clipboard alone. |
+| Success | One shortcut puts the clean, shortest link of the page they are on on the clipboard, an Amazon product as `/dp/<id>`. |
+
+### P-06: The power user, who tunes the list and uses several machines
+
+| Field | |
+|---|---|
+| Name and role | Someone who tunes their tools: adds the names the built-in list lacks, keeps the same setup on more than one machine, and may browse on Firefox for Android. Approved by the owner on 2026-11-02[^owner-request]. The reviewer of 2026-04-17, who saw a tracker survive and could only move to another extension, is this user without the means to fix it[^reviews]. |
+| Account they sign in with | None to Link Cleaner. Their browser profiles may be signed in to Google or Mozilla sync, but Link Cleaner keeps settings in `storage.local` (`DV-11` in [ARCHITECTURE.md](ARCHITECTURE.md)), so sync does not carry them. |
+| Setting | **Assumption:** two or three computers (home and work), Chrome and Firefox, and an Android phone with Firefox. |
+| Volume | Not known. **Assumption:** a handful of names of their own, changed a few times a year; a new machine or a reinstall once or twice a year. |
+| A full day, by the clock | **Assumption:** 08:00, on the phone in Firefox for Android, opens a newsletter link; 11:30, at work, sees a name the list lacks survive in the address bar and adds it; 19:00, sets up a new laptop and imports the file exported earlier. |
+| Tools and screens, in order | The address bar → the toolbar popup → the extension's settings page (their own names; export and import) → the file system (save the file, carry it on their own drive or cloud) → the new machine's settings page. |
+| What they type and read | They type parameter names exactly; they read the list of their own names apart from the built-in ones, and what an import will change. |
+| Interruptions and environment | Settings in deliberate sittings at a desk; on the phone, standing, one hand. |
+| Trust posture | Checks before trusting: wants to see their own names as theirs, and what an import changes before it changes it. "Not available here" is acceptable when the popup says why, as on Android. |
+| Tolerances | An added name is removed everywhere from the next navigation, by its exact name ([DQ-01](audit/data-quality.md)); an import loses nothing and adds nothing it did not show. Never acceptable: an import that silently drops or alters a setting; a feature shown on Android that does not work there. |
+| Must never be shown | Their own names mixed into the built-in list where they cannot tell or remove them; "settings imported" with no list of what changed. |
+| Authorization scope | The user scope. This persona marks the **imported file** edge ([the trust boundary](#the-trust-boundary-in-the-systems-own-terms), "A settings file being imported") and the **dynamic rule cap**: their names and the kept parameters share the 5,000 dynamic redirect rules ([PERF-02](audit/performance.md)); **Assumption:** the architecture sets a cap per user below it. |
+| Success | A name they add is gone from every link from then on, and their whole setup reaches a new machine, or the phone, from one file. |
+
 ### AP-01: A web page that crafts links to abuse the unwrapper
 
 - **Who:** any page or site, since the content script runs in all of them. It plants a wrapper
@@ -182,6 +229,12 @@ until the user allows it; not probed in the audit, the architecture to confirm).
 | C. The proof (P-01, P-02) | **Assumption:** 09:15, after a link opens | Opened a tracked link just after installing | "Did it actually remove anything here?" | The address bar; URL Cleaner offers no proof[^reviews] | A few seconds | Trust it and stop checking, or report it broken |
 | D. The broken page (P-01, P-03) | **Assumption:** 21:00 or 20:00 | Clicked a link to a site that now misbehaves | "Is the cleaner breaking this site?" / "Can I keep the timestamp?" | Today: disable the whole extension or live with it | Under a minute, mid-task | Turn the site off, or keep one parameter, and reload |
 | E. The share (P-01, P-04) | **Assumption:** 15:00 or 11:00 | Found a link worth sending | "Give me this link without the junk" | Copy link address, then delete the query by hand; or URL Cleaner's one click[^reviews] | A few seconds, mid-conversation | Paste it into chat or mail |
+| F. The page share (P-05) | **Assumption:** 09:40 | Reading an article worth sending | "Copy this page's link without the junk, without the mouse" | The address bar: click, copy, delete the query by hand; or URL Cleaner's one click[^reviews] | A second or two, mid-conversation | Paste it into the chat |
+| G. The Amazon share (P-05, P-01) | **Assumption:** 13:10 | Opened a product from Amazon's search results | "Just give me the product link" | The address bar: delete the product's name, `/ref=…` and the query by hand, or send the long link | A few seconds | Paste it to the person who asked |
+| H. The AMP result (P-01, P-05, P-06) | **Assumption:** 17:30 | Tapped a news result in a search | "Why am I on Google's copy and not the paper's site?" | The AMP page's header link to the publisher, if they find it; most read on where they landed | None: they have already landed | Read the publisher's page; share its link, not Google's |
+| I. The leftover tracker (P-06) | **Assumption:** 11:30 | Opened a link; the address bar still shows a name not on the list | "How do I get rid of this one too?" | Nothing: wait for a release, or move to another extension, as the reviewer of 2026-04-17 did[^reviews] | Under a minute | Add the name and reload |
+| J. The new machine (P-06) | **Assumption:** 19:00 | Installed the extension on a new laptop | "Where are my settings?" | Their memory: redo each site switch and kept name by hand | Ten minutes, a deliberate sitting | Import the file, read what it changes, confirm |
+| K. On the phone (P-06) | **Assumption:** 08:00 | On the bus, a newsletter link opens in Firefox for Android | "Is it cleaning on my phone too?" | Nothing: Chrome for Android runs no extensions | A glance | Read on, or stop trusting the phone |
 
 ## Use cases
 
@@ -323,6 +376,202 @@ until the user allows it; not probed in the audit, the architecture to confirm).
 - **Grounded in:** the brief[^brief]; the reviews of 2025-10-20 and 2024-12-14[^reviews];
   [R6](DELIVERABLES.md).
 
+### UC-07: Remove a parameter of my own
+
+- **Moment:** I.
+- **Questions:** "How do I get rid of this one too?"; "Remove `ck_subscriber_id` everywhere."
+- **Data it needs, and where it lives:** the name, typed, or (**Assumption:**) picked in the popup
+  from the names of this tab's URL that were not removed; the user's names, in extension storage
+  (`storage.local`, `DV-11`); a dynamic redirect rule that carries them, which shares the 5,000 cap
+  ([PERF-02](audit/performance.md)) and must carry the whole list for a kept name to stick
+  ([ARCH-01, ARCH-02](audit/architecture.md)); `cleanUrl` reads the same names, or the popup and the
+  copy disagree with the address bar ([DQ-02](audit/data-quality.md)).
+- **Required latency:** removed from the next navigation; **Assumption:** the popup offers to reload
+  the tab, as for UC-04.
+- **What a wrong answer costs, and to whom:** a name not removed leaves the tracker, and the user
+  leaves, as the reviewer of 2026-04-17 did[^reviews]; a functional name the user adds breaks pages
+  for them alone, so they must see it as theirs and be able to remove it; a name matched as a
+  prefix would break pages they never meant.
+- **Why this and not what they have:** today they wait for a release of the built-in list, or move
+  to another extension; URL Cleaner's reviews show no way to add a name[^reviews]; turning the site
+  off (UC-04) removes nothing.
+- **Refusals:** exact names only, no patterns or prefixes ([DQ-01](audit/data-quality.md)); an empty
+  name, or (**Assumption:**) one with `=`, `&`, `#` or white space; a name already on the built-in
+  list is said to be there, not added twice; a page cannot add one
+  ([AP-02](#ap-02-a-site-that-wants-its-tracking-to-survive-or-to-exempt-itself)); past the cap, it
+  refuses and says the count. A name kept on a site (UC-05) stays kept there.
+- **Turns or chained tools:** two steps for the user, see the name and add it; no chained tools.
+- **Eval categories that guard it:** rule-builder unit tests with user names (removed on every host,
+  kept where a site keeps it); parity of `cleanUrl` with the server for user names; a browser test
+  that an added name is gone from the next navigation on two hosts and back once removed.
+- **Metric that proves it:** none yet. [DR-01](metrics/DR-01.md) (parity) and
+  [DR-03](metrics/DR-03.md) (site settings) are the nearest, but neither's `proves` names it; the
+  next `define-key-metrics` run decides.
+- **Grounded in:** the review of 2026-04-17, for what a name left behind costs[^reviews];
+  **Assumption:** the capability itself, from the owner's request of 2026-11-02[^owner-request].
+
+### UC-08: Clean an Amazon product link down to the product
+
+- **Moment:** G.
+- **Questions:** "Just give me the product link"; "Why is this Amazon link three lines long?"
+- **Data it needs, and where it lives:** the URL. Amazon puts tracking in the path
+  (`/<product-name>/dp/<id>/ref=<…>?<query>`); `removeParams` removes query names only
+  ([DQ-01](audit/data-quality.md)), so the per-host `ref_` entry never reaches the `/ref=` path
+  segment. The product id and the Amazon hosts are bundled. **Assumption:** in the copied link
+  (UC-06, UC-10) and in the address bar, through a regular-expression redirect, which the audit
+  shows works where the target is not percent-encoded ([ARCH-04](audit/architecture.md)) and which
+  uses the 1,000 regex cap ([PERF-02](audit/performance.md)); which Amazon country domains, beyond
+  amazon.com, is the owner's to settle.
+- **Required latency:** as UC-01 in the address bar; as UC-10 for a copy.
+- **What a wrong answer costs, and to whom:** a short link to another product, or another size or
+  colour, reaches the person it was sent to, who may buy the wrong thing; a misread product id gives
+  a dead link and costs P-05's trust.
+- **Why this and not what they have:** deleting the name and `/ref=…` by hand, or sending the long
+  link; **Assumption:** Amazon's own Share button gives an `a.co` or `amzn.to` short link, a
+  redirect the recipient's click goes through, which is [AP-03](#ap-03-someone-who-wants-server-side-shorteners-or-remote-rule-updates)'s
+  concern. Query cleaning alone leaves the path.
+- **Refusals:** the path is rewritten only on a product page whose id parses (**Assumption:** ten
+  capital letters and digits; the architecture to verify), and every other Amazon page, search,
+  cart, account, is left to the query cleaning. This is the one place the product rewrites a path
+  rather than removing names, a departure from UC-01's "only names" ([DQ-04](audit/data-quality.md));
+  **Assumption:** the architecture records it in its deviation register. A query name that selects
+  a variant is kept (**Assumption:** `th` and `psc`; the architecture checks whether the id alone
+  already names the variant). No fetch, so a shortened Amazon link stays unresolved.
+- **Turns or chained tools:** none.
+- **Eval categories that guard it:** tracked corpus cases, Amazon product paths to `/dp/<id>`;
+  must-not-touch cases, Amazon pages that are not product pages and a variant link that keeps its
+  variant; the parity browser test.
+- **Metric that proves it:** none yet. Its cases would land under [NS-01](metrics/NS-01.md) and
+  [GR-01](metrics/GR-01.md), whose `proves` lists do not name it; the next `define-key-metrics` run
+  decides.
+- **Grounded in:** **Assumption:** the owner's request of 2026-11-02[^owner-request]; the brief
+  lists Amazon's `ref_` and `pd_rd_*` as per-host names[^brief]; no review mentions Amazon[^reviews].
+
+### UC-09: Skip a Google AMP page to the publisher
+
+- **Moment:** H.
+- **Questions:** "Why am I on Google's copy and not the paper's site?"; "Take me to the publisher."
+- **Data it needs, and where it lives:** the URL. `https://www.google.com/amp/s/<host>/<path>`
+  carries the publisher's address in its path, unencoded, so no fetch is needed, unlike the
+  shorteners of AP-03. **Assumption:** the AMP cache form
+  `<host>.cdn.ampproject.org/c/s/<host>/<path>` too, the architecture to decide; either as a
+  regular-expression redirect ([ARCH-04](audit/architecture.md)) or in the content script, as the
+  wrappers of UC-02 are.
+- **Required latency:** as UC-02, before the page loads.
+- **What a wrong answer costs, and to whom:** a crafted `/amp/s/` path that lands on a host other
+  than the one it names; a broken path, a dead page; both cost the user their landing and their
+  trust.
+- **Why this and not what they have:** today, the AMP page's header link to the publisher, if they
+  find it, or nothing; URL Cleaner's reviews mention no unwrapping[^reviews].
+- **Refusals:** the target must parse as a host and the result as `https:`; anything else is left as
+  it was ([SEC-01](audit/security.md), [AP-01](#ap-01-a-web-page-that-crafts-links-to-abuse-the-unwrapper));
+  a publisher's own AMP page on its own host (`/amp/` on their site) is the publisher's and is left
+  alone; no fetch.
+- **Turns or chained tools:** none; parse, check, clean, redirect, in one step.
+- **Eval categories that guard it:** unwrap unit cases for each AMP form, with the refusals; a
+  must-not-touch case for a publisher's own `/amp/` URL; a browser test that an AMP URL lands on the
+  publisher's clean URL.
+- **Metric that proves it:** none yet. [DR-04](metrics/DR-04.md), wrapped links that reach their
+  clean target, is its natural home, but its `proves` names UC-02 and UC-06 only; the next
+  `define-key-metrics` run decides.
+- **Grounded in:** **Assumption:** the owner's request of 2026-11-02[^owner-request]; the brief's
+  redirect wrappers ([R5](DELIVERABLES.md)) are the nearest requirement.
+
+### UC-10: Copy the clean link of the page I am on, by a shortcut too
+
+- **Moment:** F, and G for Amazon.
+- **Questions:** "Copy this page's link without the junk"; "Without reaching for the mouse."
+- **Data it needs, and where it lives:** the active tab's URL, readable with the host access the
+  extension already holds (**Assumption:** the architecture checks whether `activeTab` would do);
+  `cleanUrl`, the wrapper list and UC-08's Amazon form, bundled; a popup button and a page
+  context-menu item; a keyboard shortcut through the manifest's `commands` key (**Assumption:** not
+  audited; the default key, and whether it clashes with the browser's own, are the architecture's
+  and the owner's); the clipboard through the offscreen document in Chrome and the event page in
+  Firefox ([ARCH-05](audit/architecture.md)).
+- **Required latency:** **Assumption:** done before they switch to the other app, as UC-06.
+- **What a wrong answer costs, and to whom:** a link of another tab, or one still tracking, reaches
+  the person it is sent to; a shortcut that did nothing leaves the old clipboard to be pasted, worse
+  than an error. **Assumption:** the copy is confirmed where the user can see it; the architecture
+  chooses how.
+- **Why this and not what they have:** today, click the address bar, copy, delete by hand. The
+  address bar is often clean already, but not where the site is off (UC-04), not for a kept name,
+  and not for Amazon's path (UC-08); UC-06 needs a link to right-click, and the page they are on is
+  not one. URL Cleaner's reviewers valued the one-click copy[^reviews].
+- **Refusals:** on a page the extension may not act on (**Assumption:** the browser's own pages and
+  the stores), it says so and leaves the clipboard alone; a URL that is not `http:` or `https:` is
+  not copied. It works where automatic cleaning is off for the site, as UC-06 does.
+- **Turns or chained tools:** none for the user; inside, command → tab URL → `cleanUrl` →
+  clipboard.
+- **Eval categories that guard it:** the `cleanUrl` corpus shared with UC-01; a browser test that
+  the popup button and the command's handler put the current tab's clean URL on the clipboard, on a
+  site turned off too; **Assumption:** the key itself is pressed by hand, as the browser menu is for
+  UC-06 ([R6](DELIVERABLES.md)).
+- **Metric that proves it:** none yet. [DR-04](metrics/DR-04.md) covers the copy of a clicked link
+  and its `proves` does not name UC-10; the next `define-key-metrics` run decides.
+- **Grounded in:** the reviews of 2025-10-20 and 2024-12-14, for the one-click copy[^reviews];
+  **Assumption:** the current page and the shortcut, from the owner's request of
+  2026-11-02[^owner-request].
+
+### UC-11: Move my settings to another machine
+
+- **Moment:** J.
+- **Questions:** "Where are my settings?"; "Put my settings on my new laptop."
+- **Data it needs, and where it lives:** everything the user set, the sites turned off (UC-04), the
+  kept names (UC-05) and their own names (UC-07), in `storage.local` (`DV-11`), which the vendor's
+  sync does not carry; written to a file the user saves, and read from a file they choose.
+  **Assumption:** a JSON file with a format version, saved from the extension's settings page with
+  no new permission; the architecture to confirm.
+- **Required latency:** a deliberate act; **Assumption:** seconds.
+- **What a wrong answer costs, and to whom:** an import that drops a kept name breaks P-03's site
+  again; one that drops a site switch breaks that site. A file from someone else, shared on a forum,
+  could turn cleaning off everywhere or keep a tracker on every site, which costs the user the
+  product's point without their seeing it. The file lists sites they visit: browsing information
+  ([CMP-03](audit/compliance.md), [CMP-05](audit/compliance.md)) that sits where they put it.
+- **Why this and not what they have:** redoing every setting by hand; `storage.sync` would carry
+  them but sends them to the vendor, the reason `DV-11` keeps them local, and it does not cross
+  from Chrome to Firefox. A file crosses browsers and machines, and the extension still sends
+  nothing ([R11](DELIVERABLES.md)).
+- **Refusals:** a file that does not parse, has an unknown version or an unknown field is refused
+  whole and nothing changes; before applying, it shows what it adds and removes, and applies only
+  when the user confirms; its names are held to UC-07's rules and its count to the cap; no network
+  and no cloud of the extension's own.
+- **Turns or chained tools:** two steps on each machine: export; then import, read the changes,
+  confirm. No chained tools.
+- **Eval categories that guard it:** a round-trip unit test (export, then import, gives the same
+  settings, in both builds); refusal cases, malformed, unknown version, unknown field, past the cap,
+  a name UC-07 refuses; the no-network scan over the build that exports.
+- **Metric that proves it:** none yet. [GR-03](metrics/GR-03.md) guards that nothing leaves the
+  machine, but its `proves` does not name UC-11; the next `define-key-metrics` run decides.
+- **Grounded in:** **Assumption:** the owner's request of 2026-11-02[^owner-request]; it answers in
+  part the cut row "Settings shared across Chrome and Firefox" below, without the vendor's sync.
+
+### UC-12: Use it on Firefox for Android
+
+- **Moment:** K.
+- **Questions:** "Is it cleaning on my phone too?"
+- **Data it needs, and where it lives:** the same bundled rule data, in Firefox for Android's
+  `declarativeNetRequest`. Known: `web-ext lint` warns about Firefox for Android 140 for the current
+  build (`docs/log.md`, Phase 6). **Assumption:** not audited: Firefox for Android has no context
+  menus and no keyboard shortcuts and opens the popup from its own menu, so UC-06's right-click and
+  UC-10's shortcut do not exist there and the popup's button is the way to copy; the manifest must
+  declare Android to be offered there; the architecture to verify each.
+- **Required latency:** as UC-01.
+- **What a wrong answer costs, and to whom:** a listing offered on Android where cleaning does not
+  run is P-02's "doesn't work" again, on the phone[^reviews]; a popup that offers what Android lacks
+  costs P-06's trust.
+- **Why this and not what they have:** Chrome for Android runs no extensions, so on the phone the
+  alternative is nothing; the reviews of URL Cleaner are of its Chrome Web Store listing[^reviews].
+- **Refusals:** what Android cannot do, the popup does not offer; not offered for Android until the
+  corpus has run there. Chrome for Android is out: it has no extensions.
+- **Turns or chained tools:** none.
+- **Eval categories that guard it:** the tracked and must-not-touch corpus in Firefox for Android;
+  **Assumption:** how it is driven (an emulator, a device, `web-ext run` with an Android target) is
+  the owner's call, as `DV-15` was for desktop Firefox; a manifest test for the Android declaration.
+- **Metric that proves it:** none yet. [NS-01](metrics/NS-01.md) is measured in Chromium only; the
+  next `define-key-metrics` run decides.
+- **Grounded in:** [R15](DELIVERABLES.md), Firefox as well as Chrome; **Assumption:** Android itself,
+  from the owner's request of 2026-11-02[^owner-request].
+
 ### Considered and cut
 
 | Considered | Why it is cut |
@@ -333,7 +582,11 @@ until the user allows it; not probed in the audit, the architecture to confirm).
 | Removing case variants and percent-encoded names | DNR matches exact names only, and `cleanUrl` must agree with it, or the popup and the copy disagree with the address bar ([DQ-02](audit/data-quality.md)). |
 | Pattern entries (`utm_*`, `oly_*`, `vero_*`, `pd_rd_*`) | `removeParams` removes exact names only; the `utm_` family is written out and the rest wait until sourced and tested ([DQ-01](audit/data-quality.md)). |
 | A count on the toolbar badge | Firefox has no DNR badge counter ([ARCH-03](audit/architecture.md)); the popup's list already answers UC-03, and no review asks for a badge[^reviews]. The plan's cut order drops popup counts first anyway[^plan]. |
-| Settings shared across Chrome and Firefox | No review asks for it; it would need either the vendor's sync, which is per browser, or a channel of the extension's own, which [R11](DELIVERABLES.md) forbids. |
+| Settings shared across Chrome and Firefox, kept in step on their own | No review asks for it; it would need either the vendor's sync, which is per browser, or a channel of the extension's own, which [R11](DELIVERABLES.md) forbids. The owner's request of 2026-11-02 is met instead by a file the user exports and imports (UC-11), which sends nothing[^owner-request]. |
+| Blocking tracking pixels and cookies | Another product, a content blocker: Link Cleaner changes links and blocks no request. The owner kept it out on 2026-11-02[^owner-request]. |
+| Resolving `a.co`, `amzn.to` and other short links | Needs a fetch, which is the tracking ([AP-03](#ap-03-someone-who-wants-server-side-shorteners-or-remote-rule-updates)); UC-08 cleans only a full Amazon address, and the owner kept shortener unwrapping out on 2026-11-02[^owner-request]. |
+| Patterns in the user's own names (`ck_*`) | `removeParams` takes exact names only ([DQ-01](audit/data-quality.md)), and `cleanUrl` must agree with it; UC-07 takes exact names. |
+| Chrome for Android | It runs no extensions; UC-12 is Firefox for Android only. |
 
 ## Traceability
 
@@ -345,10 +598,20 @@ until the user allows it; not probed in the audit, the architecture to confirm).
 | UC-04 | P-01, P-03 | D | R9 | CMP-05 | 2026-10-11 |
 | UC-05 | P-03, P-01 | D | R10 | ARCH-01, ARCH-02, PERF-02, CMP-05 | 2026-10-11 |
 | UC-06 | P-04, P-01 | E | R6 | ARCH-05, DQ-02, DQ-03 | 2025-10-20, 2024-12-14 |
+| UC-07 | P-06 | I | none yet: the owner's request of 2026-11-02 | ARCH-01, ARCH-02, DQ-01, DQ-02, PERF-02 | 2026-04-17 |
+| UC-08 | P-05, P-01 | G | none yet: the owner's request of 2026-11-02 | ARCH-04, DQ-01, DQ-04, PERF-02 | none |
+| UC-09 | P-05, P-01, P-06 | H | none yet: the owner's request of 2026-11-02; R5 the nearest | ARCH-04, SEC-01 | none |
+| UC-10 | P-05, P-04 | F, G | none yet: the owner's request of 2026-11-02; R6 the nearest | ARCH-05, DQ-02 | 2025-10-20, 2024-12-14 |
+| UC-11 | P-06, P-03 | J | none yet: the owner's request of 2026-11-02; R11 bounds it | CMP-03, CMP-05, PERF-02 | none |
+| UC-12 | P-06 | K | none yet: the owner's request of 2026-11-02; R15 the nearest | ARCH-03 | none |
 
 Every secondary persona and anti-persona marks an edge of the trust boundary above: P-02 site access, P-03
-settings storage, P-04 the explicit action, AP-01 the page against the content script, AP-02 the
-page against the settings, AP-03 the extension's own network.
+settings storage, P-04 the explicit action, P-05 the gesture on the current tab, P-06 the imported
+file and the dynamic rule cap, AP-01 the page against the content script, AP-02 the page against the
+settings, AP-03 the extension's own network.
+
+The requirements column holds no new row for UC-07 to UC-12: `docs/DELIVERABLES.md` and
+`docs/PLAN.md` gain them when the owner approves this draft.
 
 ## The demo
 
@@ -365,6 +628,20 @@ writes[^plan]. Until then the demo is described against the audit's local server
 5. Keep `t` on one host: `?t=90&utm_source=x` keeps `t` there and loses both on the other host
    (UC-05); turn the first host off: nothing is cleaned there, the other host still is (UC-04).
 6. The same in Firefox, once Phase 6 finds a way to drive it[^plan].
+
+Once UC-07 to UC-12 are built (none is yet), the demo goes on:
+
+7. Add `ck_subscriber_id` in the settings: `/a?ck_subscriber_id=1&id=7` lands as `/a?id=7` on two
+   hosts (UC-07).
+8. Open an Amazon product URL, `/<product-name>/dp/<id>/ref=<…>?<query>`, on a local host standing
+   for amazon.com: it lands as `/dp/<id>` (UC-08).
+9. Open a `google.com/amp/s/<host>/<path>`-shaped URL: land on the publisher's clean URL; a crafted
+   one stays as it was (UC-09).
+10. On a site turned off, with a tracked URL in the address bar, press the shortcut: the clipboard
+    holds the clean URL (UC-10).
+11. Export the settings, clear them, import the file: the import lists every change, and after
+    confirming, steps 5 and 7 behave as before (UC-11).
+12. Steps 1 and 7 in Firefox for Android, once the owner settles how it is driven (UC-12).
 
 [^brief]: [BRIEF.md](../BRIEF.md), the quoted brief.
 [^plan]: [PLAN.md](PLAN.md).
