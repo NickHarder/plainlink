@@ -34,6 +34,7 @@ okf_version: "0.2"
 
 * [audit](audit/index.md) - 5 concepts: Audit Area.
 * [computations](computations/index.md) - 2 concepts: Attested Computation.
+* [guides](guides/index.md) - 1 concept: Guide.
 * [metrics](metrics/index.md) - 8 concepts: Metric.
 * [references](references/index.md) - 2 concepts: Reference.
 * [research](research/index.md) - 1 concept: Research.

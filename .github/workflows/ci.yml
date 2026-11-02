@@ -3,7 +3,7 @@
 # Every pull request runs every check, whatever it changed: a green run is the proof, with no path
 # filter to second-guess. The jobs do not wait for one another. No job is allowed to fail.
 #
-# Runs for pull requests, for a push to the default branch (main or master) and for manual runs, never
+# Runs for pull requests, for a push to the default branch (main or master), for manual runs and weekly on the default branch, never
 # for a push to any other branch or for a tag: the same checks run on the laptop first, through
 # `make gate`, and a tag names a commit the default branch already ran.
 #
@@ -16,6 +16,11 @@ on:
   push:
     branches: [main, master]
   workflow_dispatch:
+  # Weekly, on the default branch: Chromium and Firefox move every few weeks, and a browser update
+  # that changes how a link is cleaned should break a test here before it reaches a user
+  # (docs/guides/maintenance.md).
+  schedule:
+    - cron: "41 5 * * 3"
 
 # A new push to a pull request cancels the run it supersedes.
 concurrency:
