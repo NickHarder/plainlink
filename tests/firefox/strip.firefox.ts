@@ -2,7 +2,8 @@
  * The Firefox run (docs/ARCHITECTURE.md, DV-15): loads `dist-firefox/`, packed by web-ext, into a
  * real Firefox through Selenium and geckodriver, resolves every host to a local HTTP server, and
  * checks that each tracked corpus URL on a test host reaches the server exactly as its clean URL,
- * and each must-not-touch URL byte for byte. Hosts on Firefox's HTTPS-preload list (youtube.com
+ * and each must-not-touch URL byte for byte, and that a link to another site sends only the page's
+ * origin as referrer on a page that asks for more. Hosts on Firefox's HTTPS-preload list (youtube.com
  * and the like) are left out: they cannot be served over plain HTTP. Runs in CI, where the runner
  * image carries Firefox and geckodriver: `npm run test:firefox`. Exits non-zero on any failure.
  */
@@ -11,6 +12,7 @@ import http from "node:http";
 import type { AddressInfo } from "node:net";
 import path from "node:path";
 
+import { By, until } from "selenium-webdriver";
 import firefox from "selenium-webdriver/firefox.js";
 
 import { cleanUrl, trackingNamesForUrl } from "../../src/core/clean-url.ts";
@@ -57,14 +59,26 @@ execFileSync(
   { cwd: repositoryRoot, stdio: "inherit" },
 );
 
+/** The local server's port, known once it listens; the leaky page links to it. */
+let serverPort = 0;
 const receivedPaths: string[] = [];
+const refererByPath = new Map<string, string>();
 const server = http.createServer((request, response) => {
-  receivedPaths.push(request.url ?? "");
+  const requestPath = request.url ?? "";
+  receivedPaths.push(requestPath);
+  refererByPath.set(requestPath, request.headers.referer ?? "");
   response.setHeader("content-type", "text/html");
+  if (requestPath.startsWith("/leaky-page")) {
+    // A page asking for its full address as referrer, with a link to another site.
+    response.end(
+      `<title>leaky</title><meta name="referrer" content="unsafe-url"><a id="out" href="http://destination.example:${serverPort}/landing">out</a>`,
+    );
+    return;
+  }
   response.end("<title>ok</title>ok");
 });
 await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-const serverPort = (server.address() as AddressInfo).port;
+serverPort = (server.address() as AddressInfo).port;
 
 const firefoxOptions = new firefox.Options()
   .addArguments("-headless")
@@ -136,9 +150,16 @@ try {
       failures.push(`[GR-01] ${untouchedUrl}: server saw ${JSON.stringify(received)}`);
     }
   }
-  console.log(
-    `firefox: ${checkedCount - failures.length} of ${checkedCount} corpus URLs as expected`,
-  );
+  const leakyPageUrl = `http://source.example:${serverPort}/leaky-page?secret=account-42`;
+  await driver.get(leakyPageUrl);
+  await driver.findElement(By.id("out")).click();
+  await driver.wait(until.urlContains("destination.example"), 5_000);
+  const landingReferer = refererByPath.get("/landing") ?? "";
+  checkedCount += 1;
+  if (landingReferer !== `http://source.example:${serverPort}/`) {
+    failures.push(`[GR-01] the referrer to another site was ${JSON.stringify(landingReferer)}`);
+  }
+  console.log(`firefox: ${checkedCount - failures.length} of ${checkedCount} checks as expected`);
 } finally {
   await driver.quit();
   server.close();

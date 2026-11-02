@@ -4,7 +4,7 @@ title: "Plan: Link Cleaner, from the brief to two stores"
 description: The phases that take Link Cleaner from an empty starter to a Chrome and Firefox extension that strips tracking from links, each with its tests, its proof and where the owner acts.
 tags: [plan, kickoff]
 status: stable
-generated: { by: claude-code/2.1.316, at: 2026-11-01T20:36:02Z }
+generated: { by: claude-code/2.1.316, at: 2026-11-02T14:29:30Z }
 sources:
   - id: brief
     resource: ../BRIEF.md
@@ -256,6 +256,23 @@ submission read first (`DV-14`); the no-network invariant test.
 - **You act:** register a Firefox Add-ons developer account (account)
 - **You act:** approve the listing text and icons (creative)
 - **You act:** submit to both stores (deploy)
+
+## Phase 8: no ping, and only the origin as referrer
+
+Added at the owner's request on 2026-11-02, after they asked whether the extension removes
+"metadata tracking": a link's `ping` beacon is not sent, and another site learns at most the page's
+origin as referrer ([ARCHITECTURE.md](ARCHITECTURE.md), AD-10). The content script does both on the
+links it already cleans; no new permission.
+
+- **Tests and eval cases (written first):** `tests/core/link-privacy.test.ts` (which policies are
+  capped, which are left); `tests/e2e/link-privacy.spec.ts` (no ping and an origin-only referrer, in
+  the header and in `document.referrer`, on a page asking for `unsafe-url`; both left alone on a
+  site turned off); a referrer check in `tests/firefox/strip.firefox.ts`
+- **Files:** `src/core/link-privacy.ts`, `src/content.ts`, `tests/e2e/extension-fixture.ts`
+- **Verify:** `make gate`; CI's `checks` and `firefox` jobs
+- **Effort:** about 1 hour
+- **Cost:** no cost, no model calls
+- **You act:** none
 
 # Cut order
 

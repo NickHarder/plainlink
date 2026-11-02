@@ -4,7 +4,7 @@ title: "Deliverables: every requirement of Link Cleaner, where it is met and how
 description: One row for each requirement of the brief and of the owner's kickoff answers, with its status, the phase of the plan that meets it and the proof.
 tags: [plan, kickoff]
 status: stable
-generated: { by: claude-code/2.1.316, at: 2026-11-02T05:04:01Z }
+generated: { by: claude-code/2.1.316, at: 2026-11-02T14:29:30Z }
 sources:
   - id: brief
     resource: ../BRIEF.md
@@ -40,3 +40,5 @@ The brief sets no deadline, so no row has a due date. A hard gate: no product co
 | R16. Published on the Chrome Web Store (owner, 2026-11-01) | Owner to do | Phase 7 | The store listing's address, after the owner registers, pays the fee and submits; ready: `npm run package` writes the zips and the source archive, reproducibly; the listing, the privacy policy and the icons wait for the owner |
 | R17. Published on Firefox Add-ons (owner, 2026-11-01, with Firefox in scope) | Owner to do | Phase 7 | The listing's address, after the owner registers and submits with the source archive (`DV-10`); ready: `npm run package` writes the zips and the source archive, reproducibly; the listing, the privacy policy and the icons wait for the owner |
 | R18. The personas take URL Cleaner's reviews into account (owner, 2026-11-01) | Met | Phase 0 | `docs/USERS.md` cites [the reviews](research/url-cleaner-reviews.md); gate 2 (2026-11-01): P-02 to P-04 and UC-01 to UC-06 cite them by date |
+| R19. A link's `ping` beacon is not sent (owner, 2026-11-02) | Met | Phase 8 | `tests/e2e/link-privacy.spec.ts`: no request to the ping address after a click in Chromium, where the same page sends one with the extension stepped aside; Firefox does not send pings by default |
+| R20. Another site learns only the page's origin as referrer (owner, 2026-11-02) | Met | Phase 8 | `tests/e2e/link-privacy.spec.ts`: the `Referer` header and `document.referrer` are `https://source.example/` on a page asking for `unsafe-url`; the referrer check in CI's `firefox` job |
