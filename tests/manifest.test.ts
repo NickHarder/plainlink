@@ -25,6 +25,15 @@ describe("buildChromeManifest", () => {
     expect(chromeManifest.version).toBe("1.2.3");
   });
 
+  it("[DR-04] offers Alt+Shift+C to copy the clean link of the page", () => {
+    expect(chromeManifest.commands).toEqual({
+      "copy-clean-page-link": {
+        suggested_key: { default: "Alt+Shift+C" },
+        description: "Copy the clean link of this page",
+      },
+    });
+  });
+
   it("[GR-03] has a popup and a content script on web pages only", () => {
     expect(chromeManifest.action.default_popup).toBe("popup.html");
     expect(chromeManifest.content_scripts[0]?.matches).toEqual(["http://*/*", "https://*/*"]);
@@ -56,6 +65,12 @@ describe("buildFirefoxManifest", () => {
       ].sort(),
     );
     expect(firefoxManifest.host_permissions).toEqual(["<all_urls>"]);
+  });
+
+  it("[GR-03] declares Firefox for Android, from the version that reads its data declaration", () => {
+    expect(firefoxManifest.browser_specific_settings.gecko_android).toEqual({
+      strict_min_version: "142.0",
+    });
   });
 
   it("[GR-03] runs its background as an event page, since Firefox has no service worker for it", () => {

@@ -28,12 +28,13 @@ okf_version: "0.2"
 
 # Users
 
-* [Users: who Link Cleaner is for, the moments it serves and what it refuses](USERS.md) - The owner as the primary persona, three store users drawn from URL Cleaner's reviews who mark the extension's trust boundaries, the pages and requests it refuses, the moments in a day of browsing and the six use cases that trace to them.
+* [Users: who Link Cleaner is for, the moments it serves and what it refuses](USERS.md) - The owner as the primary persona, five secondary users (three from URL Cleaner's reviews, the sharer and the power user) who mark the extension's trust boundaries, the pages and requests it refuses, the moments in a day of browsing and the twelve use cases that trace to them.
 
 # Subdirectories
 
 * [audit](audit/index.md) - 5 concepts: Audit Area.
 * [computations](computations/index.md) - 2 concepts: Attested Computation.
+* [guides](guides/index.md) - 1 concept: Guide.
 * [metrics](metrics/index.md) - 8 concepts: Metric.
 * [references](references/index.md) - 2 concepts: Reference.
 * [research](research/index.md) - 1 concept: Research.

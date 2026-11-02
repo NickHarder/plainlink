@@ -23,6 +23,7 @@ Last updated: 2026-11-01, after Phase 7 and an independent review (four gaps fou
 | Phase 5, kept parameters | Done: keep a name on a site from the popup; DR-03 attested 1.0 | `make gate` |
 | Phase 6, Firefox | Built and linted (`dist-firefox/`, `web-ext lint` 0 errors); not run in a Firefox: DV-15 | `make gate` |
 | Phase 8, ping and referrer | Done: the content script drops `ping` and caps the referrer at the origin (AD-10) | `make gate` |
+| Phases 9 to 12 | Done on branch: maintenance setup, own parameters, settings file, Amazon and AMP links, current page's link by Alt+Shift+C, Firefox for Android (declared, not run) | `make gate` |
 | Phase 7, stores | Ready to submit but for the owner's part: `npm run package`; drafts in `docs/store/`; no icons yet | `npm run package` |
 
 ## Open, for the owner

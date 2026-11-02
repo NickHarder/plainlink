@@ -7,9 +7,9 @@
 import { copyToClipboard } from "./clipboard.ts";
 import { cleanForSite } from "./core/clean-url.ts";
 import { buildDynamicRules } from "./core/dnr-rules.ts";
+import { rewriteLink } from "./core/rewrite.ts";
 import { parseSiteSettings, type SiteSettings, siteSettingsStorageKey } from "./core/settings.ts";
 import { parseTabTally, recordRedirect, tallyStorageKey } from "./core/tally.ts";
-import { unwrapRedirect } from "./core/unwrap.ts";
 import { ClipboardRefusedError } from "./errors.ts";
 import { trackingRuleData } from "./rules/data.ts";
 
@@ -101,7 +101,7 @@ async function ensureOffscreenDocument(): Promise<void> {
 async function copyCleanLink(linkUrl: string): Promise<void> {
   const siteSettings = await readSiteSettings();
   const cleanLink =
-    unwrapRedirect(linkUrl, trackingRuleData, siteSettings, { honourSitesOff: false }) ??
+    rewriteLink(linkUrl, trackingRuleData, siteSettings, { honourSitesOff: false }) ??
     cleanForSite(linkUrl, trackingRuleData, siteSettings).url;
   const didCopy = await copyThroughTheBrowser(cleanLink);
   if (!didCopy) {
@@ -113,6 +113,50 @@ async function copyCleanLink(linkUrl: string): Promise<void> {
 
 (globalThis as { copyCleanLinkForMenu?: (linkUrl: string) => Promise<void> }).copyCleanLinkForMenu =
   copyCleanLink;
+
+/** The menu item that copies the clean link of the page itself, and the shortcut's command. */
+const copyCleanPageLinkMenuId = "copy-clean-page-link";
+
+/** How long the check on the toolbar button stays after a copy, in milliseconds. */
+const copiedBadgeMilliseconds = 2_000;
+
+/**
+ * Copy the clean link of the page a tab shows, and confirm with a check on the toolbar button
+ * for two seconds, or "!" when the page is not a web page or the copy failed (UC-10). The shortcut and the page's menu item call it; the e2e specs call it
+ * through `globalThis.copyCleanPageLinkForShortcut`, since a test cannot press a browser shortcut.
+ *
+ * @param tabId - The tab whose page to copy.
+ */
+async function copyCleanPageLink(tabId: number): Promise<void> {
+  const tab = await chrome.tabs.get(tabId);
+  const pageUrl = tab.url ?? "";
+  const isWebPage = pageUrl.startsWith("http://") || pageUrl.startsWith("https://");
+  // UC-10: a shortcut that does nothing is worse than an error, so a refusal shows "!" and the
+  // clipboard is left as it was.
+  const didCopy = isWebPage
+    ? await copyCleanLink(pageUrl).then(
+        () => true,
+        (copyError: unknown) => {
+          console.error("Link Cleaner: copying the page's clean link failed", copyError);
+          return false;
+        },
+      )
+    : false;
+  await chrome.action.setBadgeText({ tabId, text: didCopy ? "✓" : "!" });
+  setTimeout(() => {
+    void chrome.action.setBadgeText({ tabId, text: "" });
+  }, copiedBadgeMilliseconds);
+}
+
+(
+  globalThis as { copyCleanPageLinkForShortcut?: (tabId: number) => Promise<void> }
+).copyCleanPageLinkForShortcut = copyCleanPageLink;
+
+/**
+ * Whether this browser has context menus: Firefox for Android has none, and the extension then
+ * offers the popup and the cleaning alone (UC-12).
+ */
+const hasContextMenus = typeof chrome.contextMenus !== "undefined";
 
 /**
  * Rule rewrites run one after another: two settings changes close together would otherwise both
@@ -130,12 +174,20 @@ function queueRuleWrite(): void {
 
 chrome.runtime.onInstalled.addListener(() => {
   queueRuleWrite();
-  chrome.contextMenus.create({
-    id: copyCleanLinkMenuId,
-    title: "Copy clean link",
-    contexts: ["link"],
-    targetUrlPatterns: ["http://*/*", "https://*/*"],
-  });
+  if (hasContextMenus) {
+    chrome.contextMenus.create({
+      id: copyCleanLinkMenuId,
+      title: "Copy clean link",
+      contexts: ["link"],
+      targetUrlPatterns: ["http://*/*", "https://*/*"],
+    });
+    chrome.contextMenus.create({
+      id: copyCleanPageLinkMenuId,
+      title: "Copy clean link of this page",
+      contexts: ["page"],
+      documentUrlPatterns: ["http://*/*", "https://*/*"],
+    });
+  }
 });
 
 chrome.runtime.onStartup.addListener(() => {
@@ -148,11 +200,25 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
   }
 });
 
-chrome.contextMenus.onClicked.addListener((clickData) => {
-  if (clickData.menuItemId === copyCleanLinkMenuId && clickData.linkUrl !== undefined) {
-    void copyCleanLink(clickData.linkUrl);
-  }
-});
+if (hasContextMenus) {
+  chrome.contextMenus.onClicked.addListener((clickData, clickedTab) => {
+    if (clickData.menuItemId === copyCleanLinkMenuId && clickData.linkUrl !== undefined) {
+      void copyCleanLink(clickData.linkUrl);
+    }
+    if (clickData.menuItemId === copyCleanPageLinkMenuId && clickedTab?.id !== undefined) {
+      void copyCleanPageLink(clickedTab.id);
+    }
+  });
+}
+
+// Firefox for Android has no keyboard shortcuts (UC-12).
+if (typeof chrome.commands !== "undefined") {
+  chrome.commands.onCommand.addListener((commandName, commandTab) => {
+    if (commandName === copyCleanPageLinkMenuId && commandTab?.id !== undefined) {
+      void copyCleanPageLink(commandTab.id);
+    }
+  });
+}
 
 chrome.webRequest.onBeforeRedirect.addListener(
   (redirectDetails) => {
