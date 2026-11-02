@@ -1,0 +1,32 @@
+name: A site broke
+description: A page that stopped working, or went somewhere else, with Link Cleaner on.
+labels: ["site-broke"]
+body:
+  - type: markdown
+    attributes:
+      value: >
+        Until it is fixed, open the Link Cleaner popup on that site and either turn it off there or
+        keep the one parameter the site needs. Remove anything personal from the link first.
+  - type: input
+    id: link
+    attributes:
+      label: The link that broke
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened, and what you expected
+    validations:
+      required: true
+  - type: input
+    id: removed
+    attributes:
+      label: What the popup says was removed on that tab
+  - type: dropdown
+    id: browser
+    attributes:
+      label: Browser
+      options: [Chrome, Firefox, Firefox for Android, Other]
+    validations:
+      required: true
