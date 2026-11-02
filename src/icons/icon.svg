@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <title>Link Cleaner</title>
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="#0b6e4f"/>
+  <g fill="none" stroke="#ffffff" stroke-width="12" stroke-linecap="round" transform="translate(-6 8) rotate(-45 64 64)">
+    <rect x="22" y="49" width="46" height="30" rx="15"/>
+    <rect x="60" y="49" width="46" height="30" rx="15"/>
+  </g>
+  <circle cx="96" cy="32" r="17" fill="#5fd3a6"/>
+  <path d="M87 32 l6 6 l12 -13" fill="none" stroke="#0b6e4f" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

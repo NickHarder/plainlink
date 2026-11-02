@@ -14,8 +14,21 @@ export interface ChromeManifest {
   readonly host_permissions: readonly string[];
   readonly background: { readonly service_worker: string; readonly type: "module" };
   readonly content_scripts: readonly ContentScriptEntry[];
-  readonly action: { readonly default_popup: string; readonly default_title: string };
+  readonly action: {
+    readonly default_popup: string;
+    readonly default_title: string;
+    readonly default_icon: Readonly<Record<string, string>>;
+  };
+  readonly icons: Readonly<Record<string, string>>;
 }
+
+/** The icon sizes the stores and the toolbar ask for, in pixels. */
+export const iconSizesInPixels: readonly number[] = [16, 32, 48, 128];
+
+/** Each icon size, as the manifest names it, with its file in the build. */
+const iconFilesBySize: Readonly<Record<string, string>> = Object.fromEntries(
+  iconSizesInPixels.map((sizeInPixels) => [String(sizeInPixels), `icons/icon-${sizeInPixels}.png`]),
+);
 
 /** One content script entry: where it runs, in which frames, and when. */
 export interface ContentScriptEntry {
@@ -51,7 +64,12 @@ export function buildChromeManifest(extensionVersion: string): ChromeManifest {
     ],
     host_permissions: ["<all_urls>"],
     background: { service_worker: "background.js", type: "module" },
-    action: { default_popup: "popup.html", default_title: "Link Cleaner" },
+    icons: iconFilesBySize,
+    action: {
+      default_popup: "popup.html",
+      default_title: "Link Cleaner",
+      default_icon: iconFilesBySize,
+    },
     content_scripts: [
       {
         matches: ["http://*/*", "https://*/*"],
