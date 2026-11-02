@@ -67,6 +67,12 @@ describe("buildFirefoxManifest", () => {
     expect(firefoxManifest.host_permissions).toEqual(["<all_urls>"]);
   });
 
+  it("[GR-03] declares Firefox for Android, from the version that reads its data declaration", () => {
+    expect(firefoxManifest.browser_specific_settings.gecko_android).toEqual({
+      strict_min_version: "142.0",
+    });
+  });
+
   it("[GR-03] runs its background as an event page, since Firefox has no service worker for it", () => {
     expect(firefoxManifest.background).toEqual({ scripts: ["background.js"], type: "module" });
     expect(firefoxManifest.content_scripts).toEqual(buildChromeManifest("1.2.3").content_scripts);
