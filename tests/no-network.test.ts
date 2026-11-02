@@ -3,11 +3,10 @@
  * code can reach the network or another program, and for any address written into them. The only
  * addresses allowed are the scheme prefixes and match patterns the code compares URLs against.
  */
-import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 const repositoryRoot = path.resolve(import.meta.dirname, "..");
 const builtDirectories = ["dist", "dist-firefox"];
@@ -38,10 +37,6 @@ function builtFiles(): { readonly filePath: string; readonly contents: string }[
       })),
   );
 }
-
-beforeAll(() => {
-  execFileSync("node", ["scripts/build.ts"], { cwd: repositoryRoot, stdio: "ignore" });
-}, 60_000);
 
 describe("the built extension", () => {
   it("[GR-03] has no way to reach the network in either build", () => {

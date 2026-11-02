@@ -32,7 +32,7 @@ Last updated: 2026-11-01, after Phase 7 and an independent review (four gaps fou
 - Say whether to push `claude/clever-goldberg-ttqj26`.
 - `docs/DELIVERABLES.md` and the metric cards NS-01, DR-01 to DR-04, GR-01, GR-02 changed after your approval (measured values) and wait for it again.
 - **Firefox:** fetching a Firefox binary was refused in this session. Decide how Firefox is proved (a manual load in `about:debugging`, or a CI job that installs Firefox), and confirm the add-on id `link-cleaner@nickharder.github.io`.
-- **Store submission:** icons (16, 32, 48, 128 px; none exist yet), the listing's and the privacy policy's words and contact line (`docs/store/`), the developer accounts, the Chrome Web Store fee, then the submissions.
+- **Store submission:** the icons exist (`src/icons/`, yours to approve or redraw); the listing's and the privacy policy's words and contact line (`docs/store/`), the developer accounts, the Chrome Web Store fee, then the submissions.
 - The popup's wording and look are placeholders: your creative call (`src/popup/`).
 - On your machine: `npm ci` (adds esbuild, Playwright 1.63.0, `@types/chrome`), then load `dist/` unpacked once.
 
