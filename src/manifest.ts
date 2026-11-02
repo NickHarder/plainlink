@@ -104,6 +104,7 @@ export interface FirefoxManifest extends Omit<ChromeManifest, "background"> {
       readonly strict_min_version: string;
       readonly data_collection_permissions: { readonly required: readonly string[] };
     };
+    readonly gecko_android: { readonly strict_min_version: string };
   };
 }
 
@@ -134,6 +135,9 @@ export function buildFirefoxManifest(extensionVersion: string): FirefoxManifest 
         strict_min_version: "140.0",
         data_collection_permissions: { required: ["none"] },
       },
+      // Firefox for Android reads `data_collection_permissions` from 142 (web-ext lint); it has
+      // no menus or shortcuts, which the background skips there (UC-12).
+      gecko_android: { strict_min_version: "142.0" },
     },
   };
 }
