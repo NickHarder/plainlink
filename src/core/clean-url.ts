@@ -8,6 +8,26 @@ import type { TrackingRuleData } from "../rules/data.ts";
 import { defaultSiteSettings, type SiteSettings } from "./settings.ts";
 import { removedNamesForHostname } from "./site-rules.ts";
 
+/**
+ * How the browser rewrites the query it keeps once it removed something: Chrome writes a bare
+ * name as `name=`, Firefox leaves it bare (seen in CI's Firefox run, 2026-11-02).
+ */
+export interface QueryStyle {
+  readonly rewritesBareNames: boolean;
+}
+
+/**
+ * The browser this bundle was built for: the build defines `LINK_CLEANER_BROWSER` (esbuild
+ * `define`); outside a build, as in the unit tests, it is Chrome.
+ */
+declare const LINK_CLEANER_BROWSER: string | undefined;
+
+/** The query style of the browser this code runs in. */
+export const browserQueryStyle: QueryStyle = {
+  rewritesBareNames:
+    typeof LINK_CLEANER_BROWSER === "undefined" || LINK_CLEANER_BROWSER !== "firefox",
+};
+
 /** A cleaned URL and the names that were removed from it, each once, in first-seen order. */
 export interface CleanedUrl {
   readonly url: string;
@@ -20,7 +40,7 @@ function parameterNameOf(queryPart: string): string {
   return equalsIndex === -1 ? queryPart : queryPart.slice(0, equalsIndex);
 }
 
-/** A bare name is written `name=` once anything was removed, as the browser rewrites it. */
+/** A bare name is written `name=` once anything was removed, as Chrome rewrites it. */
 function withExplicitValue(queryPart: string): string {
   return queryPart.includes("=") ? queryPart : `${queryPart}=`;
 }
@@ -33,9 +53,14 @@ function withExplicitValue(queryPart: string): string {
  *
  * @param url - The URL as the browser would request it.
  * @param trackingParameterNames - The exact names to remove.
+ * @param queryStyle - How the browser rewrites what it keeps; this build's browser by default.
  * @returns The cleaned URL and the names removed from it.
  */
-export function cleanUrl(url: string, trackingParameterNames: readonly string[]): CleanedUrl {
+export function cleanUrl(
+  url: string,
+  trackingParameterNames: readonly string[],
+  queryStyle: QueryStyle = browserQueryStyle,
+): CleanedUrl {
   const fragmentIndex = url.indexOf("#");
   const beforeFragment = fragmentIndex === -1 ? url : url.slice(0, fragmentIndex);
   const fragment = fragmentIndex === -1 ? "" : url.slice(fragmentIndex);
@@ -54,7 +79,7 @@ export function cleanUrl(url: string, trackingParameterNames: readonly string[])
   }
   const keptParts = queryParts
     .filter((queryPart) => !trackingNameSet.has(parameterNameOf(queryPart)))
-    .map(withExplicitValue);
+    .map((keptPart) => (queryStyle.rewritesBareNames ? withExplicitValue(keptPart) : keptPart));
   const keptQuery = keptParts.length === 0 ? "" : `?${keptParts.join("&")}`;
   return { url: `${beforeQuery}${keptQuery}${fragment}`, removed: removedNames };
 }

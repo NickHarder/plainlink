@@ -13,7 +13,9 @@ import path from "node:path";
 
 import firefox from "selenium-webdriver/firefox.js";
 
+import { cleanUrl, trackingNamesForUrl } from "../../src/core/clean-url.ts";
 import { TestSetupError } from "../../src/errors.ts";
+import { trackingRuleData } from "../../src/rules/data.ts";
 import { mustNotTouchUrls, trackedCases } from "../corpus/cases.ts";
 
 const repositoryRoot = path.resolve(import.meta.dirname, "../..");
@@ -108,7 +110,13 @@ try {
     if (localUrl === undefined) {
       continue;
     }
-    const expectedPath = pathWithQueryOf(trackedCase.expectedCleanUrl);
+    // The corpus holds Chrome's result; Firefox leaves a bare name bare, which the core copies.
+    const firefoxCleanUrl = cleanUrl(
+      trackedCase.trackedUrl,
+      trackingNamesForUrl(trackedCase.trackedUrl, trackingRuleData),
+      { rewritesBareNames: false },
+    ).url;
+    const expectedPath = pathWithQueryOf(firefoxCleanUrl);
     const received = await receivedFor(localUrl);
     checkedCount += 1;
     if (received.join(" ") !== expectedPath) {

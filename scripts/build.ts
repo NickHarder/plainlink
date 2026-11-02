@@ -26,6 +26,8 @@ interface BrowserTarget {
   readonly esbuildTarget: string;
   readonly hasOffscreenDocument: boolean;
   readonly manifestFor: (extensionVersion: string) => object;
+  /** The browser the core is told it runs in (`LINK_CLEANER_BROWSER`, src/core/clean-url.ts). */
+  readonly browserName: "chrome" | "firefox";
 }
 
 /** The two builds. */
@@ -35,12 +37,14 @@ const browserTargets: readonly BrowserTarget[] = [
     esbuildTarget: "chrome120",
     hasOffscreenDocument: true,
     manifestFor: buildChromeManifest,
+    browserName: "chrome",
   },
   {
     outputDirectoryName: "dist-firefox",
     esbuildTarget: "firefox140",
     hasOffscreenDocument: false,
     manifestFor: buildFirefoxManifest,
+    browserName: "firefox",
   },
 ];
 
@@ -66,14 +70,15 @@ async function bundleScript(
   scriptEntry: string,
   outputDirectory: string,
   format: "esm" | "iife",
-  esbuildTarget: string,
+  browserTarget: BrowserTarget,
 ): Promise<void> {
   await build({
     entryPoints: [path.join(repositoryRoot, `src/${scriptEntry}.ts`)],
     outfile: path.join(outputDirectory, `${path.basename(scriptEntry)}.js`),
     bundle: true,
     format,
-    target: esbuildTarget,
+    target: browserTarget.esbuildTarget,
+    define: { LINK_CLEANER_BROWSER: JSON.stringify(browserTarget.browserName) },
     minify: false,
     logLevel: "warning",
   });
@@ -87,12 +92,12 @@ async function buildBrowserTarget(
   const outputDirectory = path.join(repositoryRoot, browserTarget.outputDirectoryName);
   await rm(outputDirectory, { recursive: true, force: true });
   await mkdir(outputDirectory, { recursive: true });
-  await bundleScript("background", outputDirectory, "esm", browserTarget.esbuildTarget);
+  await bundleScript("background", outputDirectory, "esm", browserTarget);
   const pageScripts = browserTarget.hasOffscreenDocument
     ? ["content", "popup/popup", "offscreen"]
     : ["content", "popup/popup"];
   for (const pageScript of pageScripts) {
-    await bundleScript(pageScript, outputDirectory, "iife", browserTarget.esbuildTarget);
+    await bundleScript(pageScript, outputDirectory, "iife", browserTarget);
   }
   const copiedPageFiles: readonly (readonly [string, string])[] = [
     ["src/popup/popup.html", "popup.html"],
