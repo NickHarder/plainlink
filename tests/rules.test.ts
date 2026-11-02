@@ -80,6 +80,7 @@ describe("buildDynamicRules", () => {
     const dynamicRules = buildDynamicRules(trackingRuleData, {
       disabledHosts: [],
       keptParameters: {},
+      customParameters: [],
     });
     expect(dynamicRules.map((dynamicRule) => dynamicRule.action.type)).not.toContain("allow");
   });
@@ -88,6 +89,7 @@ describe("buildDynamicRules", () => {
     const dynamicRules = buildDynamicRules(trackingRuleData, {
       disabledHosts: ["news.example", "shop.example"],
       keptParameters: {},
+      customParameters: [],
     });
     const allowRule = dynamicRules.find((dynamicRule) => dynamicRule.id === siteOffRuleId);
     expect(allowRule?.action.type).toBe("allow");
