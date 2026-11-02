@@ -1,0 +1,30 @@
+name: A link was not cleaned
+description: A tracking parameter, wrapper or Amazon link that Link Cleaner left in place.
+labels: ["rule-request"]
+body:
+  - type: markdown
+    attributes:
+      value: >
+        Link Cleaner sends nothing anywhere, so it only learns about a missed tracker from you.
+        Remove anything personal from the link first: an account id, an email address, a token.
+  - type: input
+    id: link
+    attributes:
+      label: The link, as it looked after Link Cleaner
+      placeholder: https://shop.example/item?id=7&newtracker=abc
+    validations:
+      required: true
+  - type: input
+    id: parameter
+    attributes:
+      label: Which part tracks you, and how you know
+      placeholder: "newtracker: the vendor's docs call it a click id"
+    validations:
+      required: true
+  - type: dropdown
+    id: browser
+    attributes:
+      label: Browser
+      options: [Chrome, Firefox, Firefox for Android, Other]
+    validations:
+      required: true

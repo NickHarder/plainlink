@@ -20,6 +20,12 @@ export interface ChromeManifest {
     readonly default_icon: Readonly<Record<string, string>>;
   };
   readonly icons: Readonly<Record<string, string>>;
+  readonly commands: Readonly<
+    Record<
+      string,
+      { readonly suggested_key: { readonly default: string }; readonly description: string }
+    >
+  >;
 }
 
 /** The icon sizes the stores and the toolbar ask for, in pixels. */
@@ -65,6 +71,14 @@ export function buildChromeManifest(extensionVersion: string): ChromeManifest {
     host_permissions: ["<all_urls>"],
     background: { service_worker: "background.js", type: "module" },
     icons: iconFilesBySize,
+    // A suggestion: the browser skips it if another extension holds it, and the user can change it
+    // (chrome://extensions/shortcuts; about:addons, "Manage Extension Shortcuts" in Firefox).
+    commands: {
+      "copy-clean-page-link": {
+        suggested_key: { default: "Alt+Shift+C" },
+        description: "Copy the clean link of this page",
+      },
+    },
     action: {
       default_popup: "popup.html",
       default_title: "Link Cleaner",
@@ -90,6 +104,7 @@ export interface FirefoxManifest extends Omit<ChromeManifest, "background"> {
       readonly strict_min_version: string;
       readonly data_collection_permissions: { readonly required: readonly string[] };
     };
+    readonly gecko_android: { readonly strict_min_version: string };
   };
 }
 
@@ -120,6 +135,9 @@ export function buildFirefoxManifest(extensionVersion: string): FirefoxManifest 
         strict_min_version: "140.0",
         data_collection_permissions: { required: ["none"] },
       },
+      // Firefox for Android reads `data_collection_permissions` from 142 (web-ext lint); it has
+      // no menus or shortcuts, which the background skips there (UC-12).
+      gecko_android: { strict_min_version: "142.0" },
     },
   };
 }

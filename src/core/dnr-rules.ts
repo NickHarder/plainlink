@@ -7,7 +7,12 @@
 
 import type { TrackingRuleData } from "../rules/data.ts";
 import { defaultSiteSettings, type SiteSettings } from "./settings.ts";
-import { type EffectiveHostRule, effectiveHostRules, hostSpecificity } from "./site-rules.ts";
+import {
+  type EffectiveHostRule,
+  effectiveHostRules,
+  globalNamesWith,
+  hostSpecificity,
+} from "./site-rules.ts";
 
 /** The id of the global redirect rule; host rules take the ids after it. */
 export const globalRedirectRuleId = 1;
@@ -76,7 +81,7 @@ export function buildRedirectRules(
   ruleData: TrackingRuleData,
   siteSettings: SiteSettings = defaultSiteSettings,
 ): chrome.declarativeNetRequest.Rule[] {
-  const globalNames = ruleData.globalParameters.map((parameter) => parameter.name);
+  const globalNames = globalNamesWith(ruleData, siteSettings);
   const hostRules = effectiveHostRules(ruleData, siteSettings);
   const globalRule = buildGlobalRedirectRule(
     globalNames,

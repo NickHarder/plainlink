@@ -4,7 +4,7 @@ title: "Architecture: one dynamic ruleset, one pure core, and a popup that check
 description: How Link Cleaner is built from the audit's findings and the users' six use cases, with its trust boundaries, one navigation traced end to end, the verification design, failure behavior per dependency, the deviation register, the traceability matrix and the tracer bullet.
 tags: [architecture, gate]
 status: stable
-generated: { by: claude-code/2.1.316, at: 2026-11-02T14:29:30Z }
+generated: { by: claude-code/2.1.316, at: 2026-11-02T17:10:01Z }
 sources:
   - id: brief
     resource: ../BRIEF.md
@@ -264,6 +264,24 @@ the `ping` type also covers `navigator.sendBeacon`, a content blocker's job, not
 (AD-07).
 **How to reverse:** `cleanLinkElement` in `src/content.ts` and `src/core/link-privacy.ts`.
 
+### AD-11: Amazon product links and AMP pages are rewritten in links and copies, never in the address bar
+
+**Claim:** one function, `rewriteLink` (`src/core/rewrite.ts`), takes a link through a redirect
+wrapper, then an AMP page (`google.com/amp/s/` and `*.cdn.ampproject.org/[cv]/s/`, the https
+forms only) to the publisher, then cuts an Amazon product path on the main storefronts to `/dp/<id>`, keeping its
+query minus tracking names and its fragment, then cleans. The content script puts the result in a link's place and
+"Copy clean link" copies it; the address bar keeps the browser's parameter rules only. Added at
+the owner's request on 2026-11-02 (UC-08, UC-09).
+**Evidence:** `tests/core/rewrite.test.ts` (forms rewritten, forms refused: an empty AMP path, a
+`javascript:` target, an AMP image, a search page, a lower-case id); `tests/e2e/rewrite.spec.ts`
+and `tests/e2e/copy.spec.ts` in Chromium.
+**Alternative considered:** `declarativeNetRequest` `regexSubstitution` rules, which would also
+rewrite the address bar.
+**Why rejected:** a regular expression over a whole URL in the network stack can send a navigation
+somewhere the user did not ask for when it misreads a path; a link the user can hover over, or a
+copy they paste, shows the change first. `th` and `psc` stay: they choose a product variant.
+**How to reverse:** `src/rules/rewrites.ts` holds the hosts and patterns.
+
 ## Trust boundaries
 
 | Id | Boundary | What crosses it | Who enforces it, and how |
@@ -448,6 +466,8 @@ were changed in this gate's commit wherever a phase's files or proof moved.
 | DV-13 | Brief and plan: the popup shows a count and an off switch | Without host access cleaning stops with no error ([ARCH-07](audit/architecture.md)) | The popup also shows when the site is not allowed, with a control to grant it (`AD-08`), in Phase 4 |
 | DV-14 | Plan, Phase 7: Firefox's policies as read now | They change on 1 December 2026 ([CMP-06](audit/compliance.md)) | Phase 7 reads the policies in force on the day it submits |
 | DV-15 | Plan, Phase 6: a spike settles whether Firefox runs `removeParams` and `onBeforeRedirect`, and the strip test runs in Firefox if a route is found | Fetching and running a Firefox binary was refused in the build session (2026-11-01), so no Firefox ran; MDN's compatibility data is the only evidence for Firefox's DNR, `storage.session` and `webRequest` behaviour | `dist-firefox/` is built from the same code with its own manifest (event page, no offscreen, `data_collection_permissions`, Firefox 140); the gate runs `web-ext lint` (0 errors) and the manifest tests; the copy runs in the event page when `chrome.offscreen` is absent; the owner loads it in Firefox once (`about:debugging`) before the Firefox Add-ons submission, and decides whether CI gets a Firefox run. From 2026-11-02, CI's `firefox` job loads the build into the runner image's Firefox through geckodriver and checks the corpus's test-host URLs against a local server (`tests/firefox/strip.firefox.ts`); hosts on Firefox's HTTPS-preload list are not covered there. The owner said Firefox may be dropped if this cannot be made to work |
+| DV-16 | The brief: tracking is removed from parameters, never from a path | Amazon tracks in the path (`/Name/dp/<id>/ref=...`), which no parameter rule reaches | `rewriteLink` cuts the path to `/dp/<id>` in links and copies only (`AD-11`); the address bar is untouched |
+| DV-17 | Plan, Phase 6: Firefox on the desktop | The owner asked for Firefox for Android (UC-12); nothing here can run it | The Firefox manifest declares `gecko_android` from 142; the background skips menus and shortcuts where the browser has none; `web-ext lint` passes with no Android warning; no Android browser has run it, so a manual load on a phone is the owner's; on Android the popup's "Copy clean link of this page" button is the way to copy |
 
 ## Traceability matrix
 

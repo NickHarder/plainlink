@@ -86,3 +86,31 @@ li [data-testid="removed-name-count"] {
   text-align: right;
   color: var(--muted);
 }
+hr {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 12px 0;
+}
+.add-row {
+  display: flex;
+  gap: 8px;
+}
+.add-row input {
+  flex: 1;
+  font: inherit;
+  padding: 3px 6px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+label {
+  display: block;
+  margin-top: 10px;
+  font-size: 12px;
+}
+a {
+  display: block;
+  margin-top: 10px;
+  color: var(--accent);
+}

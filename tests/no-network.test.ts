@@ -18,12 +18,17 @@ const networkApiPattern =
 /** Any address written in the code. */
 const addressPattern = /[a-z][a-z0-9+.-]*:\/\/[^\s"'`<>)]*/gi;
 
-/** The addresses the code may hold: what it compares a tab's URL against, and its match patterns. */
+/**
+ * The addresses the code may hold: what it compares a tab's URL against, its match patterns, and
+ * the project's issue forms, which the popup's "Report a problem" link opens in a tab when the user
+ * clicks it. The extension fetches none of them (added 2026-11-02 with the link, UC-07's report path).
+ */
 const allowedAddresses: ReadonlySet<string> = new Set([
   "http://",
   "https://",
   "http://*/*",
   "https://*/*",
+  "https://github.com/NickHarder/link-cleaner/issues/new/choose",
 ]);
 
 /** Every built text file, by its path from the repository's root, with its contents. */

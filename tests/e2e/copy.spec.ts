@@ -80,3 +80,90 @@ test("[DR-04] Copy clean link still cleans on a site turned off", async ({
   });
   await waitForSiteOffRule(backgroundWorker, "shop.example", false);
 });
+
+test("[DR-04] Copy clean link cuts an Amazon product link to /dp/<id>", async ({
+  extensionContext,
+  backgroundWorker,
+}) => {
+  const copiedText = await copyThroughTheMenuHandler(
+    extensionContext,
+    backgroundWorker,
+    "https://www.amazon.com/Kettle-Name/dp/B08N5WRWNW/ref=sr_1_3?th=1&ref_=ast",
+  );
+  expect(copiedText).toBe("https://www.amazon.com/dp/B08N5WRWNW?th=1");
+});
+
+test("[DR-04] the shortcut copies this page's clean link and shows a check on the button", async ({
+  extensionContext,
+  backgroundWorker,
+}) => {
+  const page = await extensionContext.newPage();
+  await page.goto("https://www.amazon.com/Kettle-Name/dp/B08N5WRWNW/ref=sr_1_3?th=1");
+  await page.bringToFront();
+  const tabId = await backgroundWorker.evaluate(async () => {
+    const [activeTab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+    return activeTab?.id ?? -1;
+  });
+  const badgeText = await backgroundWorker.evaluate(async (shortcutTabId) => {
+    const shortcutHandler = (
+      globalThis as { copyCleanPageLinkForShortcut?: (tabId: number) => Promise<void> }
+    ).copyCleanPageLinkForShortcut;
+    if (shortcutHandler === undefined) {
+      class MissingTestSeamError extends Error {
+        override readonly name = "MissingTestSeamError";
+      }
+      throw new MissingTestSeamError("The background exposes no copyCleanPageLinkForShortcut.");
+    }
+    await shortcutHandler(shortcutTabId);
+    return chrome.action.getBadgeText({ tabId: shortcutTabId });
+  }, tabId);
+  expect(badgeText).toBe("✓");
+  const clipboardText = await page.evaluate(() => navigator.clipboard.readText());
+  expect(clipboardText).toBe("https://www.amazon.com/dp/B08N5WRWNW?th=1");
+  await page.close();
+});
+
+test("[DR-04] the popup's button copies this page's clean link", async ({
+  extensionContext,
+  backgroundWorker,
+}) => {
+  const page = await extensionContext.newPage();
+  await page.goto("https://www.amazon.com/Kettle-Name/dp/B08N5WRWNW/ref=sr_1_3?th=1");
+  const tabId = await backgroundWorker.evaluate(async () => {
+    const [amazonTab] = await chrome.tabs.query({ url: "https://www.amazon.com/*" });
+    return amazonTab?.id ?? -1;
+  });
+  const popup = await extensionContext.newPage();
+  await popup.goto(
+    `chrome-extension://${new URL(backgroundWorker.url()).host}/popup.html?tab=${tabId}`,
+  );
+  await popup.bringToFront();
+  await popup.getByTestId("copy-page-link").click();
+  await expect(popup.getByTestId("copy-page-link-done")).toBeVisible();
+  const clipboardText = await popup.evaluate(() => navigator.clipboard.readText());
+  expect(clipboardText).toBe("https://www.amazon.com/dp/B08N5WRWNW?th=1");
+  await popup.close();
+  await page.close();
+});
+
+test("[DR-04] the shortcut on a page that is not a web page shows a refusal, not a check", async ({
+  extensionContext,
+  backgroundWorker,
+}) => {
+  const extensionPage = await extensionContext.newPage();
+  const extensionPageUrl = `chrome-extension://${new URL(backgroundWorker.url()).host}/popup.html?page=settings`;
+  await extensionPage.goto(extensionPageUrl);
+  // The extension's own page knows its tab; URL patterns cannot match the extension's scheme.
+  const tabId = await extensionPage.evaluate(
+    async () => (await chrome.tabs.getCurrent())?.id ?? -1,
+  );
+  const badgeText = await backgroundWorker.evaluate(async (shortcutTabId) => {
+    const shortcutHandler = (
+      globalThis as { copyCleanPageLinkForShortcut?: (tabId: number) => Promise<void> }
+    ).copyCleanPageLinkForShortcut;
+    await shortcutHandler?.(shortcutTabId);
+    return chrome.action.getBadgeText({ tabId: shortcutTabId });
+  }, tabId);
+  expect(badgeText).toBe("!");
+  await extensionPage.close();
+});

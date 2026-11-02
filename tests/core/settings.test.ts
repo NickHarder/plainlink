@@ -19,10 +19,15 @@ describe("parseSiteSettings", () => {
     expect(parseSiteSettings({ disabledHosts: ["news.example"] })).toEqual({
       disabledHosts: ["news.example"],
       keptParameters: {},
+      customParameters: [],
     });
     expect(
       parseSiteSettings({ disabledHosts: [], keptParameters: { "www.youtube.com": ["si"] } }),
-    ).toEqual({ disabledHosts: [], keptParameters: { "www.youtube.com": ["si"] } });
+    ).toEqual({
+      disabledHosts: [],
+      keptParameters: { "www.youtube.com": ["si"] },
+      customParameters: [],
+    });
   });
 
   it.each([undefined, null, 7, "x", { disabledHosts: "news.example" }, { other: true }])(
@@ -37,7 +42,11 @@ describe("parseSiteSettings", () => {
       parseSiteSettings({
         disabledHosts: ["News.Example", "news.example", "", "not a host", "a/b", "ok.example"],
       }),
-    ).toEqual({ disabledHosts: ["news.example", "ok.example"], keptParameters: {} });
+    ).toEqual({
+      disabledHosts: ["news.example", "ok.example"],
+      keptParameters: {},
+      customParameters: [],
+    });
   });
 
   it("[DR-03] keeps at most the cap of hosts", () => {
