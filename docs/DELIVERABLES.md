@@ -4,7 +4,7 @@ title: "Deliverables: every requirement of Link Cleaner, where it is met and how
 description: One row for each requirement of the brief and of the owner's kickoff answers, with its status, the phase of the plan that meets it and the proof.
 tags: [plan, kickoff]
 status: stable
-generated: { by: claude-code/2.1.316, at: 2026-11-02T15:29:22Z }
+generated: { by: claude-code/2.1.316, at: 2026-11-02T17:01:33Z }
 sources:
   - id: brief
     resource: ../BRIEF.md
@@ -42,3 +42,10 @@ The brief sets no deadline, so no row has a due date. A hard gate: no product co
 | R18. The personas take URL Cleaner's reviews into account (owner, 2026-11-01) | Met | Phase 0 | `docs/USERS.md` cites [the reviews](research/url-cleaner-reviews.md); gate 2 (2026-11-01): P-02 to P-04 and UC-01 to UC-06 cite them by date |
 | R19. A link's `ping` beacon is not sent (owner, 2026-11-02) | Met | Phase 8 | `tests/e2e/link-privacy.spec.ts`: no request to the ping address after a click in Chromium, where the same page sends one with the extension stepped aside; Firefox does not send pings by default |
 | R20. Another site learns only the page's origin as referrer (owner, 2026-11-02) | Met | Phase 8 | `tests/e2e/link-privacy.spec.ts`: the `Referer` header and `document.referrer` are `https://source.example/` on a page asking for `unsafe-url`; the referrer check in CI's `firefox` job |
+| R21. Weekly CI, issue forms, a report link and a maintenance guide (owner, 2026-11-02) | Met | Phase 9 | `.github/workflows/ci.yml` `schedule`; `.github/ISSUE_TEMPLATE/`; `docs/guides/maintenance.md`; the report link case of `tests/e2e/settings-file.spec.ts` |
+| R22. Remove a parameter of my own, everywhere (owner, 2026-11-02; UC-07) | Met | Phase 10 | `tests/core/custom-parameters.test.ts`; `tests/e2e/custom-parameters.spec.ts`: added in the popup, the server no longer sees it; dropped, it sees it again |
+| R23. Amazon product links cut to `/dp/<id>` (owner, 2026-11-02; UC-08) | Met differently: in links and copies, not the address bar (AD-11, DV-16) | Phase 11 | `tests/core/rewrite.test.ts`; `tests/e2e/rewrite.spec.ts`; the Amazon case of `tests/e2e/copy.spec.ts` |
+| R24. Google AMP pages skipped to the publisher (owner, 2026-11-02; UC-09) | Met | Phase 11 | `tests/core/rewrite.test.ts`; `tests/e2e/rewrite.spec.ts` |
+| R25. Copy the clean link of the current page, by menu and shortcut (owner, 2026-11-02; UC-10) | Met | Phase 11 | The shortcut case of `tests/e2e/copy.spec.ts`: the clipboard holds the page's clean link and the toolbar button shows a check; the `commands` case of `tests/manifest.test.ts` |
+| R26. Settings export and import as a file (owner, 2026-11-02; UC-11) | Met | Phase 10 | `tests/core/settings-file.test.ts`; `tests/e2e/settings-file.spec.ts`: exported, imported only after the summary is confirmed, a wrong file refused |
+| R27. Firefox for Android (owner, 2026-11-02; UC-12) | Met differently: declared and linted, not run on Android (DV-17) | Phase 12 | The `gecko_android` case of `tests/manifest.test.ts`; `web-ext lint` with no Android warning; a manual load on a phone is the owner's |
