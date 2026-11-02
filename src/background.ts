@@ -7,9 +7,9 @@
 import { copyToClipboard } from "./clipboard.ts";
 import { cleanForSite } from "./core/clean-url.ts";
 import { buildDynamicRules } from "./core/dnr-rules.ts";
+import { rewriteLink } from "./core/rewrite.ts";
 import { parseSiteSettings, type SiteSettings, siteSettingsStorageKey } from "./core/settings.ts";
 import { parseTabTally, recordRedirect, tallyStorageKey } from "./core/tally.ts";
-import { unwrapRedirect } from "./core/unwrap.ts";
 import { ClipboardRefusedError } from "./errors.ts";
 import { trackingRuleData } from "./rules/data.ts";
 
@@ -101,7 +101,7 @@ async function ensureOffscreenDocument(): Promise<void> {
 async function copyCleanLink(linkUrl: string): Promise<void> {
   const siteSettings = await readSiteSettings();
   const cleanLink =
-    unwrapRedirect(linkUrl, trackingRuleData, siteSettings, { honourSitesOff: false }) ??
+    rewriteLink(linkUrl, trackingRuleData, siteSettings, { honourSitesOff: false }) ??
     cleanForSite(linkUrl, trackingRuleData, siteSettings).url;
   const didCopy = await copyThroughTheBrowser(cleanLink);
   if (!didCopy) {
