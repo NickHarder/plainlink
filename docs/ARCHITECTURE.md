@@ -4,7 +4,7 @@ title: "Architecture: one dynamic ruleset, one pure core, and a popup that check
 description: How Link Cleaner is built from the audit's findings and the users' six use cases, with its trust boundaries, one navigation traced end to end, the verification design, failure behavior per dependency, the deviation register, the traceability matrix and the tracer bullet.
 tags: [architecture, gate]
 status: stable
-generated: { by: claude-code/2.1.316, at: 2026-11-02T04:58:36Z }
+generated: { by: claude-code/2.1.316, at: 2026-11-02T14:29:30Z }
 sources:
   - id: brief
     resource: ../BRIEF.md
@@ -244,6 +244,25 @@ rules; 1,000 hosts plus the per-host list stays far under it.
 **Why rejected:** a failed update keeps the old ruleset, so the newest setting would be shown as
 set and not honoured, the failure P-03 must never be shown.
 **How to reverse:** the cap constant in `src/core/settings.ts`.
+
+### AD-10: Pings are dropped and the referrer capped on each link, by the content script
+
+**Claim:** the content script, on the links it already touches, removes the `ping` attribute and
+sets `referrerPolicy` to `strict-origin-when-cross-origin` unless the link already carries a policy
+at least as strict. Another site then learns at most the page's origin, in the `Referer` header and
+in `document.referrer`, even where the page asks for `unsafe-url`; the same site keeps its full
+referrer. A site turned off is left as it is. Added at the owner's request on 2026-11-02.
+**Evidence:** `tests/e2e/link-privacy.spec.ts`: on a page with `<meta name="referrer"
+content="unsafe-url">` and a pinging link, Chromium sends the ping and the full address
+(`?secret=account-42`) with the extension stepped aside, and neither with it; CI's Firefox run checks
+the referrer.
+**Alternative considered:** `declarativeNetRequest` rules: `block` on the `ping` resource type, and
+`modifyHeaders` on `Referer`.
+**Why rejected:** a rule can only remove the header or set a fixed value, not trim it to the origin;
+it leaves the full address in `document.referrer`, where the destination's own scripts read it; and
+the `ping` type also covers `navigator.sendBeacon`, a content blocker's job, not this extension's
+(AD-07).
+**How to reverse:** `cleanLinkElement` in `src/content.ts` and `src/core/link-privacy.ts`.
 
 ## Trust boundaries
 

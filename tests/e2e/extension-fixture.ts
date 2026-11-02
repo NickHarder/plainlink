@@ -24,6 +24,8 @@ export const builtExtensionDirectory = path.resolve(import.meta.dirname, "../../
 export interface ReceivedRequest {
   readonly host: string;
   readonly pathWithQuery: string;
+  readonly method: string;
+  readonly referer: string;
 }
 
 /** The local server, its port and the requests it has received, in arrival order. */
@@ -45,13 +47,19 @@ export interface ExtensionFixtures {
 /** How long the background has to write its rules after install before a spec gives up. */
 const ruleReadyTimeoutMilliseconds = 10_000;
 
-/** A page that holds an `<a>` or an `<iframe>`, served for `/__fixture/...` paths. */
+/**
+ * A page that holds an `<a>` or an `<iframe>`, served for `/__fixture/...` paths. The leaky link's
+ * page asks for the full address as referrer (`unsafe-url`) and puts a `ping` on its link.
+ */
 function fixturePageFor(pathWithQuery: string): string | undefined {
   const fixtureUrl = new URL(pathWithQuery, "https://fixture.invalid");
   const target = fixtureUrl.searchParams.get("target") ?? "";
   const escapedTarget = target.replaceAll("&", "&amp;").replaceAll('"', "&quot;");
   if (fixtureUrl.pathname === "/__fixture/link") {
     return `<title>link</title><a id="tracked-link" href="${escapedTarget}">tracked link</a>`;
+  }
+  if (fixtureUrl.pathname === "/__fixture/leaky-link") {
+    return `<title>leaky</title><meta name="referrer" content="unsafe-url"><a id="tracked-link" ping="/__ping" href="${escapedTarget}">tracked link</a>`;
   }
   if (fixtureUrl.pathname === "/__fixture/frame") {
     return `<title>frame</title><iframe id="tracked-frame" src="${escapedTarget}"></iframe>`;
@@ -117,7 +125,12 @@ export const test = base.extend<Record<never, never>, ExtensionFixtures>({
       const receivedRequests: ReceivedRequest[] = [];
       const server = https.createServer(makeThrowawayCertificate(), (request, response) => {
         const pathWithQuery = request.url ?? "";
-        receivedRequests.push({ host: request.headers.host ?? "", pathWithQuery });
+        receivedRequests.push({
+          host: request.headers.host ?? "",
+          pathWithQuery,
+          method: request.method ?? "",
+          referer: request.headers.referer ?? "",
+        });
         response.setHeader("content-type", "text/html");
         response.end(fixturePageFor(pathWithQuery) ?? "<title>ok</title>ok");
       });
