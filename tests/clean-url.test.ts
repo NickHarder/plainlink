@@ -1,7 +1,7 @@
 /** `cleanUrl`, the pure core: what it removes from a URL and what it leaves, byte for byte. */
 import { describe, expect, it } from "vitest";
 
-import { cleanUrl } from "../src/core/clean-url.ts";
+import { browserQueryStyle, cleanUrl } from "../src/core/clean-url.ts";
 import { globalTrackingParameterNames } from "../src/rules/data.ts";
 
 describe("cleanUrl", () => {
@@ -40,5 +40,18 @@ describe("cleanUrl", () => {
       url: untouchedUrl,
       removed: [],
     });
+  });
+});
+
+describe("cleanUrl in Firefox's style", () => {
+  it("[DR-01] leaves a bare name bare when it removes something, as Firefox does", () => {
+    const cleaned = cleanUrl("https://ex.com/a?f&utm_source=x", globalTrackingParameterNames, {
+      rewritesBareNames: false,
+    });
+    expect(cleaned).toEqual({ url: "https://ex.com/a?f", removed: ["utm_source"] });
+  });
+
+  it("[DR-01] defaults to the style of the browser it was built for, Chrome outside a build", () => {
+    expect(browserQueryStyle).toEqual({ rewritesBareNames: true });
   });
 });
