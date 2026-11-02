@@ -1,0 +1,87 @@
+/**
+ * The content script: on every page, for each link,
+ * - replaces a link through a known redirect wrapper with its cleaned destination, so a click goes
+ *   straight there and hovering shows where it goes;
+ * - removes its `ping` attribute, so the click sends no tracking beacon;
+ * - caps its referrer policy, so another site learns only this page's origin (AD-10).
+ * Links a page adds later are handled the moment they are pressed, focused or touched, before the
+ * click. It does nothing on a site the user turned off. It sends nothing anywhere and reads
+ * nothing but the links themselves and the extension's settings.
+ */
+
+import { trimmedReferrerPolicy } from "./core/link-privacy.ts";
+import {
+  defaultSiteSettings,
+  isSiteOff,
+  parseSiteSettings,
+  type SiteSettings,
+  siteSettingsStorageKey,
+} from "./core/settings.ts";
+import { unwrapRedirect } from "./core/unwrap.ts";
+import { trackingRuleData } from "./rules/data.ts";
+
+/** Whether this page's site is turned off; links are left alone until the settings say not. */
+let isThisSiteOff = true;
+
+/** The settings, whose kept names stay in an unwrapped link. */
+let currentSiteSettings: SiteSettings = defaultSiteSettings;
+
+/** Clean one link: unwrap it, drop its ping, cap its referrer policy; nothing on a site off. */
+function cleanLinkElement(link: HTMLAnchorElement): void {
+  if (isThisSiteOff) {
+    return;
+  }
+  const unwrappedTarget = unwrapRedirect(link.href, trackingRuleData, currentSiteSettings, {
+    honourSitesOff: true,
+  });
+  if (unwrappedTarget !== undefined && unwrappedTarget !== link.href) {
+    link.href = unwrappedTarget;
+  }
+  if (link.hasAttribute("ping")) {
+    link.removeAttribute("ping");
+  }
+  const cappedPolicy = trimmedReferrerPolicy(link.referrerPolicy);
+  if (cappedPolicy !== undefined) {
+    link.referrerPolicy = cappedPolicy;
+  }
+}
+
+/** Clean the link an event happened on, if it happened on or inside one. */
+function cleanLinkOfEvent(event: Event): void {
+  const eventTarget = event.target;
+  if (!(eventTarget instanceof Element)) {
+    return;
+  }
+  const link = eventTarget.closest("a[href]");
+  if (link instanceof HTMLAnchorElement) {
+    cleanLinkElement(link);
+  }
+}
+
+/** Clean every link already on the page. */
+function cleanEveryLink(): void {
+  for (const link of document.querySelectorAll("a[href]")) {
+    if (link instanceof HTMLAnchorElement) {
+      cleanLinkElement(link);
+    }
+  }
+}
+
+for (const eventName of ["mousedown", "touchstart", "keydown", "focusin"]) {
+  document.addEventListener(eventName, cleanLinkOfEvent, { capture: true, passive: true });
+}
+
+/** Read the settings, then clean the page's links once it has them, if the site is on. */
+async function startCleaningLinks(): Promise<void> {
+  const storedItems = await chrome.storage.local.get(siteSettingsStorageKey);
+  const siteSettings = parseSiteSettings(storedItems[siteSettingsStorageKey]);
+  currentSiteSettings = siteSettings;
+  isThisSiteOff = isSiteOff(siteSettings, location.hostname);
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", cleanEveryLink, { once: true });
+  } else {
+    cleanEveryLink();
+  }
+}
+
+void startCleaningLinks();

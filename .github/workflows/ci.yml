@@ -81,6 +81,24 @@ jobs:
       - run: scripts/gate.sh --check ts-unit
       - run: npm audit --prefix . --audit-level=high
 
+  # Firefox (docs/ARCHITECTURE.md, DV-15): the Firefox build loaded into the runner image's own
+  # Firefox through geckodriver, the corpus's test-host URLs checked against a local server
+  # (tests/firefox/strip.firefox.ts). It is the only place Firefox runs: no machine of the
+  # project's has one.
+  firefox:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
+        with:
+          node-version-file: ./.nvmrc
+          cache: npm
+          cache-dependency-path: ./package-lock.json
+      - run: npm ci --prefix . --no-audit --no-fund
+      - run: firefox --version && geckodriver --version | head -1
+      - run: npm run test:firefox
+
   # What this pull request weakened against its base (scripts/check_weakening.py): a core eval case
   # whose expectation changed with no history entry is red; a lowered threshold, a rewritten baseline
   # or a test taken out is said, for the pull request's text to explain.

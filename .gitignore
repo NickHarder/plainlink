@@ -16,3 +16,8 @@ node_modules/
 .claude/settings.local.json
 # The gate's working files on this machine: the MCP budget's last run, which the next run compares with
 .gate/
+dist/
+test-results/
+playwright-report/
+dist-firefox/
+artifacts/
