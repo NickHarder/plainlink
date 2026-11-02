@@ -32,16 +32,21 @@ test("[DR-03] settings export to a file and import back after the user confirms"
       siteSettings: { disabledHosts: [], keptParameters: {}, customParameters: [] },
     });
   });
-  await popup.reload();
-  await popup.getByTestId("import-settings-file").setInputFiles(exportedPath);
-  await expect(popup.getByTestId("import-summary")).toContainText(
-    "1 site turned off, 0 sites with kept parameters, 1 parameter of your own",
+  const [settingsPage] = await Promise.all([
+    extensionContext.waitForEvent("page"),
+    popup.getByTestId("open-settings-page").click(),
+  ]);
+  await settingsPage.waitForLoadState();
+  expect(settingsPage.url()).toContain("popup.html?page=settings");
+  await settingsPage.getByTestId("import-settings-file").setInputFiles(exportedPath);
+  await expect(settingsPage.getByTestId("import-summary")).toContainText(
+    "turned off on breaks.example; no parameter kept; newtracker removed everywhere",
   );
   const beforeConfirming = await backgroundWorker.evaluate(
     async () => (await chrome.storage.local.get("siteSettings")).siteSettings,
   );
   expect(beforeConfirming).toEqual({ disabledHosts: [], keptParameters: {}, customParameters: [] });
-  await popup.getByTestId("apply-import").click();
+  await settingsPage.getByTestId("apply-import").click();
   await expect
     .poll(() =>
       backgroundWorker.evaluate(
@@ -58,6 +63,7 @@ test("[DR-03] settings export to a file and import back after the user confirms"
       siteSettings: { disabledHosts: [], keptParameters: {}, customParameters: [] },
     });
   });
+  await settingsPage.close();
   await popup.close();
 });
 
@@ -66,7 +72,9 @@ test("[GR-01] a file that is not settings is refused and changes nothing", async
   backgroundWorker,
 }, testInfo) => {
   const popup = await extensionContext.newPage();
-  await popup.goto(`chrome-extension://${extensionIdOf(backgroundWorker)}/popup.html`);
+  await popup.goto(
+    `chrome-extension://${extensionIdOf(backgroundWorker)}/popup.html?page=settings`,
+  );
   await popup.getByTestId("import-settings-file").setInputFiles({
     name: "not-settings.json",
     mimeType: "application/json",

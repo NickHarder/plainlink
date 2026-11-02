@@ -23,6 +23,10 @@ describe("rewriteLink: Amazon product links", () => {
       "https://www.amazon.co.uk/dp/B07XJ8C8F5",
     ],
     ["https://amazon.de/Name/dp/3442467543", "https://amazon.de/dp/3442467543"],
+    [
+      "https://www.amazon.com/Name/dp/B08N5WRWNW/ref=x#customerReviews",
+      "https://www.amazon.com/dp/B08N5WRWNW#customerReviews",
+    ],
   ])("[DR-04] cuts %s to %s", (amazonUrl, expectedUrl) => {
     expect(rewriteLink(amazonUrl, trackingRuleData, defaultSiteSettings, forCopy)).toBe(
       expectedUrl,
@@ -61,7 +65,10 @@ describe("rewriteLink: AMP pages", () => {
       "https://www.google.com/amp/s/www.news.example/2026/11/story.amp.html?utm_source=amp",
       "https://www.news.example/2026/11/story.amp.html",
     ],
-    ["https://www.google.com/amp/news.example/story", "http://news.example/story"],
+    [
+      "https://www.google.com/amp/s/news.example/story?id=2#section-3",
+      "https://news.example/story?id=2#section-3",
+    ],
     [
       "https://www-news-example.cdn.ampproject.org/c/s/www.news.example/story?id=7&fbclid=x",
       "https://www.news.example/story?id=7",
@@ -80,6 +87,9 @@ describe("rewriteLink: AMP pages", () => {
     "https://www.google.com/search?q=amp",
     "https://cdn.ampproject.org/v0.js",
     "https://www-news-example.cdn.ampproject.org/i/s/www.news.example/image.png",
+    // UC-09: the publisher's page must be https; the http forms are left (review of 2026-11-02).
+    "https://www.google.com/amp/news.example/story",
+    "https://www-news-example.cdn.ampproject.org/c/www.news.example/story",
   ])("[GR-01] refuses or leaves %s", (otherUrl) => {
     expect(rewriteLink(otherUrl, trackingRuleData, defaultSiteSettings, forCopy)).toBeUndefined();
   });

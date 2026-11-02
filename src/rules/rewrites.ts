@@ -26,8 +26,8 @@ export const amazonStorefrontHosts: ReadonlySet<string> = new Set(
 /** A product path: an optional name, `dp/` or `gp/product/`, and a ten-character product id. */
 export const amazonProductPathPattern = /^\/(?:[^/]+\/)?(?:dp|gp\/product)\/([A-Z0-9]{10})(?:\/|$)/;
 
-/** Google's AMP viewer: `/amp/s/<host/path>` for an https page, `/amp/<host/path>` for http. */
+/** Google's AMP viewer: `/amp/s/<host/path>` names an https page (the http form is left). */
 export const googleAmpHosts: ReadonlySet<string> = new Set(["google.com", "www.google.com"]);
 
-/** The AMP cache's hosts end with this; `/c/s/` and `/v/s/` hold an https page, `/c/` and `/v/` http. */
+/** The AMP cache's hosts end with this; `/c/s/` and `/v/s/` hold an https page (http forms left). */
 export const ampCacheHostSuffix = ".cdn.ampproject.org";

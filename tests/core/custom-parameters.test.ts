@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { cleanForSite } from "../../src/core/clean-url.ts";
 import { buildDynamicRules, globalRedirectRuleId } from "../../src/core/dnr-rules.ts";
 import {
+  customNameRefusal,
   defaultSiteSettings,
   maximumCustomParameters,
   parseSiteSettings,
@@ -86,5 +87,38 @@ describe("custom parameters", () => {
     expect(parsed.customParameters).not.toContain("bad name");
     expect(parsed.customParameters).toHaveLength(maximumCustomParameters);
     expect(parseSiteSettings({ disabledHosts: [] }).customParameters).toEqual([]);
+  });
+});
+
+describe("customNameRefusal", () => {
+  it.each([
+    ["utm_source", "utm_source is already removed everywhere."],
+    ["id", "id is used by many sites to work, so it cannot be removed everywhere."],
+    ["a b", "a b is not a parameter name: no spaces, &, =, #, ? or *."],
+    ["", "Type a parameter name first."],
+  ])("[DR-03] says why %j is refused", (refusedName, expectedReason) => {
+    expect(customNameRefusal(defaultSiteSettings, refusedName, trackingRuleData)).toBe(
+      expectedReason,
+    );
+  });
+
+  it("[DR-03] says so when a name is already on your list, and at the cap", () => {
+    expect(customNameRefusal(withNewTracker, "newtracker", trackingRuleData)).toBe(
+      "newtracker is already on your list.",
+    );
+    const fullSettings = parseSiteSettings({
+      disabledHosts: [],
+      customParameters: Array.from(
+        { length: maximumCustomParameters },
+        (_, index) => `tracker${index}`,
+      ),
+    });
+    expect(customNameRefusal(fullSettings, "onemore", trackingRuleData)).toBe(
+      `Your list is full at ${maximumCustomParameters} names; remove one first.`,
+    );
+  });
+
+  it("[DR-03] accepts a new valid name", () => {
+    expect(customNameRefusal(defaultSiteSettings, "newtracker", trackingRuleData)).toBeUndefined();
   });
 });

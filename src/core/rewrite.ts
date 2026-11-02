@@ -16,6 +16,9 @@ import { cleanForSite } from "./clean-url.ts";
 import { isSiteOff, type SiteSettings } from "./settings.ts";
 import { type UnwrapOptions, unwrapRedirect } from "./unwrap.ts";
 
+/** The scheme of every publisher page an AMP address names. */
+const httpsScheme = "https:";
+
 /** An absolute http(s) URL, parsed, or `undefined`. */
 function parsedWebUrl(candidateUrl: string): URL | undefined {
   if (!URL.canParse(candidateUrl)) {
@@ -27,25 +30,26 @@ function parsedWebUrl(candidateUrl: string): URL | undefined {
 
 /** The publisher's page behind an AMP address, or `undefined` when it is not one. */
 function publisherPageOf(parsedUrl: URL): string | undefined {
+  // Only the `s/` forms, which name an https page: UC-09 never sends a user to plain http.
   const ampPathPattern = googleAmpHosts.has(parsedUrl.hostname)
-    ? /^\/amp\/(s\/)?(.+)$/
+    ? /^\/amp\/s\/(.+)$/
     : parsedUrl.hostname.endsWith(ampCacheHostSuffix)
-      ? /^\/[cv]\/(s\/)?(.+)$/
+      ? /^\/[cv]\/s\/(.+)$/
       : undefined;
-  const ampMatch = ampPathPattern?.exec(parsedUrl.pathname);
-  const publisherHostAndPath = ampMatch?.[2];
-  if (ampMatch === null || ampMatch === undefined || publisherHostAndPath === undefined) {
+  const publisherHostAndPath = ampPathPattern?.exec(parsedUrl.pathname)?.[1];
+  if (publisherHostAndPath === undefined) {
     return undefined;
   }
-  const scheme = ampMatch[1] === undefined ? "http" : "https";
-  const publisherPage = parsedWebUrl(`${scheme}://${publisherHostAndPath}${parsedUrl.search}`);
+  const publisherPage = parsedWebUrl(
+    `${httpsScheme}//${publisherHostAndPath}${parsedUrl.search}${parsedUrl.hash}`,
+  );
   // A publisher's host has a dot: `/amp/s/` alone would otherwise read as a host named `s`.
   return publisherPage === undefined || !publisherPage.hostname.includes(".")
     ? undefined
     : publisherPage.href;
 }
 
-/** An Amazon product link cut to `/dp/<id>` with its query, or `undefined` when it is not one. */
+/** An Amazon product link cut to `/dp/<id>` with its query and fragment, or `undefined`. */
 function amazonProductLinkOf(parsedUrl: URL): string | undefined {
   if (!amazonStorefrontHosts.has(parsedUrl.hostname)) {
     return undefined;
@@ -57,7 +61,7 @@ function amazonProductLinkOf(parsedUrl: URL): string | undefined {
   const shortPath = `/dp/${productId}`;
   return parsedUrl.pathname === shortPath
     ? undefined
-    : `${parsedUrl.origin}${shortPath}${parsedUrl.search}`;
+    : `${parsedUrl.origin}${shortPath}${parsedUrl.search}${parsedUrl.hash}`;
 }
 
 /**

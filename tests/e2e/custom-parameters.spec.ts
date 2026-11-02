@@ -43,3 +43,18 @@ test("[DR-03] a parameter added in the popup is removed everywhere, and kept aga
   await popup.close();
   await page.close();
 });
+
+test("[DR-03] the popup says why a name is refused, and adds nothing", async ({
+  extensionContext,
+  backgroundWorker,
+}) => {
+  const popup = await extensionContext.newPage();
+  await popup.goto(`chrome-extension://${extensionIdOf(backgroundWorker)}/popup.html`);
+  await popup.getByTestId("custom-name-input").fill("id");
+  await popup.getByTestId("add-custom-name").click();
+  await expect(popup.getByTestId("custom-name-refused")).toHaveText(
+    "id is used by many sites to work, so it cannot be removed everywhere.",
+  );
+  await expect(popup.getByTestId("custom-name")).toHaveCount(0);
+  await popup.close();
+});

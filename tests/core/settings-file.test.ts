@@ -25,12 +25,12 @@ describe("the settings file", () => {
     });
   });
 
-  it("[DR-03] says what an import would set", () => {
+  it("[DR-03] says what an import would set, naming every site and parameter", () => {
     expect(summaryOfSettings(someSettings)).toBe(
-      "1 site turned off, 1 site with kept parameters, 1 parameter of your own",
+      "turned off on breaks.example; si kept on www.youtube.com; newtracker removed everywhere",
     );
     expect(summaryOfSettings(defaultSiteSettings)).toBe(
-      "0 sites turned off, 0 sites with kept parameters, 0 parameters of your own",
+      "no site turned off; no parameter kept; no parameter of your own",
     );
   });
 
@@ -52,15 +52,26 @@ describe("the settings file", () => {
     expect(parseSettingsFile(fileText).isValid).toBe(false);
   });
 
-  it("[GR-01] keeps only what is valid from a hand-edited file", () => {
+  // UC-11 and P-06: an import never silently drops or alters a setting, so a file holding any
+  // entry the settings would not keep is refused whole (this replaced a test that accepted the
+  // valid part, on the review of 2026-11-02).
+  it.each([
+    ["an invalid host", { disabledHosts: ["ok.example", "not a host"] }],
+    ["a refused name of your own", { disabledHosts: [], customParameters: ["id", "fine"] }],
+    ["an invalid kept name", { disabledHosts: [], keptParameters: { "ok.example": ["a b"] } }],
+    [
+      "more names than the cap",
+      {
+        disabledHosts: [],
+        customParameters: Array.from({ length: 201 }, (_, index) => `tracker${index}`),
+      },
+    ],
+  ])("[GR-01] refuses a file with %s, changing nothing", (_label, storedSettings) => {
     const editedFile = JSON.stringify({
       format: "link-cleaner-settings",
       version: 1,
-      settings: { disabledHosts: ["ok.example", "not a host"], customParameters: ["id", "fine"] },
+      settings: storedSettings,
     });
-    expect(parseSettingsFile(editedFile)).toEqual({
-      isValid: true,
-      settings: { disabledHosts: ["ok.example"], keptParameters: {}, customParameters: ["fine"] },
-    });
+    expect(parseSettingsFile(editedFile).isValid).toBe(false);
   });
 });

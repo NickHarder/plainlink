@@ -6,8 +6,12 @@
  * links to the project's issue forms. `?tab=<id>` opens
  * it for a given tab, as the e2e specs do; otherwise it is for the active tab.
  */
+
+import { cleanForSite } from "../core/clean-url.ts";
 import { buildPopupView, type PopupView } from "../core/popup-view.ts";
+import { rewriteLink } from "../core/rewrite.ts";
 import {
+  customNameRefusal,
   isSiteOff,
   parseSiteSettings,
   type SiteSettings,
@@ -27,6 +31,7 @@ import {
 } from "../core/settings-file.ts";
 import { parseTabTally, tallyStorageKey } from "../core/tally.ts";
 import { ExtensionPageError } from "../errors.ts";
+import { trackingRuleData } from "../rules/data.ts";
 
 /** The tab the popup is about. */
 async function tabOfPopup(): Promise<chrome.tabs.Tab | undefined> {
@@ -54,6 +59,8 @@ interface PopupActions {
   readonly keepName: (parameterName: string) => void;
   readonly dropKeptName: (parameterName: string) => void;
   readonly addCustomName: (parameterName: string) => void;
+  readonly refusalOfCustomName: (parameterName: string) => string | undefined;
+  readonly copyPageLink: () => Promise<boolean>;
   readonly removeCustomName: (parameterName: string) => void;
   readonly exportSettings: () => void;
   readonly importSettingsFrom: (fileText: string) => void;
@@ -86,19 +93,49 @@ function customNamesSection(
   nameInput.dataset.testid = "custom-name-input";
   const addButton = elementWithText("button", "Add", "add-custom-name");
   addButton.classList.add("inline");
-  addButton.addEventListener("click", () => popupActions.addCustomName(nameInput.value));
+  const refusalLine = elementWithText("p", "");
+  refusalLine.classList.add("muted");
+  addButton.addEventListener("click", () => {
+    // UC-07: a refused name is said, never dropped silently.
+    const refusal = popupActions.refusalOfCustomName(nameInput.value);
+    if (refusal === undefined) {
+      popupActions.addCustomName(nameInput.value);
+      return;
+    }
+    refusalLine.textContent = refusal;
+    refusalLine.dataset.testid = "custom-name-refused";
+  });
   const addRow = document.createElement("div");
   addRow.classList.add("add-row");
   addRow.append(nameInput, addButton);
-  section.append(list, addRow);
+  section.append(list, addRow, refusalLine);
   return section;
 }
 
-/** Export, import with a confirmation, and the link to report a problem. */
+/** Whether this page is the settings page, opened in a tab, rather than the toolbar popup. */
+const isSettingsPage = new URLSearchParams(location.search).get("page") === "settings";
+
+/**
+ * Export, import with a confirmation, and the link to report a problem. Import is offered on the
+ * settings page, in a tab: a file picker opened from Firefox's toolbar popup closes the popup, and
+ * the chosen file would be lost with it.
+ */
 function settingsFileSection(popupActions: PopupActions): HTMLElement {
   const section = document.createElement("section");
   const exportButton = elementWithText("button", "Export settings", "export-settings");
   exportButton.addEventListener("click", popupActions.exportSettings);
+  const reportLink = elementWithText("a", "Report a problem", "report-problem");
+  reportLink.setAttribute("href", reportProblemAddress);
+  reportLink.setAttribute("target", "_blank");
+  reportLink.setAttribute("rel", "noreferrer");
+  if (!isSettingsPage) {
+    const openSettingsButton = elementWithText("button", "Import settings…", "open-settings-page");
+    openSettingsButton.addEventListener("click", () => {
+      void chrome.tabs.create({ url: chrome.runtime.getURL("popup.html?page=settings") });
+    });
+    section.append(exportButton, openSettingsButton, reportLink);
+    return section;
+  }
   const fileInput = document.createElement("input");
   fileInput.type = "file";
   fileInput.accept = "application/json,.json";
@@ -112,10 +149,6 @@ function settingsFileSection(popupActions: PopupActions): HTMLElement {
   });
   const importLabel = elementWithText("label", "Import settings: ");
   importLabel.append(fileInput);
-  const reportLink = elementWithText("a", "Report a problem", "report-problem");
-  reportLink.setAttribute("href", reportProblemAddress);
-  reportLink.setAttribute("target", "_blank");
-  reportLink.setAttribute("rel", "noreferrer");
   section.append(exportButton, importLabel, elementWithText("p", "", "import-status"), reportLink);
   return section;
 }
@@ -172,15 +205,16 @@ function renderPopup(
   if (root === null) {
     throw new ExtensionPageError("popup.html has no #popup-root; rebuild the extension.");
   }
-  root.replaceChildren(elementWithText("h1", "Link Cleaner"));
-  const tabSection = document.createElement("section");
-  root.append(tabSection);
-  renderTabSection(tabSection, popupView, popupActions);
-  root.append(
-    document.createElement("hr"),
-    customNamesSection(customNames, popupActions),
-    settingsFileSection(popupActions),
+  root.replaceChildren(
+    elementWithText("h1", isSettingsPage ? "Link Cleaner settings" : "Link Cleaner"),
   );
+  if (!isSettingsPage) {
+    const tabSection = document.createElement("section");
+    root.append(tabSection);
+    renderTabSection(tabSection, popupView, popupActions);
+    root.append(document.createElement("hr"));
+  }
+  root.append(customNamesSection(customNames, popupActions), settingsFileSection(popupActions));
 }
 
 /** Render what concerns this tab, with its controls wired to the settings. */
@@ -227,6 +261,21 @@ function renderTabSection(
     popupView.kind === "site-off"
       ? `Turn on for ${offSitesText}`
       : `Turn off for ${popupView.siteHost}`;
+  const copyPageButton = elementWithText(
+    "button",
+    "Copy clean link of this page",
+    "copy-page-link",
+  );
+  copyPageButton.addEventListener("click", () => {
+    void popupActions.copyPageLink().then((didCopy) => {
+      copyPageButton.replaceWith(
+        didCopy
+          ? elementWithText("p", "Copied.", "copy-page-link-done")
+          : elementWithText("p", "The clipboard refused the link.", "copy-page-link-failed"),
+      );
+    });
+  });
+  root.append(copyPageButton);
   const siteSwitch = elementWithText("button", switchLabel, "site-switch");
   siteSwitch.addEventListener("click", popupActions.toggleSite);
   root.append(siteSwitch);
@@ -271,6 +320,20 @@ async function showPopup(): Promise<void> {
       saveAndShow(withParameterDropped(siteSettings, siteHost, parameterName)),
     addCustomName: (parameterName) =>
       saveAndShow(withCustomParameterAdded(siteSettings, parameterName)),
+    refusalOfCustomName: (parameterName) =>
+      customNameRefusal(siteSettings, parameterName, trackingRuleData),
+    copyPageLink: async () => {
+      const cleanPageLink =
+        rewriteLink(tabUrl, trackingRuleData, siteSettings, { honourSitesOff: false }) ??
+        cleanForSite(tabUrl, trackingRuleData, siteSettings).url;
+      return navigator.clipboard.writeText(cleanPageLink).then(
+        () => true,
+        (clipboardError: unknown) => {
+          console.error("Link Cleaner: the clipboard refused the page's link", clipboardError);
+          return false;
+        },
+      );
+    },
     removeCustomName: (parameterName) =>
       saveAndShow(withCustomParameterRemoved(siteSettings, parameterName)),
     exportSettings: () => downloadSettingsFile(siteSettings),
