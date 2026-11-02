@@ -19,6 +19,18 @@ make gate         # everything a push must pass; $0, offline
 make pins         # has an action, a tool or a vendored library moved past its pin? Needs the network
 ```
 
+## Build and try the extension
+
+```bash
+npm ci                 # the dev dependencies, at the lock file's versions
+npm run build          # dist/ for Chrome, dist-firefox/ for Firefox
+npm run test:e2e       # the browser specs in Playwright's Chromium, offline
+npm run package        # artifacts/: the Chrome and Firefox store zips and the source archive
+```
+
+Load `dist/` at `chrome://extensions` (Developer mode, "Load unpacked"). `npm run test:firefox`
+needs Firefox and geckodriver on the machine; CI's `firefox` job runs it.
+
 ## What's here
 
 Skills, which Claude Code and Cursor both run from `.claude/skills/`:
