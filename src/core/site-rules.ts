@@ -13,6 +13,22 @@ export interface EffectiveHostRule {
   readonly removedNames: readonly string[];
 }
 
+/**
+ * The names removed on every site: the data's, then the user's own (UC-07), each once.
+ *
+ * @param ruleData - The whole rule data.
+ * @param siteSettings - The user's validated settings.
+ * @returns The global names.
+ */
+export function globalNamesWith(ruleData: TrackingRuleData, siteSettings: SiteSettings): string[] {
+  return [
+    ...new Set([
+      ...ruleData.globalParameters.map((parameter) => parameter.name),
+      ...siteSettings.customParameters,
+    ]),
+  ];
+}
+
 /** How specific a host is: the number of its labels. */
 export function hostSpecificity(host: string): number {
   return host.split(".").length;
@@ -31,7 +47,7 @@ function removedNamesForRuleHost(
   ruleData: TrackingRuleData,
   siteSettings: SiteSettings,
 ): string[] {
-  const globalNames = ruleData.globalParameters.map((parameter) => parameter.name);
+  const globalNames = globalNamesWith(ruleData, siteSettings);
   const dataHost = mostSpecificCoveringHost(
     ruleHost,
     ruleData.hostRules.map((hostRule) => hostRule.host),
@@ -82,5 +98,5 @@ export function removedNamesForHostname(
     hostRules.map((hostRule) => hostRule.host),
   );
   const matchingRule = hostRules.find((hostRule) => hostRule.host === ruleHost);
-  return matchingRule?.removedNames ?? ruleData.globalParameters.map((parameter) => parameter.name);
+  return matchingRule?.removedNames ?? globalNamesWith(ruleData, siteSettings);
 }

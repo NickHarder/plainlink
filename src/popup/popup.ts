@@ -1,8 +1,9 @@
 /**
  * The popup: shows how many links were cleaned on this tab and what was removed, or why nothing
  * can be, and turns the site off or on. It reads the tab's tally from `storage.session` and writes
- * the settings to `storage.local` (a site off, a name kept on it); the background rewrites the
- * rules from them. `?tab=<id>` opens
+ * the settings to `storage.local` (a site off, a name kept on it, the user's own names); the
+ * background rewrites the rules from them. It also exports and imports the settings as a file, and
+ * links to the project's issue forms. `?tab=<id>` opens
  * it for a given tab, as the e2e specs do; otherwise it is for the active tab.
  */
 import { buildPopupView, type PopupView } from "../core/popup-view.ts";
@@ -12,11 +13,18 @@ import {
   type SiteSettings,
   siteSettingsStorageKey,
   sitesMakingHostOff,
+  withCustomParameterAdded,
+  withCustomParameterRemoved,
   withParameterDropped,
   withParameterKept,
   withSiteOff,
   withSiteOn,
 } from "../core/settings.ts";
+import {
+  parseSettingsFile,
+  serializeSettingsFile,
+  summaryOfSettings,
+} from "../core/settings-file.ts";
 import { parseTabTally, tallyStorageKey } from "../core/tally.ts";
 import { ExtensionPageError } from "../errors.ts";
 
@@ -45,6 +53,71 @@ interface PopupActions {
   readonly toggleSite: () => void;
   readonly keepName: (parameterName: string) => void;
   readonly dropKeptName: (parameterName: string) => void;
+  readonly addCustomName: (parameterName: string) => void;
+  readonly removeCustomName: (parameterName: string) => void;
+  readonly exportSettings: () => void;
+  readonly importSettingsFrom: (fileText: string) => void;
+}
+
+/** Where users report a link not cleaned or a site that broke (docs/guides/maintenance.md). */
+const reportProblemAddress = "https://github.com/NickHarder/link-cleaner/issues/new/choose";
+
+/** The parameters the user added, each with a button to stop removing it, and a field to add one. */
+function customNamesSection(
+  customNames: readonly string[],
+  popupActions: PopupActions,
+): HTMLElement {
+  const section = document.createElement("section");
+  section.append(elementWithText("p", "Also remove everywhere:"));
+  const list = document.createElement("ul");
+  for (const customName of customNames) {
+    const item = document.createElement("li");
+    const removeButton = elementWithText("button", "Remove", "remove-custom-name");
+    removeButton.classList.add("inline");
+    removeButton.setAttribute("aria-label", `Stop removing ${customName}`);
+    removeButton.addEventListener("click", () => popupActions.removeCustomName(customName));
+    item.append(elementWithText("code", customName, "custom-name"), removeButton);
+    list.append(item);
+  }
+  const nameInput = document.createElement("input");
+  nameInput.type = "text";
+  nameInput.placeholder = "parameter name";
+  nameInput.setAttribute("aria-label", "A parameter name to remove everywhere");
+  nameInput.dataset.testid = "custom-name-input";
+  const addButton = elementWithText("button", "Add", "add-custom-name");
+  addButton.classList.add("inline");
+  addButton.addEventListener("click", () => popupActions.addCustomName(nameInput.value));
+  const addRow = document.createElement("div");
+  addRow.classList.add("add-row");
+  addRow.append(nameInput, addButton);
+  section.append(list, addRow);
+  return section;
+}
+
+/** Export, import with a confirmation, and the link to report a problem. */
+function settingsFileSection(popupActions: PopupActions): HTMLElement {
+  const section = document.createElement("section");
+  const exportButton = elementWithText("button", "Export settings", "export-settings");
+  exportButton.addEventListener("click", popupActions.exportSettings);
+  const fileInput = document.createElement("input");
+  fileInput.type = "file";
+  fileInput.accept = "application/json,.json";
+  fileInput.dataset.testid = "import-settings-file";
+  fileInput.setAttribute("aria-label", "Import settings from a file");
+  fileInput.addEventListener("change", () => {
+    const chosenFile = fileInput.files?.[0];
+    if (chosenFile !== undefined) {
+      void chosenFile.text().then(popupActions.importSettingsFrom);
+    }
+  });
+  const importLabel = elementWithText("label", "Import settings: ");
+  importLabel.append(fileInput);
+  const reportLink = elementWithText("a", "Report a problem", "report-problem");
+  reportLink.setAttribute("href", reportProblemAddress);
+  reportLink.setAttribute("target", "_blank");
+  reportLink.setAttribute("rel", "noreferrer");
+  section.append(exportButton, importLabel, elementWithText("p", "", "import-status"), reportLink);
+  return section;
 }
 
 /** The list of removed names, each with how many cleanings removed it and a button to keep it. */
@@ -89,13 +162,33 @@ function keptNamesList(popupView: PopupView, popupActions: PopupActions): HTMLEl
   return section;
 }
 
-/** Render the view, with its controls wired to the settings. */
-function renderPopup(popupView: PopupView, popupActions: PopupActions): void {
+/** Render the view: this tab's part, then the settings that hold everywhere. */
+function renderPopup(
+  popupView: PopupView,
+  customNames: readonly string[],
+  popupActions: PopupActions,
+): void {
   const root = document.getElementById("popup-root");
   if (root === null) {
     throw new ExtensionPageError("popup.html has no #popup-root; rebuild the extension.");
   }
   root.replaceChildren(elementWithText("h1", "Link Cleaner"));
+  const tabSection = document.createElement("section");
+  root.append(tabSection);
+  renderTabSection(tabSection, popupView, popupActions);
+  root.append(
+    document.createElement("hr"),
+    customNamesSection(customNames, popupActions),
+    settingsFileSection(popupActions),
+  );
+}
+
+/** Render what concerns this tab, with its controls wired to the settings. */
+function renderTabSection(
+  root: HTMLElement,
+  popupView: PopupView,
+  popupActions: PopupActions,
+): void {
   if (popupView.kind === "not-a-web-page") {
     root.append(elementWithText("p", "Link Cleaner works on web pages only.", "not-a-web-page"));
     return;
@@ -165,7 +258,7 @@ async function showPopup(): Promise<void> {
   const saveAndShow = (updatedSettings: SiteSettings): void => {
     void chrome.storage.local.set({ [siteSettingsStorageKey]: updatedSettings }).then(showPopup);
   };
-  renderPopup(popupView, {
+  renderPopup(popupView, siteSettings.customParameters, {
     toggleSite: () =>
       saveAndShow(
         popupView.kind === "site-off"
@@ -176,7 +269,50 @@ async function showPopup(): Promise<void> {
       saveAndShow(withParameterKept(siteSettings, siteHost, parameterName)),
     dropKeptName: (parameterName) =>
       saveAndShow(withParameterDropped(siteSettings, siteHost, parameterName)),
+    addCustomName: (parameterName) =>
+      saveAndShow(withCustomParameterAdded(siteSettings, parameterName)),
+    removeCustomName: (parameterName) =>
+      saveAndShow(withCustomParameterRemoved(siteSettings, parameterName)),
+    exportSettings: () => downloadSettingsFile(siteSettings),
+    importSettingsFrom: (fileText) => showImportChoice(fileText, saveAndShow),
   });
+}
+
+/** Save the settings as a file through the browser's own download, with no permission needed. */
+function downloadSettingsFile(siteSettings: SiteSettings): void {
+  const fileBlob = new Blob([serializeSettingsFile(siteSettings)], { type: "application/json" });
+  const blobAddress = URL.createObjectURL(fileBlob);
+  const downloadLink = document.createElement("a");
+  downloadLink.href = blobAddress;
+  downloadLink.download = "link-cleaner-settings.json";
+  downloadLink.click();
+  setTimeout(() => URL.revokeObjectURL(blobAddress), 10_000);
+}
+
+/** Show what an imported file would set, and apply it only when the user confirms. */
+function showImportChoice(
+  fileText: string,
+  saveAndShow: (updatedSettings: SiteSettings) => void,
+): void {
+  const importStatus = document.querySelector('[data-testid="import-status"]');
+  if (importStatus === null) {
+    throw new ExtensionPageError("popup.html lost its import status line; rebuild the extension.");
+  }
+  const fileResult = parseSettingsFile(fileText);
+  if (!fileResult.isValid) {
+    importStatus.replaceChildren(elementWithText("span", fileResult.reason, "import-refused"));
+    return;
+  }
+  const applyButton = elementWithText("button", "Replace my settings with these", "apply-import");
+  applyButton.addEventListener("click", () => saveAndShow(fileResult.settings));
+  importStatus.replaceChildren(
+    elementWithText(
+      "span",
+      `This file holds ${summaryOfSettings(fileResult.settings)}.`,
+      "import-summary",
+    ),
+    applyButton,
+  );
 }
 
 void showPopup();
