@@ -1,10 +1,16 @@
 /**
  * The settings file (UC-11): what "Export settings" saves and "Import settings" reads, so settings
  * move to another machine without any sync service. A file is untrusted input: it is parsed with
- * the same rules as storage, refused whole when it is not this kind of file, and the popup shows
- * what it would set before anything changes.
+ * the same rules as storage, refused whole when it is not this kind of file or holds anything the
+ * settings would not keep exactly (UC-11, P-06: an import never silently drops or alters a
+ * setting), and the popup names everything it would set before anything changes.
  */
-import { parseSiteSettings, type SiteSettings } from "./settings.ts";
+import {
+  normalizedHostName,
+  parseSiteSettings,
+  type SiteSettings,
+  storedSiteSettingsSchema,
+} from "./settings.ts";
 
 /** What marks a file as Link Cleaner's settings. */
 const settingsFileFormat = "link-cleaner-settings";
@@ -60,36 +66,84 @@ export function parseSettingsFile(fileText: string): SettingsFileResult {
     };
   }
   const storedSettings = "settings" in parsedJson ? parsedJson.settings : undefined;
-  if (typeof storedSettings !== "object" || storedSettings === null) {
+  if (
+    typeof storedSettings !== "object" ||
+    storedSettings === null ||
+    Array.isArray(storedSettings)
+  ) {
     return { isValid: false, reason: "This settings file holds no settings." };
   }
-  const withDefaults = { disabledHosts: [], ...storedSettings };
-  return { isValid: true, settings: parseSiteSettings(withDefaults) };
+  const strictResult = storedSiteSettingsSchema.safeParse({ disabledHosts: [], ...storedSettings });
+  if (!strictResult.success) {
+    return {
+      isValid: false,
+      reason: "This settings file holds something Link Cleaner does not know. Nothing was changed.",
+    };
+  }
+  const settings = parseSiteSettings(strictResult.data);
+  if (!keepsEveryEntry(strictResult.data, settings)) {
+    return {
+      isValid: false,
+      reason:
+        "This settings file holds a site or a parameter Link Cleaner would not keep, or more than it allows. Nothing was changed.",
+    };
+  }
+  return { isValid: true, settings };
 }
 
-/** A count with its noun, singular for one. */
-function counted(count: number, singular: string, plural: string): string {
-  return `${count} ${count === 1 ? singular : plural}`;
+/** The distinct entries a stored shape names: hosts lower-cased, names as written. */
+function entryCountsOf(storedShape: {
+  readonly disabledHosts: readonly string[];
+  readonly keptParameters: Readonly<Record<string, readonly string[]>>;
+  readonly customParameters: readonly string[];
+}): readonly number[] {
+  const lowerCased = (host: string): string => host.trim().toLowerCase();
+  const keptPairs = new Set(
+    Object.entries(storedShape.keptParameters).flatMap(([host, names]) =>
+      names.map((name) => `${lowerCased(host)} ${name}`),
+    ),
+  );
+  return [
+    new Set(storedShape.disabledHosts.map(lowerCased)).size,
+    keptPairs.size,
+    new Set(storedShape.customParameters).size,
+  ];
+}
+
+/** Whether parsing kept every distinct entry the file named, so nothing was dropped quietly. */
+function keepsEveryEntry(
+  storedShape: Parameters<typeof entryCountsOf>[0],
+  settings: SiteSettings,
+): boolean {
+  const everyHostValid = [
+    ...storedShape.disabledHosts,
+    ...Object.keys(storedShape.keptParameters),
+  ].every((host) => normalizedHostName(host) !== undefined);
+  const storedCounts = entryCountsOf(storedShape);
+  const keptCounts = entryCountsOf(settings);
+  return everyHostValid && storedCounts.every((count, index) => count === keptCounts[index]);
 }
 
 /**
- * What a set of settings holds, in words, for the popup to show before an import is applied.
+ * Everything a set of settings holds, named, for the popup to show before an import is applied,
+ * so a file that turns cleaning off somewhere cannot do it unseen (UC-11).
  *
  * @param siteSettings - The settings an import would set.
- * @returns For example "1 site turned off, 0 sites with kept parameters, 2 parameters of your own".
+ * @returns For example "turned off on a.example; si kept on www.youtube.com; x removed everywhere".
  */
 export function summaryOfSettings(siteSettings: SiteSettings): string {
-  return [
-    counted(siteSettings.disabledHosts.length, "site turned off", "sites turned off"),
-    counted(
-      Object.keys(siteSettings.keptParameters).length,
-      "site with kept parameters",
-      "sites with kept parameters",
-    ),
-    counted(
-      siteSettings.customParameters.length,
-      "parameter of your own",
-      "parameters of your own",
-    ),
-  ].join(", ");
+  const sitesOff =
+    siteSettings.disabledHosts.length === 0
+      ? "no site turned off"
+      : `turned off on ${siteSettings.disabledHosts.join(", ")}`;
+  const keptEntries = Object.entries(siteSettings.keptParameters);
+  const kept =
+    keptEntries.length === 0
+      ? "no parameter kept"
+      : keptEntries.map(([host, names]) => `${names.join(", ")} kept on ${host}`).join("; ");
+  const ownNames =
+    siteSettings.customParameters.length === 0
+      ? "no parameter of your own"
+      : `${siteSettings.customParameters.join(", ")} removed everywhere`;
+  return [sitesOff, kept, ownNames].join("; ");
 }

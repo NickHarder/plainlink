@@ -22,7 +22,7 @@ const hostNamePattern =
 const parameterNamePattern = /^[^\s&=#?*]{1,100}$/;
 
 /** The stored shape, before the host and parameter names are checked one by one. */
-const storedSiteSettingsSchema = z.strictObject({
+export const storedSiteSettingsSchema = z.strictObject({
   disabledHosts: z.array(z.string()),
   keptParameters: z._default(z.record(z.string(), z.array(z.string())), {}),
   customParameters: z._default(z.array(z.string()), []),
@@ -50,6 +50,42 @@ const namesTooCommonToRemoveEverywhere: ReadonlySet<string> = new Set([
   "lang",
   "token",
 ]);
+
+/**
+ * Why a name cannot be added to the user's own list, in words for the popup, or `undefined` when
+ * it can (UC-07: a refusal is always said, never silent).
+ *
+ * @param siteSettings - The current settings.
+ * @param parameterName - The name as typed.
+ * @param ruleData - The rule data, whose global names are already removed everywhere.
+ * @returns The reason, or `undefined`.
+ */
+export function customNameRefusal(
+  siteSettings: SiteSettings,
+  parameterName: string,
+  ruleData: { readonly globalParameters: readonly { readonly name: string }[] },
+): string | undefined {
+  const trimmedName = parameterName.trim();
+  if (trimmedName === "") {
+    return "Type a parameter name first.";
+  }
+  if (!parameterNamePattern.test(trimmedName)) {
+    return `${trimmedName} is not a parameter name: no spaces, &, =, #, ? or *.`;
+  }
+  if (namesTooCommonToRemoveEverywhere.has(trimmedName)) {
+    return `${trimmedName} is used by many sites to work, so it cannot be removed everywhere.`;
+  }
+  if (ruleData.globalParameters.some((parameter) => parameter.name === trimmedName)) {
+    return `${trimmedName} is already removed everywhere.`;
+  }
+  if (siteSettings.customParameters.includes(trimmedName)) {
+    return `${trimmedName} is already on your list.`;
+  }
+  if (siteSettings.customParameters.length >= maximumCustomParameters) {
+    return `Your list is full at ${maximumCustomParameters} names; remove one first.`;
+  }
+  return undefined;
+}
 
 /** Say whether a name may be added to the list the user keeps. */
 function isAcceptableCustomName(parameterName: string): boolean {

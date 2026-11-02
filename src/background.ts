@@ -122,7 +122,7 @@ const copiedBadgeMilliseconds = 2_000;
 
 /**
  * Copy the clean link of the page a tab shows, and confirm with a check on the toolbar button
- * for two seconds (UC-10). The shortcut and the page's menu item call it; the e2e specs call it
+ * for two seconds, or "!" when the page is not a web page or the copy failed (UC-10). The shortcut and the page's menu item call it; the e2e specs call it
  * through `globalThis.copyCleanPageLinkForShortcut`, since a test cannot press a browser shortcut.
  *
  * @param tabId - The tab whose page to copy.
@@ -130,11 +130,19 @@ const copiedBadgeMilliseconds = 2_000;
 async function copyCleanPageLink(tabId: number): Promise<void> {
   const tab = await chrome.tabs.get(tabId);
   const pageUrl = tab.url ?? "";
-  if (!pageUrl.startsWith("http://") && !pageUrl.startsWith("https://")) {
-    return;
-  }
-  await copyCleanLink(pageUrl);
-  await chrome.action.setBadgeText({ tabId, text: "✓" });
+  const isWebPage = pageUrl.startsWith("http://") || pageUrl.startsWith("https://");
+  // UC-10: a shortcut that does nothing is worse than an error, so a refusal shows "!" and the
+  // clipboard is left as it was.
+  const didCopy = isWebPage
+    ? await copyCleanLink(pageUrl).then(
+        () => true,
+        (copyError: unknown) => {
+          console.error("Link Cleaner: copying the page's clean link failed", copyError);
+          return false;
+        },
+      )
+    : false;
+  await chrome.action.setBadgeText({ tabId, text: didCopy ? "✓" : "!" });
   setTimeout(() => {
     void chrome.action.setBadgeText({ tabId, text: "" });
   }, copiedBadgeMilliseconds);
