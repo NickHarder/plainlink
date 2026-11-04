@@ -18,12 +18,31 @@ test("[DR-03] pausing everywhere stops cleaning, and resuming starts it again", 
     backgroundWorker.evaluate(
       async () => (await chrome.declarativeNetRequest.getDynamicRules()).length,
     );
+  const wrappedUrl =
+    "https://www.google.com/url?q=https%3A%2F%2Fnews.example%2Fstory%3Futm_source%3Dx";
+  const openPage = await extensionContext.newPage();
+  await openPage.goto(
+    `https://open.example/__fixture/link?target=${encodeURIComponent(wrappedUrl)}`,
+  );
   await popup.getByTestId("pause-switch").click();
   await expect(popup.getByTestId("paused-notice")).toBeVisible();
   await expect.poll(ruleCount).toBe(0);
   const page = await extensionContext.newPage();
   await page.goto(trackedUrl);
   expect(receivedFor(recordingServer, trackedUrl)).toEqual(["/story?utm_source=news&id=7"]);
+
+  // The page opened before the pause adds a link afterwards, as an endless list does: pausing
+  // reaches the open page without a reload, so pressing the new link leaves it as it is.
+  await openPage.evaluate((lateWrappedUrl) => {
+    const lateLink = document.createElement("a");
+    lateLink.id = "late-link";
+    lateLink.href = lateWrappedUrl;
+    lateLink.textContent = "late";
+    document.body.append(lateLink);
+  }, wrappedUrl);
+  await openPage.locator("#late-link").dispatchEvent("mousedown");
+  await expect(openPage.locator("#late-link")).toHaveAttribute("href", wrappedUrl);
+  await openPage.close();
 
   await popup.getByTestId("pause-switch").click();
   await expect(popup.getByTestId("paused-notice")).toHaveCount(0);

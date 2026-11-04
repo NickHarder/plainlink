@@ -49,10 +49,18 @@ function decodedTargetOf(rawTarget: string, targetEncoding: TargetEncoding): str
       const base64Part = rawTarget.startsWith(bingTargetMark)
         ? rawTarget.slice(bingTargetMark.length)
         : "";
-      if (!/^[A-Za-z0-9_-]+={0,2}$/.test(base64Part)) {
+      const unpaddedBase64 = base64Part.replace(/=+$/, "");
+      // A base64 length of 4n+1, or padding on a length that is not a multiple of 4, is not
+      // base64 at all: `atob` would throw, and one malformed link must never stop the rest of a
+      // page being cleaned (the review of 2026-11-04).
+      if (
+        !/^[A-Za-z0-9_-]+={0,2}$/.test(base64Part) ||
+        unpaddedBase64.length % 4 === 1 ||
+        (base64Part.length !== unpaddedBase64.length && base64Part.length % 4 !== 0)
+      ) {
         return undefined;
       }
-      const standardBase64 = base64Part.replaceAll("-", "+").replaceAll("_", "/");
+      const standardBase64 = unpaddedBase64.replaceAll("-", "+").replaceAll("_", "/");
       const decodedBytes = Uint8Array.from(atob(standardBase64), (character) =>
         character.charCodeAt(0),
       );

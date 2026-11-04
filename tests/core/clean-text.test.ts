@@ -41,6 +41,28 @@ describe("cleanLinksInText", () => {
     );
   });
 
+  it.each([
+    [
+      "见 https://news.example/a?utm_source=x，然后点击这里",
+      "见 https://news.example/a，然后点击这里",
+    ],
+    ["https://a.example/?utm_source=x—see below", "https://a.example/—see below"],
+  ])("[GR-01] keeps the words written right after a link: %s", (selectedText, expectedText) => {
+    expect(cleanLinksInText(selectedText, trackingRuleData, defaultSiteSettings).text).toBe(
+      expectedText,
+    );
+  });
+
+  it("[GR-01] does not stop on a malformed Bing link", () => {
+    expect(
+      cleanLinksInText(
+        "https://www.bing.com/ck/a?u=a1abcde then https://b.example/?fbclid=x",
+        trackingRuleData,
+        defaultSiteSettings,
+      ).text,
+    ).toBe("https://www.bing.com/ck/a?u=a1abcde then https://b.example/");
+  });
+
   it("[GR-01] never touches a javascript: or data: link in the text", () => {
     const unsafeText = "javascript:alert(1) data:text/html,hi";
     expect(cleanLinksInText(unsafeText, trackingRuleData, defaultSiteSettings).text).toBe(

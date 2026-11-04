@@ -15,9 +15,13 @@ export interface TabCleaning {
   readonly atMilliseconds: number;
 }
 
-/** A tab's cleanings, oldest first. */
+/**
+ * A tab's cleanings: the newest few, oldest first, for the popup's list, and how many there were
+ * in all, for the count, which keeps growing after the list is full.
+ */
 export interface TabTally {
   readonly cleanings: readonly TabCleaning[];
+  readonly cleanedLinkCount: number;
 }
 
 /** One redirect the browser reported: the URL requested and where it was sent instead. */
@@ -30,7 +34,7 @@ export interface ObservedRedirect {
 export const maximumCleaningsKept = 20;
 
 /** A tab nothing was cleaned on yet. */
-export const emptyTabTally: TabTally = { cleanings: [] };
+export const emptyTabTally: TabTally = { cleanings: [], cleanedLinkCount: 0 };
 
 /** The key one tab's tally lives under in `storage.session`. */
 export function tallyStorageKey(tabId: number): string {
@@ -60,7 +64,10 @@ export function recordRedirect(
   }
   const host = URL.canParse(observedRedirect.url) ? new URL(observedRedirect.url).hostname : "";
   const newCleaning: TabCleaning = { host, removed: coreResult.removed, atMilliseconds };
-  return { cleanings: [...tabTally.cleanings, newCleaning].slice(-maximumCleaningsKept) };
+  return {
+    cleanings: [...tabTally.cleanings, newCleaning].slice(-maximumCleaningsKept),
+    cleanedLinkCount: tabTally.cleanedLinkCount + 1,
+  };
 }
 
 /** Read a stored tally back, keeping only well-formed cleanings. */
@@ -78,5 +85,9 @@ export function parseTabTally(storedValue: unknown): TabTally {
       storedCleaning.removed.every((removedName: unknown) => typeof removedName === "string") &&
       typeof storedCleaning.atMilliseconds === "number",
   );
-  return { cleanings };
+  const storedCount =
+    "cleanedLinkCount" in storedValue && Number.isSafeInteger(storedValue.cleanedLinkCount)
+      ? Number(storedValue.cleanedLinkCount)
+      : cleanings.length;
+  return { cleanings, cleanedLinkCount: Math.max(storedCount, cleanings.length) };
 }

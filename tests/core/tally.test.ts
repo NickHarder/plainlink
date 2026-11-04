@@ -20,6 +20,7 @@ describe("recordRedirect", () => {
     expect(tally.cleanings).toEqual([
       { host: "shop.example", removed: ["utm_source", "fbclid"], atMilliseconds },
     ]);
+    expect(tally.cleanedLinkCount).toBe(1);
   });
 
   it("[DR-02] counts nothing when the redirect is not what cleanUrl returns", () => {
@@ -52,6 +53,8 @@ describe("recordRedirect", () => {
       emptyTabTally,
     );
     expect(fullTally.cleanings).toHaveLength(maximumCleaningsKept);
+    // The count keeps growing past the list's cap: the button shows every cleaning on the tab.
+    expect(fullTally.cleanedLinkCount).toBe(maximumCleaningsKept + 5);
     expect(fullTally.cleanings.at(-1)?.atMilliseconds).toBe(maximumCleaningsKept + 4);
   });
 });

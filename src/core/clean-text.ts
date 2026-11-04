@@ -8,8 +8,12 @@ import { cleanForSite } from "./clean-url.ts";
 import { rewriteLink } from "./rewrite.ts";
 import type { SiteSettings } from "./settings.ts";
 
-/** An http(s) link in running text: up to the first space, quote or angle bracket. */
-const linkInTextPattern = /\bhttps?:\/\/[^\s<>"'`]+/g;
+/**
+ * An http(s) link in running text: up to the first space, quote, angle bracket, or character a
+ * URL never holds unencoded (anything past ASCII), so words written right after a link, such as
+ * "，然后" or "—see below", stay words (the review of 2026-11-04).
+ */
+const linkInTextPattern = /\bhttps?:\/\/[^\s<>"'`\u0080-\uffff]+/g;
 
 /** Punctuation that closes a sentence or a bracket, never the end of a link. */
 const trailingPunctuationPattern = /[.,;:!?)\]}]+$/;
