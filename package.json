@@ -17,6 +17,7 @@
     "icons": "node scripts/make-icons.ts"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.0",
     "@biomejs/biome": "2.5.15",
     "@playwright/test": "1.63.0",
     "@types/chrome": "0.3.7",

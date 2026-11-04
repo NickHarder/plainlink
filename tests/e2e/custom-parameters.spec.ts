@@ -34,7 +34,7 @@ test("[DR-03] a parameter added in the popup is removed everywhere, and kept aga
   await page.goto(trackedUrl);
   expect(receivedFor(recordingServer, trackedUrl)).toEqual(["/item?id=7"]);
 
-  await popup.getByRole("button", { name: "Stop removing newtracker", exact: true }).click();
+  await popup.getByRole("button", { name: "Remove: newtracker", exact: true }).click();
   await expect(popup.getByTestId("custom-name")).toHaveCount(0);
   await expect.poll(hasNewTrackerRule).toBe(false);
   recordingServer.receivedRequests.length = 0;
