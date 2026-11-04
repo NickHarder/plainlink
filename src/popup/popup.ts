@@ -219,7 +219,7 @@ function testLinkSection(popupActions: PopupActions): HTMLElement {
   section.append(elementWithText("h2", "Test a link"));
   const linkInput = document.createElement("input");
   linkInput.type = "url";
-  linkInput.placeholder = "https://…";
+  linkInput.placeholder = "Paste a link";
   linkInput.setAttribute("aria-label", "A link to test");
   linkInput.dataset.testid = "test-link-input";
   const testButton = elementWithText("button", "Test", "test-link-button");
