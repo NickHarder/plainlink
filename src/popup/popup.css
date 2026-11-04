@@ -122,3 +122,13 @@ label input[type="checkbox"] {
   border: 1px solid var(--accent);
   border-radius: 6px;
 }
+h2 {
+  font-size: 13px;
+  margin: 14px 0 6px;
+}
+body.settings-page {
+  width: auto;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 16px;
+}

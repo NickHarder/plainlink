@@ -66,21 +66,13 @@ function decodedTargetOf(rawTarget: string, targetEncoding: TargetEncoding): str
 }
 
 /**
- * The cleaned destination of a wrapped URL, or `undefined` when the URL is not a known wrapper or
- * its target is unsafe or not an absolute URL.
+ * The destination a wrapped URL carries, decoded but not cleaned, or `undefined` when the URL is
+ * not a known wrapper or its target is not an absolute `http:` or `https:` URL.
  *
  * @param url - A link's URL, as `HTMLAnchorElement.href` gives it.
- * @param ruleData - The rule data, to clean the target with.
- * @param siteSettings - The user's settings, whose kept names stay; none by default.
- * @param unwrapOptions - Whether a destination on a site turned off is left uncleaned.
- * @returns The URL to put in the link's place, or `undefined` to leave the link alone.
+ * @returns The target, as an absolute http(s) URL, or `undefined`.
  */
-export function unwrapRedirect(
-  url: string,
-  ruleData: TrackingRuleData,
-  siteSettings: SiteSettings = defaultSiteSettings,
-  unwrapOptions: UnwrapOptions = { honourSitesOff: false },
-): string | undefined {
+export function wrapperTargetOf(url: string): string | undefined {
   if (!URL.canParse(url)) {
     return undefined;
   }
@@ -100,11 +92,31 @@ export function unwrapRedirect(
     return undefined;
   }
   const parsedTarget = new URL(decodedTarget);
-  if (!allowedTargetProtocols.has(parsedTarget.protocol)) {
+  return allowedTargetProtocols.has(parsedTarget.protocol) ? parsedTarget.href : undefined;
+}
+
+/**
+ * The cleaned destination of a wrapped URL, or `undefined` when the URL is not a known wrapper or
+ * its target is unsafe or not an absolute URL.
+ *
+ * @param url - A link's URL, as `HTMLAnchorElement.href` gives it.
+ * @param ruleData - The rule data, to clean the target with.
+ * @param siteSettings - The user's settings, whose kept names stay; none by default.
+ * @param unwrapOptions - Whether a destination on a site turned off is left uncleaned.
+ * @returns The URL to put in the link's place, or `undefined` to leave the link alone.
+ */
+export function unwrapRedirect(
+  url: string,
+  ruleData: TrackingRuleData,
+  siteSettings: SiteSettings = defaultSiteSettings,
+  unwrapOptions: UnwrapOptions = { honourSitesOff: false },
+): string | undefined {
+  const targetUrl = wrapperTargetOf(url);
+  if (targetUrl === undefined) {
     return undefined;
   }
-  if (unwrapOptions.honourSitesOff && isSiteOff(siteSettings, parsedTarget.hostname)) {
-    return parsedTarget.href;
+  if (unwrapOptions.honourSitesOff && isSiteOff(siteSettings, new URL(targetUrl).hostname)) {
+    return targetUrl;
   }
-  return cleanForSite(parsedTarget.href, ruleData, siteSettings).url;
+  return cleanForSite(targetUrl, ruleData, siteSettings).url;
 }
