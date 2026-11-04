@@ -26,12 +26,19 @@ describe("buildChromeManifest", () => {
   });
 
   it("[DR-04] offers Alt+Shift+C to copy the clean link of the page", () => {
+    // The description is a message of the translations (src/i18n/messages.ts), since 2026-11-04.
     expect(chromeManifest.commands).toEqual({
       "copy-clean-page-link": {
         suggested_key: { default: "Alt+Shift+C" },
-        description: "Copy the clean link of this page",
+        description: "__MSG_commandCopyPageLink__",
       },
     });
+  });
+
+  it("[GR-03] takes its name and description from the translations, English by default", () => {
+    expect(chromeManifest.name).toBe("__MSG_extensionName__");
+    expect(chromeManifest.description).toBe("__MSG_extensionDescription__");
+    expect(chromeManifest.default_locale).toBe("en");
   });
 
   it("[GR-03] has a popup and a content script on web pages only", () => {

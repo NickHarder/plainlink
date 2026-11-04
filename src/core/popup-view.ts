@@ -67,7 +67,7 @@ export function buildPopupView(popupFacts: PopupFacts): PopupView {
   const parsedTabUrl = URL.canParse(popupFacts.tabUrl) ? new URL(popupFacts.tabUrl) : undefined;
   const isWebPage = parsedTabUrl?.protocol === "http:" || parsedTabUrl?.protocol === "https:";
   const siteHost = isWebPage && parsedTabUrl !== undefined ? parsedTabUrl.hostname : "";
-  const cleanedLinkCount = popupFacts.tally.cleanings.length;
+  const cleanedLinkCount = popupFacts.tally.cleanedLinkCount;
   const removedNames = countRemovedNames(popupFacts.tally, siteHost);
   const kindOfView = (): PopupViewKind => {
     if (!isWebPage) {

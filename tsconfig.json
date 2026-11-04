@@ -29,6 +29,7 @@
     "vitest.config.ts",
     "scripts/measure.ts",
     "scripts/package.ts",
-    "scripts/make-icons.ts"
+    "scripts/make-icons.ts",
+    "scripts/make-store-images.ts"
   ]
 }

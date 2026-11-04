@@ -1,16 +1,26 @@
 /**
  * The background service worker. It keeps the dynamic ruleset equal to what the bundled rule data
- * and the user's settings describe (ARCHITECTURE.md, AD-01), records each cleaning the browser does
- * in the tab's tally (AD-05), and serves the "Copy clean link" menu item (AD-06). It makes no
- * network request of its own.
+ * and the user's settings and preferences describe (ARCHITECTURE.md, AD-01; none while paused),
+ * records each cleaning the browser does in the tab's tally and the running total (AD-05), shows
+ * the tab's count on the toolbar button when asked, and serves the "Copy clean link" menu item
+ * (AD-06). It makes no network request of its own.
  */
 import { copyToClipboard } from "./clipboard.ts";
+import { cleanLinksInText } from "./core/clean-text.ts";
 import { cleanForSite } from "./core/clean-url.ts";
 import { buildDynamicRules } from "./core/dnr-rules.ts";
+import {
+  lifetimeCleanedCountStorageKey,
+  type Preferences,
+  parseLifetimeCount,
+  parsePreferences,
+  preferencesStorageKey,
+} from "./core/preferences.ts";
 import { rewriteLink } from "./core/rewrite.ts";
 import { parseSiteSettings, type SiteSettings, siteSettingsStorageKey } from "./core/settings.ts";
 import { parseTabTally, recordRedirect, tallyStorageKey } from "./core/tally.ts";
 import { ClipboardRefusedError } from "./errors.ts";
+import { translate } from "./i18n/messages.ts";
 import { trackingRuleData } from "./rules/data.ts";
 
 /** The menu item's id. */
@@ -25,12 +35,19 @@ async function readSiteSettings(): Promise<SiteSettings> {
   return parseSiteSettings(storedItems[siteSettingsStorageKey]);
 }
 
+/** The user's preferences, read and validated from `storage.local`. */
+async function readPreferences(): Promise<Preferences> {
+  const storedItems = await chrome.storage.local.get(preferencesStorageKey);
+  return parsePreferences(storedItems[preferencesStorageKey]);
+}
+
 /** Replace every dynamic rule with the ones the bundled data and the stored settings describe. */
 async function writeDynamicRules(): Promise<void> {
   const siteSettings = await readSiteSettings();
+  const preferences = await readPreferences();
   const existingRules = await chrome.declarativeNetRequest.getDynamicRules();
   const existingRuleIds = existingRules.map((existingRule) => existingRule.id);
-  const dynamicRules = buildDynamicRules(trackingRuleData, siteSettings);
+  const dynamicRules = buildDynamicRules(trackingRuleData, siteSettings, preferences);
   await chrome.declarativeNetRequest.updateDynamicRules({
     removeRuleIds: existingRuleIds,
     addRules: dynamicRules,
@@ -59,6 +76,57 @@ async function recordRedirectForTab(
   );
   if (updatedTally !== tabTally) {
     await chrome.storage.session.set({ [storageKey]: updatedTally });
+    const storedTotal = await chrome.storage.local.get(lifetimeCleanedCountStorageKey);
+    const lifetimeCount = parseLifetimeCount(storedTotal[lifetimeCleanedCountStorageKey]);
+    await chrome.storage.local.set({ [lifetimeCleanedCountStorageKey]: lifetimeCount + 1 });
+    await refreshCountBadge(tabId);
+  }
+}
+
+/**
+ * Show this tab's count on the toolbar button when the user turned that on, and nothing
+ * otherwise. The ✓ and ! of a copy hand the button back to this after two seconds.
+ *
+ * @param tabId - The tab whose button to set.
+ */
+async function refreshCountBadge(tabId: number): Promise<void> {
+  // A copy's ✓ or ! holds the button for its two seconds, put back if a navigation reset it;
+  // the count comes back after.
+  const heldBadge = copyBadgeHeldByTab.get(tabId);
+  if (heldBadge !== undefined && heldBadge.untilMilliseconds > Date.now()) {
+    await chrome.action.setBadgeText({ tabId, text: heldBadge.text });
+    return;
+  }
+  const preferences = await readPreferences();
+  const storageKey = tallyStorageKey(tabId);
+  const storedItems = await chrome.storage.session.get(storageKey);
+  const cleanedLinkCount = parseTabTally(storedItems[storageKey]).cleanedLinkCount;
+  const badgeText =
+    preferences.showsCountOnButton && cleanedLinkCount > 0 ? String(cleanedLinkCount) : "";
+  await chrome.action.setBadgeText({ tabId, text: badgeText }).catch((badgeError: unknown) => {
+    // The tab may have closed since its last cleaning; nothing else can fail here.
+    console.warn(`Link Cleaner: no button to update for tab ${tabId}`, badgeError);
+  });
+}
+
+/** A copy's mark on a tab's button, and until when, in milliseconds since the epoch, it holds. */
+interface HeldBadge {
+  readonly text: string;
+  readonly untilMilliseconds: number;
+}
+
+/** The copy marks holding each tab's button. */
+const copyBadgeHeldByTab = new Map<number, HeldBadge>();
+
+/** Refresh the button of every tab that has a tally, after the preferences changed. */
+async function refreshEveryCountBadge(): Promise<void> {
+  const sessionItems = await chrome.storage.session.get(null);
+  const tabIds = Object.keys(sessionItems)
+    .filter((storageKey) => storageKey.startsWith("tally:"))
+    .map((storageKey) => Number(storageKey.slice("tally:".length)))
+    .filter((tabId) => Number.isInteger(tabId) && tabId >= 0);
+  for (const tabId of tabIds) {
+    await refreshCountBadge(tabId);
   }
 }
 
@@ -114,6 +182,66 @@ async function copyCleanLink(linkUrl: string): Promise<void> {
 (globalThis as { copyCleanLinkForMenu?: (linkUrl: string) => Promise<void> }).copyCleanLinkForMenu =
   copyCleanLink;
 
+/** The menu item that copies a selection with every link in it cleaned. */
+const copyCleanLinksInSelectionMenuId = "copy-clean-links-in-selection";
+
+/**
+ * Put selected text on the clipboard with every link in it cleaned. The selection's menu item
+ * calls it; the e2e specs call it through `globalThis.copyCleanLinksInTextForMenu`.
+ *
+ * @param selectedText - The text the user selected.
+ */
+async function copyCleanLinksInText(selectedText: string): Promise<void> {
+  const siteSettings = await readSiteSettings();
+  const cleanedText = cleanLinksInText(selectedText, trackingRuleData, siteSettings).text;
+  const didCopy = await copyThroughTheBrowser(cleanedText);
+  if (!didCopy) {
+    throw new ClipboardRefusedError("The clipboard refused the cleaned text; try again.");
+  }
+}
+
+(
+  globalThis as { copyCleanLinksInTextForMenu?: (selectedText: string) => Promise<void> }
+).copyCleanLinksInTextForMenu = copyCleanLinksInText;
+
+/**
+ * Copy a selection with clean links, reading it from the page's own frame so its line breaks
+ * survive; the menu's copy of the selection, which has them turned into spaces, is the fallback
+ * where the page cannot answer (DV-19). The menu item calls it; the e2e specs call it through
+ * `globalThis.copySelectionWithCleanLinksForMenu`.
+ *
+ * @param tabId - The tab the selection is in.
+ * @param frameId - The frame the selection is in.
+ * @param menuSelectionText - The selection as the menu reports it.
+ */
+async function copySelectionWithCleanLinks(
+  tabId: number,
+  frameId: number,
+  menuSelectionText: string,
+): Promise<void> {
+  const pageSelectionText: unknown = await chrome.tabs
+    .sendMessage(tabId, { type: "read-selection" }, { frameId })
+    .catch((messageError: unknown) => {
+      console.warn("Link Cleaner: the page did not hand over its selection", messageError);
+      return undefined;
+    });
+  const selectedText =
+    typeof pageSelectionText === "string" && pageSelectionText.trim() !== ""
+      ? pageSelectionText
+      : menuSelectionText;
+  await copyCleanLinksInText(selectedText);
+}
+
+(
+  globalThis as {
+    copySelectionWithCleanLinksForMenu?: (
+      tabId: number,
+      frameId: number,
+      menuSelectionText: string,
+    ) => Promise<void>;
+  }
+).copySelectionWithCleanLinksForMenu = copySelectionWithCleanLinks;
+
 /** The menu item that copies the clean link of the page itself, and the shortcut's command. */
 const copyCleanPageLinkMenuId = "copy-clean-page-link";
 
@@ -142,9 +270,15 @@ async function copyCleanPageLink(tabId: number): Promise<void> {
         },
       )
     : false;
-  await chrome.action.setBadgeText({ tabId, text: didCopy ? "✓" : "!" });
+  const copyMark = didCopy ? "✓" : "!";
+  copyBadgeHeldByTab.set(tabId, {
+    text: copyMark,
+    untilMilliseconds: Date.now() + copiedBadgeMilliseconds,
+  });
+  await chrome.action.setBadgeText({ tabId, text: copyMark });
   setTimeout(() => {
-    void chrome.action.setBadgeText({ tabId, text: "" });
+    copyBadgeHeldByTab.delete(tabId);
+    void refreshCountBadge(tabId);
   }, copiedBadgeMilliseconds);
 }
 
@@ -172,18 +306,27 @@ function queueRuleWrite(): void {
   });
 }
 
-chrome.runtime.onInstalled.addListener(() => {
+chrome.runtime.onInstalled.addListener((installDetails) => {
   queueRuleWrite();
+  // Once, on a first install: what it does, why it asks for every site, the shortcut.
+  if (installDetails.reason === "install") {
+    void chrome.tabs.create({ url: chrome.runtime.getURL("welcome.html") });
+  }
   if (hasContextMenus) {
     chrome.contextMenus.create({
       id: copyCleanLinkMenuId,
-      title: "Copy clean link",
+      title: translate("menuCopyCleanLink"),
       contexts: ["link"],
       targetUrlPatterns: ["http://*/*", "https://*/*"],
     });
     chrome.contextMenus.create({
+      id: copyCleanLinksInSelectionMenuId,
+      title: translate("menuCopyWithCleanLinks"),
+      contexts: ["selection"],
+    });
+    chrome.contextMenus.create({
       id: copyCleanPageLinkMenuId,
-      title: "Copy clean link of this page",
+      title: translate("menuCopyPageLink"),
       contexts: ["page"],
       documentUrlPatterns: ["http://*/*", "https://*/*"],
     });
@@ -198,12 +341,27 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
   if (areaName === "local" && siteSettingsStorageKey in changes) {
     queueRuleWrite();
   }
+  if (areaName === "local" && preferencesStorageKey in changes) {
+    queueRuleWrite();
+    void refreshEveryCountBadge();
+  }
 });
 
 if (hasContextMenus) {
   chrome.contextMenus.onClicked.addListener((clickData, clickedTab) => {
     if (clickData.menuItemId === copyCleanLinkMenuId && clickData.linkUrl !== undefined) {
       void copyCleanLink(clickData.linkUrl);
+    }
+    if (
+      clickData.menuItemId === copyCleanLinksInSelectionMenuId &&
+      clickData.selectionText !== undefined &&
+      clickedTab?.id !== undefined
+    ) {
+      void copySelectionWithCleanLinks(
+        clickedTab.id,
+        clickData.frameId ?? 0,
+        clickData.selectionText,
+      );
     }
     if (clickData.menuItemId === copyCleanPageLinkMenuId && clickedTab?.id !== undefined) {
       void copyCleanPageLink(clickedTab.id);
@@ -239,6 +397,14 @@ chrome.webRequest.onBeforeRedirect.addListener(
   },
   { urls: ["<all_urls>"], types: ["main_frame", "sub_frame"] },
 );
+
+// The browser resets a tab's button text when a navigation commits, which can land after the
+// count was set from the redirect; setting it again once the page has loaded keeps it.
+chrome.tabs.onUpdated.addListener((updatedTabId, changeInfo) => {
+  if (changeInfo.status === "complete") {
+    void refreshCountBadge(updatedTabId);
+  }
+});
 
 chrome.tabs.onRemoved.addListener((closedTabId) => {
   void chrome.storage.session.remove(tallyStorageKey(closedTabId));
