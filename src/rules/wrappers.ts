@@ -1,5 +1,5 @@
 /**
- * The redirect wrappers Link Cleaner skips: hosts that send a click through themselves with the
+ * The redirect wrappers Plainlink skips: hosts that send a click through themselves with the
  * real destination encoded in a parameter. The browser's rule engine cannot decode that
  * parameter, so the content script does (ARCHITECTURE.md, CAP-03). Hosts are matched exactly, or
  * by a suffix that starts at a label (`.safelinks.protection.outlook.com`), and paths by a pattern

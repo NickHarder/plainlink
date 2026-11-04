@@ -13,8 +13,8 @@ import {
   storedSiteSettingsSchema,
 } from "./settings.ts";
 
-/** What marks a file as Link Cleaner's settings. */
-const settingsFileFormat = "link-cleaner-settings";
+/** What marks a file as Plainlink's settings. */
+const settingsFileFormat = "plainlink-settings";
 
 /** The file version this code writes and reads. */
 const settingsFileVersion = 1;

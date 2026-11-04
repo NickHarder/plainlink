@@ -1,4 +1,4 @@
-# Handoff: Link Cleaner
+# Handoff: Plainlink (formerly Link Cleaner)
 
 If you are picking this work up, human or model: read this file top to bottom first. The `handoff` skill
 refreshes it; it describes the current state.

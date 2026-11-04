@@ -42,11 +42,11 @@ describe("the settings file", () => {
     ],
     [
       "a newer version",
-      JSON.stringify({ format: "link-cleaner-settings", version: 99, settings: {} }),
+      JSON.stringify({ format: "plainlink-settings", version: 99, settings: {} }),
     ],
     [
       "settings that are not settings",
-      JSON.stringify({ format: "link-cleaner-settings", version: 1, settings: 7 }),
+      JSON.stringify({ format: "plainlink-settings", version: 1, settings: 7 }),
     ],
   ])("[GR-01] refuses %s, changing nothing", (_label, fileText) => {
     expect(parseSettingsFile(fileText).isValid).toBe(false);
@@ -68,7 +68,7 @@ describe("the settings file", () => {
     ],
   ])("[GR-01] refuses a file with %s, changing nothing", (_label, storedSettings) => {
     const editedFile = JSON.stringify({
-      format: "link-cleaner-settings",
+      format: "plainlink-settings",
       version: 1,
       settings: storedSettings,
     });

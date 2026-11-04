@@ -146,5 +146,5 @@ for (const browserTarget of browserTargets) {
   await buildBrowserTarget(browserTarget, extensionVersion);
 }
 console.log(
-  `build: dist/ and dist-firefox/ written for Link Cleaner ${extensionVersion}; ${redirectRuleCount} redirect rules of Chrome's ${dynamicRedirectRuleLimit}`,
+  `build: dist/ and dist-firefox/ written for Plainlink ${extensionVersion}; ${redirectRuleCount} redirect rules of Chrome's ${dynamicRedirectRuleLimit}`,
 );

@@ -98,6 +98,9 @@ def git(repository: Path, *arguments: str) -> subprocess.CompletedProcess[str]:
         [git_executable, "-C", str(repository), *arguments],
         capture_output=True,
         text=True,
+        # A modified binary file (an icon, a screenshot) is shown too; it is never a case or a
+        # test, so its bytes are only replaced, never read.
+        errors="replace",
         check=False,
     )
 

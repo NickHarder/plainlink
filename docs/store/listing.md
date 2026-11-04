@@ -1,10 +1,10 @@
 ---
 type: Store Listing
-title: Link Cleaner store listing and permission justifications
+title: Plainlink store listing and permission justifications
 description: The draft listing text for the Chrome Web Store and Firefox Add-ons, and why each permission is needed, in the words the review forms ask for.
 tags: [store]
 status: draft
-generated: { by: claude-code/2.1.318, at: 2026-11-04T06:35:56Z }
+generated: { by: claude-code/2.1.318, at: 2026-11-04T13:21:21Z }
 sources:
   - id: reviews
     resource: ../research/url-cleaner-reviews.md
@@ -18,14 +18,14 @@ sources:
 
 *Draft for the owner's wording (docs/PLAN.md, Phase 7, a creative call).*
 
-**Name:** Link Cleaner
+**Name:** Plainlink
 
 **Summary (132 characters at most):** Removes tracking from links before they load: clean address
 bar, skips redirect wrappers, copy clean links. Nothing leaves your device.
 
 **Description:**
 
-Link Cleaner removes tracking parameters (utm_source, fbclid, gclid and others) from every link
+Plainlink removes tracking parameters (utm_source, fbclid, gclid and others) from every link
 you open, before the request leaves your browser, so the address bar, your history and what you
 share stay clean. It is not a copy button you have to remember: it works on its own[^reviews].
 
@@ -36,7 +36,7 @@ share stay clean. It is not a copy button you have to remember: it works on its 
 - Stops link click beacons (`ping`), and tells other sites only which site you came from, never
   the full address.
 - The popup shows what was removed on this tab, so you can see it working.
-- A site broke? Turn Link Cleaner off for that site, or keep just the one parameter it needs.
+- A site broke? Turn Plainlink off for that site, or keep just the one parameter it needs.
 - Add your own parameters to remove, and take your settings to another machine as a file.
 - Test any link to see what would be removed, keep a running total, or pause everywhere.
 - Copy selected text with every link in it cleaned.
@@ -52,7 +52,7 @@ and the source archive go to Firefox Add-ons. Screenshots and the promo tile are
 
 # Permission justifications
 
-| Permission | Why Link Cleaner needs it |
+| Permission | Why Plainlink needs it |
 |---|---|
 | Access to all sites (`<all_urls>`) | Tracking parameters and redirect wrappers appear on links to any site; the rules must apply to every navigation, and the content script must see wrapped links on any page. The narrowest set that does the job: no narrower list of sites can know where a link leads[^compliance] |
 | `declarativeNetRequestWithHostAccess` | Removes the parameters inside the browser's network stack, before the request is sent, without reading page content |

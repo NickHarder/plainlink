@@ -1,10 +1,10 @@
 ---
 type: Deliverables
-title: "Deliverables: every requirement of Link Cleaner, where it is met and how it is proved"
+title: "Deliverables: every requirement of Plainlink, where it is met and how it is proved"
 description: One row for each requirement of the brief and of the owner's kickoff answers, with its status, the phase of the plan that meets it and the proof.
 tags: [plan, kickoff]
 status: stable
-generated: { by: claude-code/2.1.318, at: 2026-11-04T06:58:18Z }
+generated: { by: claude-code/2.1.318, at: 2026-11-04T13:21:19Z }
 sources:
   - id: brief
     resource: ../BRIEF.md
@@ -63,3 +63,4 @@ The brief sets no deadline, so no row has a due date. A hard gate: no product co
 | R39. An accessibility check in CI (owner, 2026-11-04) | Met | Phase 17 | `tests/e2e/accessibility.spec.ts`: axe, every rule, light and dark, on the popup, the settings page and the welcome page; its first run found a real fault, fixed |
 | R40. Microsoft Edge Add-ons (owner, 2026-11-04) | Owner to do | Phase 17 | The Chrome zip from `npm run package`, submitted as [the maintenance guide](guides/maintenance.md) says |
 | R41. A key metric for every use case (owner, 2026-11-04) | Met | Phase 17 | `make trace`: UC-07 and UC-11 under DR-03, UC-08 to UC-10 under DR-04, UC-12 under GR-03 |
+| R42. A name and icon of its own: Plainlink (owner, 2026-11-04) | Met | Rebrand | Every user-facing name in four languages, the Firefox add-on id, the settings file format, the packages, the store text and images; `make gate`; a store search found no extension named Plainlink (a trademark search is the owner's) |

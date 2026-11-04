@@ -81,7 +81,7 @@ function makeThrowawayCertificate(): { key: Buffer; cert: Buffer } {
       "rsa:2048",
       "-nodes",
       "-subj",
-      "/CN=link-cleaner-test",
+      "/CN=plainlink-test",
       "-days",
       "1",
       "-keyout",

@@ -3,7 +3,7 @@ type: Method
 title: "Method: gated, skill-driven delivery"
 description: The gates this project moves through, the skill behind each one, and the build order.
 status: stable
-generated: { by: claude-code/2.1.316, at: 2026-11-01T19:39:42Z }
+generated: { by: claude-code/2.1.318, at: 2026-11-04T13:21:20Z }
 verified:
   - { by: human:nickharder, at: 2026-11-01T20:50:10Z }
 approved_sha256: f4a973c5aebf41167260d717c4f366a750f557b7de786a2588087a6b77055de5
@@ -19,7 +19,7 @@ both places.
 | Gate | Skill | Artifact |
 |---|---|---|
 | 0 | `kickoff` | `docs/PLAN.md`, this ladder adjusted to the project, `docs/DELIVERABLES.md` |
-| 1 | `audit-codebase` | `docs/AUDIT.md` (**hard gate**: no product code before it). Link Cleaner has no existing system, so the audit covers what it builds on: the Chrome and Firefox extension platforms (Manifest V3, `declarativeNetRequest` and its limits, permissions) and both stores' review policies |
+| 1 | `audit-codebase` | `docs/AUDIT.md` (**hard gate**: no product code before it). Plainlink has no existing system, so the audit covers what it builds on: the Chrome and Firefox extension platforms (Manifest V3, `declarativeNetRequest` and its limits, permissions) and both stores' review policies |
 | 2 | `define-personas` | `docs/USERS.md`, which reads [URL Cleaner's reviews](research/url-cleaner-reviews.md) as evidence, at the owner's request |
 | 3 | `plan-architecture` | `docs/ARCHITECTURE.md` |
 | 4 | `define-key-metrics` | `docs/KEY_METRICS.md` |
