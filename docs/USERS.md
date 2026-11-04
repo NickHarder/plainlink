@@ -4,7 +4,7 @@ title: "Users: who Plainlink is for, the moments it serves and what it refuses"
 description: The owner as the primary persona, five secondary users (three from URL Cleaner's reviews, the sharer and the power user) who mark the extension's trust boundaries, the pages and requests it refuses, the moments in a day of browsing and the twelve use cases that trace to them.
 tags: [users, gate]
 status: stable
-generated: { by: claude-code/2.1.318, at: 2026-11-04T13:21:20Z }
+generated: { by: claude-code/2.1.318, at: 2026-11-04T16:53:41Z }
 sources:
   - id: brief
     resource: ../BRIEF.md
@@ -41,7 +41,7 @@ the owner's request of 2026-11-02, for the owner to confirm. None of the six is 
 
 ## The setting
 
-- **What the product is:** a Manifest V3 extension for Chrome and Firefox that cleans tracking
+- **What the product is:** a Manifest V3 extension for Chrome (Firefox after the first release, DV-20 in [the architecture](ARCHITECTURE.md)) that cleans tracking
   parameters from every navigation before the request leaves the browser, skips redirect wrappers,
   offers "Copy clean link", and shows in a popup what it removed on this tab, with a per-site off
   switch and a per-site kept parameter[^brief][^plan]. Asked for on 2026-11-02 and not built:
@@ -547,6 +547,8 @@ until the user allows it; not probed in the audit, the architecture to confirm).
 
 ### UC-12: Use it on Firefox for Android
 
+- **Deferred (owner, 2026-11-04):** the first release is Chrome only; this use case waits on the
+  branch `browsers/firefox-edge` until after it ([DV-20](ARCHITECTURE.md)).
 - **Moment:** K.
 - **Questions:** "Is it cleaning on my phone too?"
 - **Data it needs, and where it lives:** the same bundled rule data, in Firefox for Android's

@@ -1,10 +1,10 @@
 /**
- * The build: bundles the background, the content script, the popup and, for Chrome, the offscreen
- * document and the welcome page with esbuild, copies their HTML and CSS and the icons, writes the
- * translations into `_locales/`, and writes each browser's manifest: `dist/`
- * for Chrome, `dist-firefox/` for Firefox. Run with `npm run build`. It reads nothing from the
+ * The build: bundles the background, the content script, the popup, the offscreen document and
+ * the welcome page with esbuild, copies their HTML and CSS and the icons, writes the translations
+ * into `_locales/`, and writes the Chrome manifest, all into `dist/`. Run with `npm run build`.
+ * Other browsers' builds live on the branch `browsers/firefox-edge` until after the Chrome release. It reads nothing from the
  * network and writes no static ruleset: the background writes the rules at install
- * (ARCHITECTURE.md, AD-01). The output is not minified, so both stores' reviewers read it as written.
+ * (ARCHITECTURE.md, AD-01). The output is not minified, so the store's reviewers read it as written.
  */
 import { copyFile, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -14,7 +14,7 @@ import { build } from "esbuild";
 import { buildRedirectRules } from "../src/core/dnr-rules.ts";
 import { BuildConfigurationError } from "../src/errors.ts";
 import { localeFilesFor } from "../src/i18n/locale-files.ts";
-import { buildChromeManifest, buildFirefoxManifest, iconSizesInPixels } from "../src/manifest.ts";
+import { buildChromeManifest, iconSizesInPixels } from "../src/manifest.ts";
 import { trackingRuleData } from "../src/rules/data.ts";
 
 /** Chrome's cap on dynamic redirect rules (docs/audit/performance.md, PERF-02). */
@@ -22,33 +22,11 @@ const dynamicRedirectRuleLimit = 5_000;
 
 const repositoryRoot = path.resolve(import.meta.dirname, "..");
 
-/** What differs between the two browsers' builds. */
-interface BrowserTarget {
-  readonly outputDirectoryName: string;
-  readonly esbuildTarget: string;
-  readonly hasOffscreenDocument: boolean;
-  readonly manifestFor: (extensionVersion: string) => object;
-  /** The browser the core is told it runs in (`LINK_CLEANER_BROWSER`, src/core/clean-url.ts). */
-  readonly browserName: "chrome" | "firefox";
-}
+/** The directory the build writes, relative to the repository root. */
+const outputDirectoryName = "dist";
 
-/** The two builds. */
-const browserTargets: readonly BrowserTarget[] = [
-  {
-    outputDirectoryName: "dist",
-    esbuildTarget: "chrome120",
-    hasOffscreenDocument: true,
-    manifestFor: buildChromeManifest,
-    browserName: "chrome",
-  },
-  {
-    outputDirectoryName: "dist-firefox",
-    esbuildTarget: "firefox140",
-    hasOffscreenDocument: false,
-    manifestFor: buildFirefoxManifest,
-    browserName: "firefox",
-  },
-];
+/** The oldest Chrome the bundles are compiled for. */
+const esbuildTarget = "chrome120";
 
 /** The version in package.json, which the manifest carries. */
 async function readPackageVersion(): Promise<string> {
@@ -72,42 +50,34 @@ async function bundleScript(
   scriptEntry: string,
   outputDirectory: string,
   format: "esm" | "iife",
-  browserTarget: BrowserTarget,
 ): Promise<void> {
   await build({
     entryPoints: [path.join(repositoryRoot, `src/${scriptEntry}.ts`)],
     outfile: path.join(outputDirectory, `${path.basename(scriptEntry)}.js`),
     bundle: true,
     format,
-    target: browserTarget.esbuildTarget,
-    define: { LINK_CLEANER_BROWSER: JSON.stringify(browserTarget.browserName) },
+    target: esbuildTarget,
+    define: { LINK_CLEANER_BROWSER: JSON.stringify("chrome") },
     minify: false,
     logLevel: "warning",
   });
 }
 
-/** Write one browser's build. */
-async function buildBrowserTarget(
-  browserTarget: BrowserTarget,
-  extensionVersion: string,
-): Promise<void> {
-  const outputDirectory = path.join(repositoryRoot, browserTarget.outputDirectoryName);
+/** Write the Chrome build into `dist/`. */
+async function buildChromeExtension(extensionVersion: string): Promise<void> {
+  const outputDirectory = path.join(repositoryRoot, outputDirectoryName);
   await rm(outputDirectory, { recursive: true, force: true });
   await mkdir(outputDirectory, { recursive: true });
-  await bundleScript("background", outputDirectory, "esm", browserTarget);
-  const pageScripts = browserTarget.hasOffscreenDocument
-    ? ["content", "popup/popup", "welcome/welcome", "offscreen"]
-    : ["content", "popup/popup", "welcome/welcome"];
+  await bundleScript("background", outputDirectory, "esm");
+  const pageScripts = ["content", "popup/popup", "welcome/welcome", "offscreen"];
   for (const pageScript of pageScripts) {
-    await bundleScript(pageScript, outputDirectory, "iife", browserTarget);
+    await bundleScript(pageScript, outputDirectory, "iife");
   }
   const copiedPageFiles: readonly (readonly [string, string])[] = [
     ["src/popup/popup.html", "popup.html"],
     ["src/popup/popup.css", "popup.css"],
     ["src/welcome/welcome.html", "welcome.html"],
-    ...(browserTarget.hasOffscreenDocument
-      ? [["src/offscreen.html", "offscreen.html"] as const]
-      : []),
+    ["src/offscreen.html", "offscreen.html"],
   ];
   for (const [sourceFile, builtFile] of copiedPageFiles) {
     await copyFile(path.join(repositoryRoot, sourceFile), path.join(outputDirectory, builtFile));
@@ -128,7 +98,7 @@ async function buildBrowserTarget(
       `${JSON.stringify(localeFile, null, 2)}\n`,
     );
   }
-  const manifest = browserTarget.manifestFor(extensionVersion);
+  const manifest = buildChromeManifest(extensionVersion);
   await writeFile(
     path.join(outputDirectory, "manifest.json"),
     `${JSON.stringify(manifest, null, 2)}\n`,
@@ -142,9 +112,7 @@ if (redirectRuleCount >= dynamicRedirectRuleLimit) {
     `The rule data builds ${redirectRuleCount} redirect rules, at or over Chrome's ${dynamicRedirectRuleLimit}; merge host rules before adding more.`,
   );
 }
-for (const browserTarget of browserTargets) {
-  await buildBrowserTarget(browserTarget, extensionVersion);
-}
+await buildChromeExtension(extensionVersion);
 console.log(
-  `build: dist/ and dist-firefox/ written for Plainlink ${extensionVersion}; ${redirectRuleCount} redirect rules of Chrome's ${dynamicRedirectRuleLimit}`,
+  `build: dist/ written for Plainlink ${extensionVersion}; ${redirectRuleCount} redirect rules of Chrome's ${dynamicRedirectRuleLimit}`,
 );

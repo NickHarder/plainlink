@@ -1,13 +1,13 @@
 /**
  * The icons: one PNG per size the stores and the toolbar ask for, at exactly that size, named by
- * both manifests and copied into both builds.
+ * the manifest and copied into the build.
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { buildChromeManifest, buildFirefoxManifest, iconSizesInPixels } from "../src/manifest.ts";
+import { buildChromeManifest, iconSizesInPixels } from "../src/manifest.ts";
 
 const repositoryRoot = path.resolve(import.meta.dirname, "..");
 
@@ -25,22 +25,17 @@ describe("the icons", () => {
     expect(iconSizesInPixels).toEqual([16, 32, 48, 128]);
   });
 
-  it.each([
-    ["Chrome", buildChromeManifest("1.0.0")],
-    ["Firefox", buildFirefoxManifest("1.0.0")],
-  ])(
-    "[GR-03] are named by the %s manifest, for the extension and its toolbar button",
-    (_browser, manifest) => {
-      const expectedIcons = Object.fromEntries(
-        iconSizesInPixels.map((size) => [String(size), `icons/icon-${size}.png`]),
-      );
-      expect(manifest.icons).toEqual(expectedIcons);
-      expect(manifest.action.default_icon).toEqual(expectedIcons);
-    },
-  );
+  it("[GR-03] are named by the manifest, for the extension and its toolbar button", () => {
+    const manifest = buildChromeManifest("1.0.0");
+    const expectedIcons = Object.fromEntries(
+      iconSizesInPixels.map((size) => [String(size), `icons/icon-${size}.png`]),
+    );
+    expect(manifest.icons).toEqual(expectedIcons);
+    expect(manifest.action.default_icon).toEqual(expectedIcons);
+  });
 
   it.each(
-    ["dist", "dist-firefox"].flatMap((builtDirectory) =>
+    ["dist"].flatMap((builtDirectory) =>
       [16, 32, 48, 128].map((size) => [builtDirectory, size] as const),
     ),
   )("[GR-03] %s holds a %i px PNG", (builtDirectory, size) => {

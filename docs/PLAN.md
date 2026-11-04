@@ -4,7 +4,7 @@ title: "Plan: Plainlink, from the brief to two stores"
 description: The phases that take Plainlink from an empty starter to a Chrome and Firefox extension that strips tracking from links, each with its tests, its proof and where the owner acts.
 tags: [plan, kickoff]
 status: stable
-generated: { by: claude-code/2.1.318, at: 2026-11-04T13:36:08Z }
+generated: { by: claude-code/2.1.318, at: 2026-11-04T16:53:40Z }
 sources:
   - id: brief
     resource: ../BRIEF.md
@@ -56,8 +56,8 @@ Not verified here, and checked first in the phase that needs it: Firefox's suppo
 | Decision | Choice |
 |---|---|
 | Rule list | Our own, small, every entry covered by a corpus test; revisit if coverage lacks |
-| Publishing | Publish: Chrome Web Store, and Firefox Add-ons since Firefox is in scope |
-| Browsers | Chrome **and** Firefox |
+| Publishing | Publish: Chrome Web Store first; Firefox Add-ons and Microsoft Edge Add-ons after the Chrome release (2026-11-04) |
+| Browsers | Chrome **and** Firefox; from 2026-11-04, Chrome only for the first release, with Firefox, Firefox for Android and Edge kept on the branch `browsers/firefox-edge` until after it (ARCHITECTURE.md, DV-20) |
 | Bundler | esbuild |
 | Name and icon (2026-11-04) | Plainlink, with a web address (a pill holding "://") whose tracking tail scissors snip off; "Link Cleaner" is taken several times over in both stores. The repository keeps its name `link-cleaner` until the owner renames it |
 | Out-of-scope wrappers | t.co, lnkd.in, bit.ly and other server-side shorteners: unwrapping them means fetching them, which is the tracking[^brief] |
