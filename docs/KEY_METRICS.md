@@ -1,10 +1,10 @@
 ---
 type: Key Metrics
-title: "Key metrics: what proves Link Cleaner keeps its promise, measured without watching anyone"
+title: "Key metrics: what proves Plainlink keeps its promise, measured without watching anyone"
 description: The north star, four drivers and three guardrails that prove the promise to the owner in USERS.md, each a pass rate or a count from the vitest corpus and the Playwright browser tests, since the extension collects no usage data by design.
 tags: [metrics, gate]
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-01T20:52:10Z }
+generated: { by: claude-code/2.1.318, at: 2026-11-04T13:21:19Z }
 sources:
   - id: brief
     resource: ../BRIEF.md
@@ -25,13 +25,13 @@ verified:
 approved_sha256: e2ca72f888d74acefa66cce48ec4d87fdc1d10cffe6b64735793225baef0fedb
 ---
 
-# Key metrics: Link Cleaner
+# Key metrics: Plainlink
 
 **How to read this draft.** The promise to P-01 is that every link they open lands clean in the
 address bar without their doing anything, and that they can see what was taken off[^users]. Each
 metric below proves a part of that promise. Every card is a concept under [metrics/](metrics/index.md).
 
-**No metric uses data about users.** Link Cleaner has no telemetry by design: nothing leaves the
+**No metric uses data about users.** Plainlink has no telemetry by design: nothing leaves the
 machine, no analytics, no account (R11, TB-05)[^brief][^architecture]. So no metric here counts
 installs, clicks, active users, cleanings in the wild or satisfaction. Every metric is measured on
 our own corpus and our own browser tests, run against a local server: the vitest tables under
@@ -105,7 +105,7 @@ starts; the metric cards then link to it in place of their "not measured yet" li
 | Store installs and ratings | No listing exists until Phase 7. They are the store's data, not ours, and could inform after publishing, but they move with marketing as much as with quality and decide nothing about a commit. The owner may add one as an outside signal then, never as a gate |
 | Satisfaction, uninstrumented ("it works for me") | Nobody can audit it from a dashboard, and URL Cleaner's reviews show that "doesn't work" arrives without saying what was tried[^users] |
 | Raw request or navigation counts | There is no server of ours; a test's navigation count is the size of the corpus, which GR-02 already reads with meaning |
-| Token counts | Link Cleaner makes no model call; a token count is no product metric for it |
+| Token counts | Plainlink makes no model call; a token count is no product metric for it |
 | A share of tracking names removed, over names | It reads better than the address bar looks (the p^k gap); NS-01 counts URLs instead |
 | Navigation latency as a gated metric | The audit advised no timing test in the gate (PERF-01); the architecture keeps a budget of 20 ms median added, checked by hand with `p06-wrapper-click-perf.mjs` when the rule shape changes[^audit][^architecture]. It stays a budget, not a metric with an automated source |
 | Firefox pass rates | Nothing drives Firefox yet; Phase 6's spike decides. If it finds a route, NS-01, DR-01 and DR-02 each gain a Firefox series, never pooled with Chromium's |

@@ -1,10 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-  <title>Link Cleaner</title>
+  <title>Plainlink</title>
   <rect x="4" y="4" width="120" height="120" rx="28" fill="#0b6e4f"/>
-  <g fill="none" stroke="#ffffff" stroke-width="12" stroke-linecap="round" transform="translate(-6 8) rotate(-45 64 64)">
-    <rect x="22" y="49" width="46" height="30" rx="15"/>
-    <rect x="60" y="49" width="46" height="30" rx="15"/>
-  </g>
-  <circle cx="96" cy="32" r="17" fill="#5fd3a6"/>
-  <path d="M87 32 l6 6 l12 -13" fill="none" stroke="#0b6e4f" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- The link that stays, rising; the tracking tail trimmed off it and falling away. -->
+  <line x1="28" y1="88" x2="74" y2="46" stroke="#ffffff" stroke-width="15" stroke-linecap="round"/>
+  <line x1="91" y1="52" x2="101" y2="66" stroke="#5fd3a6" stroke-width="13" stroke-linecap="round"/>
+  <circle cx="86" cy="34" r="3.5" fill="#5fd3a6"/>
+  <circle cx="98" cy="40" r="3" fill="#5fd3a6" fill-opacity="0.7"/>
 </svg>

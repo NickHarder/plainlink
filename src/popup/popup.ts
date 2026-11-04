@@ -495,7 +495,7 @@ async function showPopup(): Promise<void> {
       return navigator.clipboard.writeText(cleanPageLink).then(
         () => true,
         (clipboardError: unknown) => {
-          console.error("Link Cleaner: the clipboard refused the page's link", clipboardError);
+          console.error("Plainlink: the clipboard refused the page's link", clipboardError);
           return false;
         },
       );
@@ -513,7 +513,7 @@ function downloadSettingsFile(siteSettings: SiteSettings): void {
   const blobAddress = URL.createObjectURL(fileBlob);
   const downloadLink = document.createElement("a");
   downloadLink.href = blobAddress;
-  downloadLink.download = "link-cleaner-settings.json";
+  downloadLink.download = "plainlink-settings.json";
   downloadLink.click();
   setTimeout(() => URL.revokeObjectURL(blobAddress), 10_000);
 }

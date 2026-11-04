@@ -85,7 +85,7 @@ export function buildChromeManifest(extensionVersion: string): ChromeManifest {
     },
     action: {
       default_popup: "popup.html",
-      default_title: "Link Cleaner",
+      default_title: "Plainlink",
       default_icon: iconFilesBySize,
     },
     content_scripts: [
@@ -116,7 +116,7 @@ export interface FirefoxManifest extends Omit<ChromeManifest, "background"> {
  * The add-on's id on Firefox Add-ons. It is permanent once the add-on is listed: the owner
  * confirms it before the first submission (docs/PLAN.md, Phase 7).
  */
-const firefoxAddOnId = "link-cleaner@nickharder.github.io";
+const firefoxAddOnId = "plainlink@nickharder.github.io";
 
 /**
  * Build the Firefox manifest for a given version: Chrome's, with the background as an event page,

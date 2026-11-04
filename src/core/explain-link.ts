@@ -1,5 +1,5 @@
 /**
- * "Test a link": what Link Cleaner would make of a link the user pastes, and which names it would
+ * "Test a link": what Plainlink would make of a link the user pastes, and which names it would
  * remove, the same way "Copy clean link" does (the off switch ignored, names kept on a site kept).
  */
 import type { TrackingRuleData } from "../rules/data.ts";

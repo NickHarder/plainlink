@@ -1,10 +1,10 @@
 ---
 type: Plan
-title: "Plan: Link Cleaner, from the brief to two stores"
-description: The phases that take Link Cleaner from an empty starter to a Chrome and Firefox extension that strips tracking from links, each with its tests, its proof and where the owner acts.
+title: "Plan: Plainlink, from the brief to two stores"
+description: The phases that take Plainlink from an empty starter to a Chrome and Firefox extension that strips tracking from links, each with its tests, its proof and where the owner acts.
 tags: [plan, kickoff]
 status: stable
-generated: { by: claude-code/2.1.318, at: 2026-11-04T06:35:56Z }
+generated: { by: claude-code/2.1.318, at: 2026-11-04T13:21:20Z }
 sources:
   - id: brief
     resource: ../BRIEF.md
@@ -19,16 +19,16 @@ approved_sha256: bd6656d8b87ecbe3d6a6b6b95dac3c8dd3cbbbf8dd518850627dfd7ef86da2a
 
 # Context
 
-Link Cleaner is a Manifest V3 browser extension that removes tracking from links automatically:
+Plainlink is a Manifest V3 browser extension that removes tracking from links automatically:
 tracking parameters gone before the request leaves the browser, redirect wrappers skipped, a "Copy
 clean link" menu item, a popup with a per-tab count and a per-site off switch, and nothing leaving
 the user's machine[^brief]. The brief sets no deadline; this plan's dates are effort in hours, not
 calendar days.
 
-The owner asked at kickoff that Link Cleaner **set itself apart from URL Cleaner and do what it does
+The owner asked at kickoff that Plainlink **set itself apart from URL Cleaner and do what it does
 not**[^owner]. Its store reviews[^reviews] name three gaps, and each is a requirement below:
 
-| URL Cleaner's gap (from its reviews) | What Link Cleaner does | Phase |
+| URL Cleaner's gap (from its reviews) | What Plainlink does | Phase |
 |---|---|---|
 | Cleans only what you copy; "still garbage in the address bar" (13 of 15 found it helpful) | Cleans every navigation in the network stack, so the address bar is clean | 1, 2 |
 | "Doesn't work" / "fails to get rid of UTM", with no way to check | A tested corpus, green before every push, and a popup that lists what it removed on this tab | 2, 4 |
@@ -59,6 +59,7 @@ Not verified here, and checked first in the phase that needs it: Firefox's suppo
 | Publishing | Publish: Chrome Web Store, and Firefox Add-ons since Firefox is in scope |
 | Browsers | Chrome **and** Firefox |
 | Bundler | esbuild |
+| Name and icon (2026-11-04) | Plainlink, with a rising line whose tracking tail is trimmed off; "Link Cleaner" is taken several times over in both stores. The repository keeps its name `link-cleaner` until the owner renames it |
 | Out-of-scope wrappers | t.co, lnkd.in, bit.ly and other server-side shorteners: unwrapping them means fetching them, which is the tracking[^brief] |
 | Differentiation from URL Cleaner | Clean address bar, visible proof it worked, per-site parameter exemptions[^owner] |
 

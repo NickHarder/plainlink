@@ -1,5 +1,5 @@
 /**
- * The welcome page, opened once on a first install: what Link Cleaner does, why it asks to read
+ * The welcome page, opened once on a first install: what Plainlink does, why it asks to read
  * and change data on every site, what to do when a site breaks, and the shortcut. All its words
  * come from the translations, in the browser's language.
  */

@@ -149,7 +149,7 @@ try {
       background:linear-gradient(160deg,#0b6e4f,#0a4f3a);color:#fff}
     h1{margin:0 0 6px;font-size:34px} p{margin:0;font-size:17px;line-height:1.35;opacity:.92}
     </style><img alt="" width="96" height="96" src="data:image/png;base64,${iconBytes.toString("base64")}">
-    <div><h1>Link Cleaner</h1><p>Tracking removed from every link. Nothing leaves your device.</p></div></html>`);
+    <div><h1>Plainlink</h1><p>Tracking removed from every link. Nothing leaves your device.</p></div></html>`);
   await framingPage.screenshot({ path: path.join(storeDirectory, "promo-tile-440x280.png") });
 } finally {
   await extensionContext.close();

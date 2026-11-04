@@ -1,4 +1,4 @@
-/** "Test a link": what Link Cleaner would make of a pasted link, and what it would remove. */
+/** "Test a link": what Plainlink would make of a pasted link, and what it would remove. */
 import { describe, expect, it } from "vitest";
 
 import { explainLink } from "../../src/core/explain-link.ts";
