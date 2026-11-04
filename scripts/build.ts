@@ -1,6 +1,7 @@
 /**
  * The build: bundles the background, the content script, the popup and, for Chrome, the offscreen
- * document with esbuild, copies their HTML and CSS and the icons, and writes each browser's manifest: `dist/`
+ * document and the welcome page with esbuild, copies their HTML and CSS and the icons, writes the
+ * translations into `_locales/`, and writes each browser's manifest: `dist/`
  * for Chrome, `dist-firefox/` for Firefox. Run with `npm run build`. It reads nothing from the
  * network and writes no static ruleset: the background writes the rules at install
  * (ARCHITECTURE.md, AD-01). The output is not minified, so both stores' reviewers read it as written.
@@ -12,6 +13,7 @@ import { build } from "esbuild";
 
 import { buildRedirectRules } from "../src/core/dnr-rules.ts";
 import { BuildConfigurationError } from "../src/errors.ts";
+import { localeFilesFor } from "../src/i18n/locale-files.ts";
 import { buildChromeManifest, buildFirefoxManifest, iconSizesInPixels } from "../src/manifest.ts";
 import { trackingRuleData } from "../src/rules/data.ts";
 
@@ -94,14 +96,15 @@ async function buildBrowserTarget(
   await mkdir(outputDirectory, { recursive: true });
   await bundleScript("background", outputDirectory, "esm", browserTarget);
   const pageScripts = browserTarget.hasOffscreenDocument
-    ? ["content", "popup/popup", "offscreen"]
-    : ["content", "popup/popup"];
+    ? ["content", "popup/popup", "welcome/welcome", "offscreen"]
+    : ["content", "popup/popup", "welcome/welcome"];
   for (const pageScript of pageScripts) {
     await bundleScript(pageScript, outputDirectory, "iife", browserTarget);
   }
   const copiedPageFiles: readonly (readonly [string, string])[] = [
     ["src/popup/popup.html", "popup.html"],
     ["src/popup/popup.css", "popup.css"],
+    ["src/welcome/welcome.html", "welcome.html"],
     ...(browserTarget.hasOffscreenDocument
       ? [["src/offscreen.html", "offscreen.html"] as const]
       : []),
@@ -115,6 +118,14 @@ async function buildBrowserTarget(
     await copyFile(
       path.join(repositoryRoot, "src/icons", iconFileName),
       path.join(outputDirectory, "icons", iconFileName),
+    );
+  }
+  for (const [language, localeFile] of Object.entries(localeFilesFor("en"))) {
+    const localeDirectory = path.join(outputDirectory, "_locales", language);
+    await mkdir(localeDirectory, { recursive: true });
+    await writeFile(
+      path.join(localeDirectory, "messages.json"),
+      `${JSON.stringify(localeFile, null, 2)}\n`,
     );
   }
   const manifest = browserTarget.manifestFor(extensionVersion);

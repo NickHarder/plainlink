@@ -7,6 +7,7 @@
 /** The fields of the manifest this project writes. */
 export interface ChromeManifest {
   readonly manifest_version: 3;
+  readonly default_locale: string;
   readonly name: string;
   readonly version: string;
   readonly description: string;
@@ -53,9 +54,12 @@ export interface ContentScriptEntry {
 export function buildChromeManifest(extensionVersion: string): ChromeManifest {
   return {
     manifest_version: 3,
-    name: "Link Cleaner",
+    // The name, the description and the shortcut's text come from the translations
+    // (src/i18n/messages.ts), which the build writes into _locales/.
+    default_locale: "en",
+    name: "__MSG_extensionName__",
     version: extensionVersion,
-    description: "Removes tracking from links automatically. Nothing leaves your machine.",
+    description: "__MSG_extensionDescription__",
     // Each permission, and why: rewriting navigations (declarativeNetRequestWithHostAccess); seeing
     // the browser's own redirect for the popup's list (webRequest, AD-05); the menu item
     // (contextMenus); settings and the tally (storage); the clipboard (offscreen, clipboardWrite,
@@ -76,7 +80,7 @@ export function buildChromeManifest(extensionVersion: string): ChromeManifest {
     commands: {
       "copy-clean-page-link": {
         suggested_key: { default: "Alt+Shift+C" },
-        description: "Copy the clean link of this page",
+        description: "__MSG_commandCopyPageLink__",
       },
     },
     action: {
