@@ -6,11 +6,12 @@
  * - removes its `ping` attribute, so the click sends no tracking beacon;
  * - caps its referrer policy, so another site learns only this page's origin (AD-10).
  * Links a page adds later are handled the moment they are pressed, focused or touched, before the
- * click. It does nothing on a site the user turned off. It sends nothing anywhere and reads
+ * click. It does nothing on a site the user turned off, or anywhere while cleaning is paused. It sends nothing anywhere and reads
  * nothing but the links themselves and the extension's settings.
  */
 
 import { trimmedReferrerPolicy } from "./core/link-privacy.ts";
+import { parsePreferences, preferencesStorageKey } from "./core/preferences.ts";
 import { rewriteLink } from "./core/rewrite.ts";
 import {
   defaultSiteSettings,
@@ -76,8 +77,12 @@ for (const eventName of ["mousedown", "touchstart", "keydown", "focusin"]) {
 async function startCleaningLinks(): Promise<void> {
   const storedItems = await chrome.storage.local.get(siteSettingsStorageKey);
   const siteSettings = parseSiteSettings(storedItems[siteSettingsStorageKey]);
+  const preferences = parsePreferences(
+    (await chrome.storage.local.get(preferencesStorageKey))[preferencesStorageKey],
+  );
   currentSiteSettings = siteSettings;
-  isThisSiteOff = isSiteOff(siteSettings, location.hostname);
+  // Paused everywhere is off here too: the page's links are left as they are.
+  isThisSiteOff = preferences.isPaused || isSiteOff(siteSettings, location.hostname);
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", cleanEveryLink, { once: true });
   } else {

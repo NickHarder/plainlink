@@ -9,6 +9,13 @@
 
 import { cleanForSite } from "../core/clean-url.ts";
 import { buildPopupView, type PopupView } from "../core/popup-view.ts";
+import {
+  lifetimeCleanedCountStorageKey,
+  type Preferences,
+  parseLifetimeCount,
+  parsePreferences,
+  preferencesStorageKey,
+} from "../core/preferences.ts";
 import { rewriteLink } from "../core/rewrite.ts";
 import {
   customNameRefusal,
@@ -63,6 +70,8 @@ interface PopupActions {
   readonly copyPageLink: () => Promise<boolean>;
   readonly removeCustomName: (parameterName: string) => void;
   readonly exportSettings: () => void;
+  readonly togglePause: () => void;
+  readonly setCountOnButton: (showsCountOnButton: boolean) => void;
   readonly importSettingsFrom: (fileText: string) => void;
 }
 
@@ -195,10 +204,43 @@ function keptNamesList(popupView: PopupView, popupActions: PopupActions): HTMLEl
   return section;
 }
 
+/** The pause switch, the running total and the count-on-button choice. */
+function preferencesSection(
+  preferences: Preferences,
+  lifetimeCount: number,
+  popupActions: PopupActions,
+): HTMLElement {
+  const section = document.createElement("section");
+  const totalLine = document.createElement("p");
+  totalLine.append(
+    elementWithText("strong", String(lifetimeCount), "lifetime-count"),
+    elementWithText("span", " links cleaned since you installed Link Cleaner"),
+  );
+  const pauseSwitch = elementWithText(
+    "button",
+    preferences.isPaused ? "Resume cleaning" : "Pause everywhere",
+    "pause-switch",
+  );
+  pauseSwitch.addEventListener("click", popupActions.togglePause);
+  const countCheckbox = document.createElement("input");
+  countCheckbox.type = "checkbox";
+  countCheckbox.checked = preferences.showsCountOnButton;
+  countCheckbox.dataset.testid = "count-on-button";
+  countCheckbox.addEventListener("change", () =>
+    popupActions.setCountOnButton(countCheckbox.checked),
+  );
+  const countLabel = document.createElement("label");
+  countLabel.append(countCheckbox, document.createTextNode(" Show this tab's count on the button"));
+  section.append(totalLine, pauseSwitch, countLabel);
+  return section;
+}
+
 /** Render the view: this tab's part, then the settings that hold everywhere. */
 function renderPopup(
   popupView: PopupView,
   customNames: readonly string[],
+  preferences: Preferences,
+  lifetimeCount: number,
   popupActions: PopupActions,
 ): void {
   const root = document.getElementById("popup-root");
@@ -208,13 +250,22 @@ function renderPopup(
   root.replaceChildren(
     elementWithText("h1", isSettingsPage ? "Link Cleaner settings" : "Link Cleaner"),
   );
+  if (preferences.isPaused) {
+    root.append(
+      elementWithText("p", "Paused: Link Cleaner is not cleaning anything.", "paused-notice"),
+    );
+  }
   if (!isSettingsPage) {
     const tabSection = document.createElement("section");
     root.append(tabSection);
     renderTabSection(tabSection, popupView, popupActions);
     root.append(document.createElement("hr"));
   }
-  root.append(customNamesSection(customNames, popupActions), settingsFileSection(popupActions));
+  root.append(
+    preferencesSection(preferences, lifetimeCount, popupActions),
+    customNamesSection(customNames, popupActions),
+    settingsFileSection(popupActions),
+  );
 }
 
 /** Render what concerns this tab, with its controls wired to the settings. */
@@ -307,7 +358,19 @@ async function showPopup(): Promise<void> {
   const saveAndShow = (updatedSettings: SiteSettings): void => {
     void chrome.storage.local.set({ [siteSettingsStorageKey]: updatedSettings }).then(showPopup);
   };
-  renderPopup(popupView, siteSettings.customParameters, {
+  const storedPreferences = await chrome.storage.local.get([
+    preferencesStorageKey,
+    lifetimeCleanedCountStorageKey,
+  ]);
+  const preferences = parsePreferences(storedPreferences[preferencesStorageKey]);
+  const lifetimeCount = parseLifetimeCount(storedPreferences[lifetimeCleanedCountStorageKey]);
+  const savePreferencesAndShow = (updatedPreferences: Preferences): void => {
+    void chrome.storage.local.set({ [preferencesStorageKey]: updatedPreferences }).then(showPopup);
+  };
+  renderPopup(popupView, siteSettings.customParameters, preferences, lifetimeCount, {
+    togglePause: () => savePreferencesAndShow({ ...preferences, isPaused: !preferences.isPaused }),
+    setCountOnButton: (showsCountOnButton) =>
+      savePreferencesAndShow({ ...preferences, showsCountOnButton }),
     toggleSite: () =>
       saveAndShow(
         popupView.kind === "site-off"

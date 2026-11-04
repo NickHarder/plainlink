@@ -6,6 +6,7 @@
  */
 
 import type { TrackingRuleData } from "../rules/data.ts";
+import { defaultPreferences, type Preferences } from "./preferences.ts";
 import { defaultSiteSettings, type SiteSettings } from "./settings.ts";
 import {
   type EffectiveHostRule,
@@ -94,16 +95,22 @@ export function buildRedirectRules(
 }
 
 /**
- * Build the whole dynamic ruleset: the redirect rules, and an allow rule for the sites turned off.
+ * Build the whole dynamic ruleset: the redirect rules, and an allow rule for the sites turned off;
+ * nothing at all while the user has paused cleaning everywhere.
  *
  * @param ruleData - The whole rule data.
  * @param siteSettings - The user's validated settings.
+ * @param preferences - The user's preferences; cleaning on by default.
  * @returns The rules, ready for `updateDynamicRules`.
  */
 export function buildDynamicRules(
   ruleData: TrackingRuleData,
   siteSettings: SiteSettings,
+  preferences: Preferences = defaultPreferences,
 ): chrome.declarativeNetRequest.Rule[] {
+  if (preferences.isPaused) {
+    return [];
+  }
   const redirectRules = buildRedirectRules(ruleData, siteSettings);
   if (siteSettings.disabledHosts.length === 0) {
     return redirectRules;
