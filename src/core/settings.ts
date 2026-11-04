@@ -8,6 +8,8 @@
  */
 import * as z from "zod/mini";
 
+import { translate } from "../i18n/messages.ts";
+
 /** The `storage.local` key the settings live under. */
 export const siteSettingsStorageKey = "siteSettings";
 
@@ -52,8 +54,8 @@ const namesTooCommonToRemoveEverywhere: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * Why a name cannot be added to the user's own list, in words for the popup, or `undefined` when
- * it can (UC-07: a refusal is always said, never silent).
+ * Why a name cannot be added to the user's own list, in the browser's language (English outside
+ * the extension), or `undefined` when it can (UC-07: a refusal is always said, never silent).
  *
  * @param siteSettings - The current settings.
  * @param parameterName - The name as typed.
@@ -67,22 +69,22 @@ export function customNameRefusal(
 ): string | undefined {
   const trimmedName = parameterName.trim();
   if (trimmedName === "") {
-    return "Type a parameter name first.";
+    return translate("refusalTypeAName");
   }
   if (!parameterNamePattern.test(trimmedName)) {
-    return `${trimmedName} is not a parameter name: no spaces, &, =, #, ? or *.`;
+    return translate("refusalNotAName", trimmedName);
   }
   if (namesTooCommonToRemoveEverywhere.has(trimmedName)) {
-    return `${trimmedName} is used by many sites to work, so it cannot be removed everywhere.`;
+    return translate("refusalTooCommon", trimmedName);
   }
   if (ruleData.globalParameters.some((parameter) => parameter.name === trimmedName)) {
-    return `${trimmedName} is already removed everywhere.`;
+    return translate("refusalBuiltIn", trimmedName);
   }
   if (siteSettings.customParameters.includes(trimmedName)) {
-    return `${trimmedName} is already on your list.`;
+    return translate("refusalOnYourList", trimmedName);
   }
   if (siteSettings.customParameters.length >= maximumCustomParameters) {
-    return `Your list is full at ${maximumCustomParameters} names; remove one first.`;
+    return translate("refusalListFull", String(maximumCustomParameters));
   }
   return undefined;
 }

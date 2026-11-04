@@ -5,6 +5,7 @@
  * settings would not keep exactly (UC-11, P-06: an import never silently drops or alters a
  * setting), and the popup names everything it would set before anything changes.
  */
+import { translate } from "../i18n/messages.ts";
 import {
   normalizedHostName,
   parseSiteSettings,
@@ -57,12 +58,12 @@ export function parseSettingsFile(fileText: string): SettingsFileResult {
     !("format" in parsedJson) ||
     parsedJson.format !== settingsFileFormat
   ) {
-    return { isValid: false, reason: "This is not a Link Cleaner settings file." };
+    return { isValid: false, reason: translate("fileNotSettings") };
   }
   if (!("version" in parsedJson) || parsedJson.version !== settingsFileVersion) {
     return {
       isValid: false,
-      reason: "This settings file is from another version of Link Cleaner.",
+      reason: translate("fileOtherVersion"),
     };
   }
   const storedSettings = "settings" in parsedJson ? parsedJson.settings : undefined;
@@ -71,21 +72,20 @@ export function parseSettingsFile(fileText: string): SettingsFileResult {
     storedSettings === null ||
     Array.isArray(storedSettings)
   ) {
-    return { isValid: false, reason: "This settings file holds no settings." };
+    return { isValid: false, reason: translate("fileNoSettings") };
   }
   const strictResult = storedSiteSettingsSchema.safeParse({ disabledHosts: [], ...storedSettings });
   if (!strictResult.success) {
     return {
       isValid: false,
-      reason: "This settings file holds something Link Cleaner does not know. Nothing was changed.",
+      reason: translate("fileUnknownContent"),
     };
   }
   const settings = parseSiteSettings(strictResult.data);
   if (!keepsEveryEntry(strictResult.data, settings)) {
     return {
       isValid: false,
-      reason:
-        "This settings file holds a site or a parameter Link Cleaner would not keep, or more than it allows. Nothing was changed.",
+      reason: translate("fileWouldDrop"),
     };
   }
   return { isValid: true, settings };
@@ -134,16 +134,18 @@ function keepsEveryEntry(
 export function summaryOfSettings(siteSettings: SiteSettings): string {
   const sitesOff =
     siteSettings.disabledHosts.length === 0
-      ? "no site turned off"
-      : `turned off on ${siteSettings.disabledHosts.join(", ")}`;
+      ? translate("summaryNoSiteOff")
+      : translate("summarySitesOff", siteSettings.disabledHosts.join(", "));
   const keptEntries = Object.entries(siteSettings.keptParameters);
   const kept =
     keptEntries.length === 0
-      ? "no parameter kept"
-      : keptEntries.map(([host, names]) => `${names.join(", ")} kept on ${host}`).join("; ");
+      ? translate("summaryNoKept")
+      : keptEntries
+          .map(([host, names]) => translate("summaryKept", names.join(", "), host))
+          .join("; ");
   const ownNames =
     siteSettings.customParameters.length === 0
-      ? "no parameter of your own"
-      : `${siteSettings.customParameters.join(", ")} removed everywhere`;
+      ? translate("summaryNoOwn")
+      : translate("summaryOwn", siteSettings.customParameters.join(", "));
   return [sitesOff, kept, ownNames].join("; ");
 }

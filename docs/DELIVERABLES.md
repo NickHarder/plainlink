@@ -4,7 +4,7 @@ title: "Deliverables: every requirement of Link Cleaner, where it is met and how
 description: One row for each requirement of the brief and of the owner's kickoff answers, with its status, the phase of the plan that meets it and the proof.
 tags: [plan, kickoff]
 status: stable
-generated: { by: claude-code/2.1.318, at: 2026-11-04T06:35:56Z }
+generated: { by: claude-code/2.1.318, at: 2026-11-04T06:58:18Z }
 sources:
   - id: brief
     resource: ../BRIEF.md
@@ -56,9 +56,9 @@ The brief sets no deadline, so no row has a due date. A hard gate: no product co
 | R32. An optional count on the toolbar button, off by default (owner, 2026-11-04) | Met | Phase 14 | `tests/e2e/preferences.spec.ts`: on, the button shows 2 after two cleanings; off, nothing (15 of 15 runs after the navigation fix) |
 | R33. Pause everywhere (owner, 2026-11-04) | Met | Phase 14 | `tests/core/preferences.test.ts` (no rule while paused); `tests/e2e/preferences.spec.ts`: paused, the server sees the tracked URL; resumed, it is cleaned |
 | R34. Every site setting managed in one place (owner, 2026-11-04) | Met | Phase 14 | `tests/e2e/settings-page.spec.ts`: sites turned off and kept names listed and undone from the settings page |
-| R35. Copy selected text with every link cleaned (owner, 2026-11-04) | Met differently: Chrome hands the selection over with line breaks turned into spaces (DV-19) | Phase 15 | `tests/core/clean-text.test.ts`; the selection case of `tests/e2e/copy.spec.ts` |
+| R35. Copy selected text with every link cleaned (owner, 2026-11-04) | Met | Phase 15 | `tests/core/clean-text.test.ts`; the selection case of `tests/e2e/copy.spec.ts`; 2026-11-04: line breaks kept, the selection read from the page (DV-19 closed), the multi-line case of `tests/e2e/copy.spec.ts` |
 | R36. A welcome page on install (owner, 2026-11-04) | Met | Phase 16 | `tests/e2e/welcome.spec.ts`: it opens on install, explains the access asked for, and names the shortcut; seen to fail with the opening removed |
-| R37. Spanish, German and French (owner, 2026-11-04) | Met differently: the sentences the core builds stay English (DV-18); the translations wait for a native speaker's read | Phase 16 | `tests/i18n.test.ts`: every language has every message with the same substitutions; `tests/e2e/welcome.spec.ts`: the popup in German |
+| R37. Spanish, German and French (owner, 2026-11-04) | Met differently: the translations wait for a native speaker's read | Phase 16 | `tests/i18n.test.ts`: every language has every message with the same substitutions; `tests/e2e/welcome.spec.ts`: the popup in German; 2026-11-04: the core's sentences are translated too (DV-18 closed), a German refusal in `tests/e2e/welcome.spec.ts` |
 | R38. Store screenshots and a promo tile (owner, 2026-11-04) | Met | Phase 17 | `npm run store-images` writes four 1280×800 screenshots and the 440×280 tile into `store/` from the built extension; the owner approves them |
 | R39. An accessibility check in CI (owner, 2026-11-04) | Met | Phase 17 | `tests/e2e/accessibility.spec.ts`: axe, every rule, light and dark, on the popup, the settings page and the welcome page; its first run found a real fault, fixed |
 | R40. Microsoft Edge Add-ons (owner, 2026-11-04) | Owner to do | Phase 17 | The Chrome zip from `npm run package`, submitted as [the maintenance guide](guides/maintenance.md) says |
