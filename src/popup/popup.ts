@@ -52,6 +52,14 @@ async function tabOfPopup(): Promise<chrome.tabs.Tab | undefined> {
   return activeTab;
 }
 
+/**
+ * Name a button for screen readers and voice control by its visible text and what it acts on,
+ * "Keep here: si on www.youtube.com": the name starts with the words a user sees and says.
+ */
+function nameButtonFor(button: HTMLElement, actedOn: string): void {
+  button.setAttribute("aria-label", `${button.textContent ?? ""}: ${actedOn}`);
+}
+
 /** Make an element with text and an optional test id. */
 function elementWithText(tagName: string, text: string, testId?: string): HTMLElement {
   const element = document.createElement(tagName);
@@ -95,7 +103,7 @@ function customNamesSection(
     const item = document.createElement("li");
     const removeButton = elementWithText("button", translate("remove"), "remove-custom-name");
     removeButton.classList.add("inline");
-    removeButton.setAttribute("aria-label", translate("stopRemovingName", customName));
+    nameButtonFor(removeButton, customName);
     removeButton.addEventListener("click", () => popupActions.removeCustomName(customName));
     item.append(elementWithText("code", customName, "custom-name"), removeButton);
     list.append(item);
@@ -189,10 +197,7 @@ function removedNamesList(popupView: PopupView, popupActions: PopupActions): HTM
     if (removedName.isKeepableHere && !popupView.keptNames.includes(removedName.name)) {
       const keepButton = elementWithText("button", translate("keepHere"), "keep-name");
       keepButton.classList.add("inline");
-      keepButton.setAttribute(
-        "aria-label",
-        translate("keepNameOnSite", removedName.name, popupView.siteHost),
-      );
+      nameButtonFor(keepButton, translate("nameOnSite", removedName.name, popupView.siteHost));
       keepButton.addEventListener("click", () => popupActions.keepName(removedName.name));
       item.append(keepButton);
     }
@@ -213,10 +218,7 @@ function keptNamesList(popupView: PopupView, popupActions: PopupActions): HTMLEl
     const item = document.createElement("li");
     const dropButton = elementWithText("button", translate("removeAgain"), "drop-kept-name");
     dropButton.classList.add("inline");
-    dropButton.setAttribute(
-      "aria-label",
-      translate("stopKeepingNameOnSite", keptName, popupView.siteHost),
-    );
+    nameButtonFor(dropButton, translate("nameOnSite", keptName, popupView.siteHost));
     dropButton.addEventListener("click", () => popupActions.dropKeptName(keptName));
     item.append(elementWithText("code", keptName, "kept-name"), dropButton);
     list.append(item);
@@ -271,7 +273,7 @@ function siteListsSection(siteSettings: SiteSettings, popupActions: PopupActions
     const item = document.createElement("li");
     const turnOnButton = elementWithText("button", translate("turnOn"));
     turnOnButton.classList.add("inline");
-    turnOnButton.setAttribute("aria-label", translate("turnOnForSiteLabel", disabledHost));
+    nameButtonFor(turnOnButton, disabledHost);
     turnOnButton.addEventListener("click", () => popupActions.turnSiteOn(disabledHost));
     item.append(elementWithText("span", disabledHost, "site-off-entry"), turnOnButton);
     sitesOffList.append(item);
@@ -286,7 +288,7 @@ function siteListsSection(siteSettings: SiteSettings, popupActions: PopupActions
       const item = document.createElement("li");
       const dropButton = elementWithText("button", translate("removeAgain"));
       dropButton.classList.add("inline");
-      dropButton.setAttribute("aria-label", translate("stopKeepingNameOnSite", keptName, keptHost));
+      nameButtonFor(dropButton, translate("nameOnSite", keptName, keptHost));
       dropButton.addEventListener("click", () =>
         popupActions.dropKeptNameOnSite(keptHost, keptName),
       );

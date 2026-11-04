@@ -42,12 +42,10 @@ test("[DR-03] every site turned off and every kept name can be undone from the s
     "two.example",
   ]);
   await expect(settingsPage.getByTestId("kept-entry")).toHaveText(["utm_source on three.example"]);
-  await settingsPage
-    .getByRole("button", { name: "Turn Link Cleaner on for one.example", exact: true })
-    .click();
+  await settingsPage.getByRole("button", { name: "Turn on: one.example", exact: true }).click();
   await expect(settingsPage.getByTestId("site-off-entry")).toHaveText(["two.example"]);
   await settingsPage
-    .getByRole("button", { name: "Stop keeping utm_source on three.example", exact: true })
+    .getByRole("button", { name: "Remove again: utm_source on three.example", exact: true })
     .click();
   await expect(settingsPage.getByTestId("kept-entry")).toHaveCount(0);
   const storedSettings = await backgroundWorker.evaluate(
