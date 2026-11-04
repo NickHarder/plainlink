@@ -14,7 +14,7 @@ import {
 } from "../rules/rewrites.ts";
 import { cleanForSite } from "./clean-url.ts";
 import { isSiteOff, type SiteSettings } from "./settings.ts";
-import { type UnwrapOptions, unwrapRedirect } from "./unwrap.ts";
+import { type UnwrapOptions, wrapperTargetOf } from "./unwrap.ts";
 
 /** The scheme of every publisher page an AMP address names. */
 const httpsScheme = "https:";
@@ -64,13 +64,58 @@ function amazonProductLinkOf(parsedUrl: URL): string | undefined {
     : `${parsedUrl.origin}${shortPath}${parsedUrl.search}${parsedUrl.hash}`;
 }
 
+/** A rewritten link: where it goes before cleaning, and the link to use. */
+export interface RewrittenLink {
+  readonly uncleanedUrl: string;
+  readonly finalUrl: string;
+}
+
 /**
- * Where a link really goes, cleaned, or `undefined` when there is nothing to rewrite.
+ * Where a link really goes, before and after cleaning, or `undefined` when there is nothing to
+ * rewrite. Each stage passes on the raw destination; cleaning happens once, at the end, so the
+ * names it removes can be told ("Test a link").
  *
  * @param url - The link's URL, as `HTMLAnchorElement.href` gives it.
  * @param ruleData - The rule data.
  * @param siteSettings - The user's settings: kept names stay, and with `honourSitesOff` a
  *   destination on a site turned off is reached but not cleaned or shortened.
+ * @param unwrapOptions - Whether sites turned off are honoured (the page) or not (the copy).
+ * @returns The rewritten link, or `undefined` to leave it as it is.
+ */
+export function rewriteLinkDetailed(
+  url: string,
+  ruleData: TrackingRuleData,
+  siteSettings: SiteSettings,
+  unwrapOptions: UnwrapOptions,
+): RewrittenLink | undefined {
+  const isLeftAlone = (hostname: string): boolean =>
+    unwrapOptions.honourSitesOff && isSiteOff(siteSettings, hostname);
+  const afterWrapper = wrapperTargetOf(url) ?? url;
+  const wrapperOrSource = parsedWebUrl(afterWrapper);
+  if (wrapperOrSource === undefined) {
+    return undefined;
+  }
+  const afterAmp = publisherPageOf(wrapperOrSource) ?? afterWrapper;
+  const ampOrSource = parsedWebUrl(afterAmp);
+  if (ampOrSource === undefined || isLeftAlone(ampOrSource.hostname)) {
+    return afterAmp === url ? undefined : { uncleanedUrl: afterAmp, finalUrl: afterAmp };
+  }
+  const afterAmazon = amazonProductLinkOf(ampOrSource) ?? afterAmp;
+  if (afterAmazon === url) {
+    return undefined;
+  }
+  return {
+    uncleanedUrl: afterAmazon,
+    finalUrl: cleanForSite(afterAmazon, ruleData, siteSettings).url,
+  };
+}
+
+/**
+ * Where a link really goes, cleaned, or `undefined` when there is nothing to rewrite.
+ *
+ * @param url - The link's URL, as `HTMLAnchorElement.href` gives it.
+ * @param ruleData - The rule data.
+ * @param siteSettings - The user's settings (see `rewriteLinkDetailed`).
  * @param unwrapOptions - Whether sites turned off are honoured (the page) or not (the copy).
  * @returns The rewritten link, or `undefined` to leave it as it is.
  */
@@ -80,21 +125,5 @@ export function rewriteLink(
   siteSettings: SiteSettings,
   unwrapOptions: UnwrapOptions,
 ): string | undefined {
-  const isLeftAlone = (hostname: string): boolean =>
-    unwrapOptions.honourSitesOff && isSiteOff(siteSettings, hostname);
-  const afterWrapper = unwrapRedirect(url, ruleData, siteSettings, unwrapOptions) ?? url;
-  const wrapperOrSource = parsedWebUrl(afterWrapper);
-  if (wrapperOrSource === undefined) {
-    return undefined;
-  }
-  const afterAmp = publisherPageOf(wrapperOrSource) ?? afterWrapper;
-  const ampOrSource = parsedWebUrl(afterAmp);
-  if (ampOrSource === undefined || isLeftAlone(ampOrSource.hostname)) {
-    return afterAmp === url ? undefined : afterAmp;
-  }
-  const afterAmazon = amazonProductLinkOf(ampOrSource) ?? afterAmp;
-  if (afterAmazon === url) {
-    return undefined;
-  }
-  return cleanForSite(afterAmazon, ruleData, siteSettings).url;
+  return rewriteLinkDetailed(url, ruleData, siteSettings, unwrapOptions)?.finalUrl;
 }

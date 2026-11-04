@@ -4,7 +4,7 @@ title: "Deliverables: every requirement of Link Cleaner, where it is met and how
 description: One row for each requirement of the brief and of the owner's kickoff answers, with its status, the phase of the plan that meets it and the proof.
 tags: [plan, kickoff]
 status: stable
-generated: { by: claude-code/2.1.316, at: 2026-11-02T17:10:01Z }
+generated: { by: claude-code/2.1.318, at: 2026-11-04T06:58:18Z }
 sources:
   - id: brief
     resource: ../BRIEF.md
@@ -49,3 +49,17 @@ The brief sets no deadline, so no row has a due date. A hard gate: no product co
 | R25. Copy the clean link of the current page, by menu and shortcut (owner, 2026-11-02; UC-10) | Met | Phase 11 | The shortcut case of `tests/e2e/copy.spec.ts`: the clipboard holds the page's clean link and the toolbar button shows a check; the `commands` case of `tests/manifest.test.ts`; review fix: a "Copy clean link of this page" button in the popup, the only way on Firefox for Android; the shortcut shows "!" on a page that is not a web page or when the copy fails |
 | R26. Settings export and import as a file (owner, 2026-11-02; UC-11) | Met | Phase 10 | `tests/core/settings-file.test.ts`; `tests/e2e/settings-file.spec.ts`: exported, imported only after the summary is confirmed, a wrong file refused; review fix: import is on a settings page opened in a tab (a file picker closes Firefox's toolbar popup), and a file is refused whole when it holds an unknown field, a wrong shape, or anything the settings would not keep exactly; the summary names every site and parameter |
 | R27. Firefox for Android (owner, 2026-11-02; UC-12) | Met differently: declared and linted, not run on Android (DV-17) | Phase 12 | The `gecko_android` case of `tests/manifest.test.ts`; `web-ext lint` with no Android warning; a manual load on a phone is the owner's |
+| R28. More tracking names: TikTok, X, Pinterest, LinkedIn, Marketo, HubSpot, Google linker and Merchant, Omeda, Vero (owner, 2026-11-04) | Met | Phase 13 | 15 names with sources in `src/rules/data.ts`, each in the tracked corpus (GR-02), each run in Chromium by `tests/e2e/parity.spec.ts` |
+| R29. More redirect wrappers: Outlook Safe Links, Slack, Reddit, Steam, DuckDuckGo, Bing (owner, 2026-11-04) | Met | Phase 13 | `tests/core/unwrap.test.ts`: one case each, Bing's base64 target, a Safe Links look-alike host and a Bing target decoding to `javascript:` refused |
+| R30. A running total of links cleaned since install (owner, 2026-11-04) | Met | Phase 14 | `tests/e2e/preferences.spec.ts`: two cleanings add two to the stored total, and the popup shows it |
+| R31. Test a link (owner, 2026-11-04) | Met | Phase 14 | `tests/core/explain-link.test.ts`; `tests/e2e/settings-page.spec.ts` |
+| R32. An optional count on the toolbar button, off by default (owner, 2026-11-04) | Met | Phase 14 | `tests/e2e/preferences.spec.ts`: on, the button shows 2 after two cleanings; off, nothing (15 of 15 runs after the navigation fix) |
+| R33. Pause everywhere (owner, 2026-11-04) | Met | Phase 14 | `tests/core/preferences.test.ts` (no rule while paused); `tests/e2e/preferences.spec.ts`: paused, the server sees the tracked URL; resumed, it is cleaned |
+| R34. Every site setting managed in one place (owner, 2026-11-04) | Met | Phase 14 | `tests/e2e/settings-page.spec.ts`: sites turned off and kept names listed and undone from the settings page |
+| R35. Copy selected text with every link cleaned (owner, 2026-11-04) | Met | Phase 15 | `tests/core/clean-text.test.ts`; the selection case of `tests/e2e/copy.spec.ts`; 2026-11-04: line breaks kept, the selection read from the page (DV-19 closed), the multi-line case of `tests/e2e/copy.spec.ts` |
+| R36. A welcome page on install (owner, 2026-11-04) | Met | Phase 16 | `tests/e2e/welcome.spec.ts`: it opens on install, explains the access asked for, and names the shortcut; seen to fail with the opening removed |
+| R37. Spanish, German and French (owner, 2026-11-04) | Met differently: the translations wait for a native speaker's read | Phase 16 | `tests/i18n.test.ts`: every language has every message with the same substitutions; `tests/e2e/welcome.spec.ts`: the popup in German; 2026-11-04: the core's sentences are translated too (DV-18 closed), a German refusal in `tests/e2e/welcome.spec.ts` |
+| R38. Store screenshots and a promo tile (owner, 2026-11-04) | Met | Phase 17 | `npm run store-images` writes four 1280×800 screenshots and the 440×280 tile into `store/` from the built extension; the owner approves them |
+| R39. An accessibility check in CI (owner, 2026-11-04) | Met | Phase 17 | `tests/e2e/accessibility.spec.ts`: axe, every rule, light and dark, on the popup, the settings page and the welcome page; its first run found a real fault, fixed |
+| R40. Microsoft Edge Add-ons (owner, 2026-11-04) | Owner to do | Phase 17 | The Chrome zip from `npm run package`, submitted as [the maintenance guide](guides/maintenance.md) says |
+| R41. A key metric for every use case (owner, 2026-11-04) | Met | Phase 17 | `make trace`: UC-07 and UC-11 under DR-03, UC-08 to UC-10 under DR-04, UC-12 under GR-03 |

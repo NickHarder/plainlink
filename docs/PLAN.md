@@ -4,7 +4,7 @@ title: "Plan: Link Cleaner, from the brief to two stores"
 description: The phases that take Link Cleaner from an empty starter to a Chrome and Firefox extension that strips tracking from links, each with its tests, its proof and where the owner acts.
 tags: [plan, kickoff]
 status: stable
-generated: { by: claude-code/2.1.316, at: 2026-11-02T17:01:33Z }
+generated: { by: claude-code/2.1.318, at: 2026-11-04T06:35:56Z }
 sources:
   - id: brief
     resource: ../BRIEF.md
@@ -333,6 +333,79 @@ where the browser has none (DV-17).
 - **Effort:** about half an hour
 - **Cost:** no cost, no model calls
 - **You act:** load it in Firefox for Android once, from a phone (on your machine)
+
+## Phase 13: catch more
+
+At the owner's request on 2026-11-04 ("implement it all"): 15 more tracking names (TikTok, X,
+Pinterest, LinkedIn, Marketo, HubSpot, Google linker and Merchant, Omeda, Vero; LinkedIn's `trk`
+on linkedin.com only), each with a source and a corpus case; 6 more wrappers (Outlook Safe Links by
+host suffix, Slack, Reddit, Steam, DuckDuckGo, Bing with a base64 target).
+
+- **Tests and eval cases (written first):** new rows in `tests/corpus/cases.ts`; wrapper and
+  refusal cases in `tests/core/unwrap.test.ts`; the corpus runs in Chromium through `parity.spec.ts`
+- **Files:** `src/rules/data.ts`, `src/rules/wrappers.ts`, `src/core/unwrap.ts`
+- **Verify:** `make gate`
+- **Effort:** about 2 hours
+- **Cost:** no cost, no model calls
+- **You act:** none
+
+## Phase 14: show it working, and pause
+
+A running total of links cleaned since install, an optional count on the toolbar button (off by
+default), pause everywhere, and a settings page with Test a link and every site setting in one
+place (AD-12).
+
+- **Tests and eval cases (written first):** `tests/core/preferences.test.ts`,
+  `tests/core/explain-link.test.ts`, `tests/e2e/preferences.spec.ts`,
+  `tests/e2e/settings-page.spec.ts`
+- **Files:** `src/core/preferences.ts`, `src/core/explain-link.ts`, `src/core/rewrite.ts`,
+  `src/background.ts`, `src/content.ts`, `src/popup/popup.ts`
+- **Verify:** `make gate`
+- **Effort:** about 3 hours
+- **Cost:** no cost, no model calls
+- **You act:** none
+
+## Phase 15: copy selected text with clean links
+
+A selection menu item copies the text with every http(s) link in it cleaned (DV-19).
+
+- **Tests and eval cases (written first):** `tests/core/clean-text.test.ts`, the selection case of
+  `tests/e2e/copy.spec.ts`
+- **Files:** `src/core/clean-text.ts`, `src/background.ts`
+- **Verify:** `make gate`
+- **Effort:** about 1 hour
+- **Cost:** no cost, no model calls
+- **You act:** none
+
+## Phase 16: welcome page and translations
+
+A welcome page on a first install; Spanish, German and French for every word of the interface,
+the menus and the manifest (AD-13, DV-18).
+
+- **Tests and eval cases (written first):** `tests/i18n.test.ts`, `tests/e2e/welcome.spec.ts`
+  (the welcome page, and the popup in German), the `default_locale` case of
+  `tests/manifest.test.ts`
+- **Files:** `src/i18n/messages.ts`, `src/i18n/locale-files.ts`, `src/welcome/`,
+  `src/popup/popup.ts`, `src/manifest.ts`, `scripts/build.ts`
+- **Verify:** `make gate`
+- **Effort:** about 3 hours
+- **Cost:** no cost, no model calls
+- **You act:** have a native speaker read the Spanish, German and French (creative)
+
+## Phase 17: accessibility, store images and Edge
+
+axe on the popup, the settings page and the welcome page in light and dark, in the gate and CI;
+store screenshots and the promo tile rendered from the real extension; Microsoft Edge Add-ons as a
+third store for the Chrome build ([the maintenance guide](guides/maintenance.md)).
+
+- **Tests and eval cases (written first):** `tests/e2e/accessibility.spec.ts`
+- **Files:** `scripts/make-store-images.ts`, `store/`, `docs/guides/maintenance.md`,
+  `docs/store/listing.md`, `src/popup/`
+- **Verify:** `make gate`; `npm run build && npm run store-images`
+- **Effort:** about 2 hours
+- **Cost:** no cost, no model calls
+- **You act:** approve the store images (creative)
+- **You act:** register a Microsoft Partner Center account for Edge Add-ons, if you want Edge (account)
 
 # Cut order
 

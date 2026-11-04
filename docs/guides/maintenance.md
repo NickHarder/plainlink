@@ -4,7 +4,7 @@ title: Keeping Link Cleaner working
 description: What changes under Link Cleaner after release, how each change is caught without any usage data, how often, and the steps of a release.
 tags: [maintenance, release]
 status: draft
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-02T16:50:19Z }
+generated: { by: claude-code/2.1.318, at: 2026-11-04T06:35:57Z }
 sources:
   - id: owner
     resource: "The owner's request of 2026-11-02: carry out the maintenance plan"
@@ -48,8 +48,13 @@ or a person. The plan rests on both.
 4. Load `dist/` unpacked once and open a tracked link; load `dist-firefox/` in Firefox once.
 5. Read both stores' policies in force that day; check the listing and the privacy policy in
    [the store documents](../store/listing.md) still say what the code does.
-6. Upload the Chrome zip to the Chrome Web Store, and the Firefox zip with the source archive to
-   Firefox Add-ons. Tag the merged commit `v<version>`.
+6. Upload the Chrome zip to the Chrome Web Store and to Microsoft Edge Add-ons (Partner Center:
+   the same Manifest V3 build runs in Edge, and Edge's store does not count toward Chrome's
+   limit), and the Firefox zip with the source archive to Firefox Add-ons. Tag the merged commit
+   `v<version>`.
+7. When the interface changed, run `npm run store-images` and upload the new screenshots; when a
+   message changed, translate it in `src/i18n/messages.ts` (a language missing one does not
+   compile) and have a speaker of each language read it.
 
 [^ci]: [ci.yml](../../.github/workflows/ci.yml), the `schedule` trigger.
 [^pins]: [pins.yml](../../.github/workflows/pins.yml).

@@ -167,3 +167,115 @@ test("[DR-04] the shortcut on a page that is not a web page shows a refusal, not
   expect(badgeText).toBe("!");
   await extensionPage.close();
 });
+
+test("[DR-04] Copy clean links on a selection copies the text with every link cleaned", async ({
+  extensionContext,
+  backgroundWorker,
+}) => {
+  await backgroundWorker.evaluate(async (selectedText) => {
+    const selectionHandler = (
+      globalThis as { copyCleanLinksInTextForMenu?: (text: string) => Promise<void> }
+    ).copyCleanLinksInTextForMenu;
+    if (selectionHandler === undefined) {
+      class MissingTestSeamError extends Error {
+        override readonly name = "MissingTestSeamError";
+      }
+      throw new MissingTestSeamError("The background exposes no copyCleanLinksInTextForMenu.");
+    }
+    await selectionHandler(selectedText);
+  }, "Two links: https://a.example/x?utm_source=s and https://b.example/y?fbclid=f");
+  const readerPage = await extensionContext.newPage();
+  await readerPage.goto("https://reader.example/");
+  await readerPage.bringToFront();
+  const clipboardText = await readerPage.evaluate(() => navigator.clipboard.readText());
+  expect(clipboardText).toBe("Two links: https://a.example/x and https://b.example/y");
+  await readerPage.close();
+});
+
+test("[DR-04] Copy with clean links keeps the selection's line breaks, read from the page", async ({
+  extensionContext,
+  backgroundWorker,
+}) => {
+  await extensionContext.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const page = await extensionContext.newPage();
+  await page.goto("https://lines.example/__fixture/link?target=https%3A%2F%2Fplain.example%2F");
+  await page.evaluate(() => {
+    const block = document.createElement("pre");
+    block.id = "selected-block";
+    block.textContent =
+      "First: https://a.example/x?utm_source=s\nSecond: https://b.example/y?fbclid=f";
+    document.body.append(block);
+    const range = document.createRange();
+    range.selectNodeContents(block);
+    const selection = window.getSelection();
+    selection?.removeAllRanges();
+    selection?.addRange(range);
+  });
+  const tabId = await backgroundWorker.evaluate(async () => {
+    const [linesTab] = await chrome.tabs.query({ url: "https://lines.example/*" });
+    return linesTab?.id ?? -1;
+  });
+  await backgroundWorker.evaluate(
+    async ({ selectionTabId, flattenedText }) => {
+      const selectionHandler = (
+        globalThis as {
+          copySelectionWithCleanLinksForMenu?: (
+            tabId: number,
+            frameId: number,
+            menuSelectionText: string,
+          ) => Promise<void>;
+        }
+      ).copySelectionWithCleanLinksForMenu;
+      if (selectionHandler === undefined) {
+        class MissingTestSeamError extends Error {
+          override readonly name = "MissingTestSeamError";
+        }
+        throw new MissingTestSeamError(
+          "The background exposes no copySelectionWithCleanLinksForMenu.",
+        );
+      }
+      await selectionHandler(selectionTabId, 0, flattenedText);
+    },
+    {
+      selectionTabId: tabId,
+      flattenedText: "First: https://a.example/x?utm_source=s Second: https://b.example/y?fbclid=f",
+    },
+  );
+  await page.bringToFront();
+  const clipboardText = await page.evaluate(() => navigator.clipboard.readText());
+  expect(clipboardText).toBe("First: https://a.example/x\nSecond: https://b.example/y");
+  await page.close();
+});
+
+test("[DR-04] the check after a copy stays its two seconds, even when the count is refreshed", async ({
+  extensionContext,
+  backgroundWorker,
+}) => {
+  await backgroundWorker.evaluate(async () => {
+    await chrome.storage.local.set({ preferences: { isPaused: false, showsCountOnButton: true } });
+  });
+  const page = await extensionContext.newPage();
+  await page.goto("https://check.example/a?utm_source=x");
+  const tabId = await backgroundWorker.evaluate(async () => {
+    const [checkTab] = await chrome.tabs.query({ url: "https://check.example/*" });
+    return checkTab?.id ?? -1;
+  });
+  const badgeOf = () =>
+    backgroundWorker.evaluate(
+      (badgeTabId) => chrome.action.getBadgeText({ tabId: badgeTabId }),
+      tabId,
+    );
+  await backgroundWorker.evaluate(async (shortcutTabId) => {
+    const shortcutHandler = (
+      globalThis as { copyCleanPageLinkForShortcut?: (tabId: number) => Promise<void> }
+    ).copyCleanPageLinkForShortcut;
+    await shortcutHandler?.(shortcutTabId);
+  }, tabId);
+  await page.goto("https://check.example/b?gclid=y");
+  expect(await badgeOf()).toBe("✓");
+  await expect.poll(badgeOf, { timeout: 5_000 }).toBe("2");
+  await backgroundWorker.evaluate(async () => {
+    await chrome.storage.local.set({ preferences: { isPaused: false, showsCountOnButton: false } });
+  });
+  await page.close();
+});
