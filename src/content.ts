@@ -6,7 +6,9 @@
  * - removes its `ping` attribute, so the click sends no tracking beacon;
  * - caps its referrer policy, so another site learns only this page's origin (AD-10).
  * Links a page adds later are handled the moment they are pressed, focused or touched, before the
- * click. It does nothing on a site the user turned off, or anywhere while cleaning is paused. It sends nothing anywhere and reads
+ * click. It does nothing on a site the user turned off, or anywhere while cleaning is paused. When
+ * the user copies selected text with clean links, it hands the background the selection as the
+ * page holds it, line breaks included. It sends nothing anywhere and reads
  * nothing but the links themselves and the extension's settings.
  */
 
@@ -105,6 +107,21 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
   ) {
     void readWhetherThisSiteIsOff();
   }
+});
+
+// "Copy with clean links" asks the page for its selection: the menu's own copy of it has its line
+// breaks turned into spaces (DV-19). Only the extension itself may ask, and only for this.
+chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) => {
+  if (
+    sender.id === chrome.runtime.id &&
+    typeof message === "object" &&
+    message !== null &&
+    "type" in message &&
+    message.type === "read-selection"
+  ) {
+    sendResponse(window.getSelection()?.toString() ?? "");
+  }
+  return false;
 });
 
 void startCleaningLinks();

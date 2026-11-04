@@ -97,7 +97,7 @@ export const englishMessages = {
   replaceSettings: { message: "Replace my settings with these", description: "Button" },
   fileHolds: {
     message: "This file holds: $1.",
-    description: "$1 lists the sites and parameters in an imported file (in English)",
+    description: "$1 lists the sites and parameters in an imported file",
   },
   testALink: { message: "Test a link", description: "Heading" },
   pasteALink: { message: "Paste a link", description: "Input placeholder" },
@@ -157,6 +157,63 @@ export const englishMessages = {
     description: "Welcome page",
   },
   welcomeOpenSettings: { message: "Open the settings", description: "Welcome page button" },
+  refusalTypeAName: { message: "Type a parameter name first.", description: "Refusal" },
+  refusalNotAName: {
+    message: "$1 is not a parameter name: no spaces, &, =, #, ? or *.",
+    description: "Refusal; $1 what the user typed",
+  },
+  refusalTooCommon: {
+    message: "$1 is used by many sites to work, so it cannot be removed everywhere.",
+    description: "Refusal; $1 a parameter name such as id",
+  },
+  refusalBuiltIn: {
+    message: "$1 is already removed everywhere.",
+    description: "Refusal; $1 a parameter name",
+  },
+  refusalOnYourList: {
+    message: "$1 is already on your list.",
+    description: "Refusal; $1 a parameter name",
+  },
+  refusalListFull: {
+    message: "Your list is full at $1 names; remove one first.",
+    description: "Refusal; $1 a number",
+  },
+  fileNotSettings: {
+    message: "This is not a Link Cleaner settings file.",
+    description: "Import refused",
+  },
+  fileOtherVersion: {
+    message: "This settings file is from another version of Link Cleaner.",
+    description: "Import refused",
+  },
+  fileNoSettings: {
+    message: "This settings file holds no settings.",
+    description: "Import refused",
+  },
+  fileUnknownContent: {
+    message: "This settings file holds something Link Cleaner does not know. Nothing was changed.",
+    description: "Import refused",
+  },
+  fileWouldDrop: {
+    message:
+      "This settings file holds a site or a parameter Link Cleaner would not keep, or more than it allows. Nothing was changed.",
+    description: "Import refused",
+  },
+  summaryNoSiteOff: { message: "no site turned off", description: "Import summary part" },
+  summarySitesOff: {
+    message: "turned off on $1",
+    description: "Import summary part; $1 a list of sites",
+  },
+  summaryNoKept: { message: "no parameter kept", description: "Import summary part" },
+  summaryKept: {
+    message: "$1 kept on $2",
+    description: "Import summary part; $1 parameter names, $2 a site",
+  },
+  summaryNoOwn: { message: "no parameter of your own", description: "Import summary part" },
+  summaryOwn: {
+    message: "$1 removed everywhere",
+    description: "Import summary part; $1 parameter names",
+  },
 } as const satisfies Record<string, EnglishMessage>;
 
 /** The key of a message. */
@@ -235,6 +292,26 @@ const spanishMessages: Translation = {
   welcomeBroke:
     "Abre Link Cleaner desde la barra de herramientas y desactívalo en ese sitio, o mantén solo el parámetro que ese sitio necesita.",
   welcomeOpenSettings: "Abrir los ajustes",
+  refusalTypeAName: "Escribe primero un nombre de parámetro.",
+  refusalNotAName: "$1 no es un nombre de parámetro: sin espacios, &, =, #, ? ni *.",
+  refusalTooCommon:
+    "Muchos sitios necesitan $1 para funcionar, así que no se puede quitar en todas partes.",
+  refusalBuiltIn: "$1 ya se quita en todas partes.",
+  refusalOnYourList: "$1 ya está en tu lista.",
+  refusalListFull: "Tu lista está llena con $1 nombres; quita uno primero.",
+  fileNotSettings: "Esto no es un archivo de ajustes de Link Cleaner.",
+  fileOtherVersion: "Este archivo de ajustes es de otra versión de Link Cleaner.",
+  fileNoSettings: "Este archivo de ajustes no contiene ajustes.",
+  fileUnknownContent:
+    "Este archivo de ajustes contiene algo que Link Cleaner no conoce. No se cambió nada.",
+  fileWouldDrop:
+    "Este archivo de ajustes contiene un sitio o un parámetro que Link Cleaner no conservaría, o más de lo que permite. No se cambió nada.",
+  summaryNoSiteOff: "ningún sitio desactivado",
+  summarySitesOff: "desactivado en $1",
+  summaryNoKept: "ningún parámetro mantenido",
+  summaryKept: "$1 mantenido en $2",
+  summaryNoOwn: "ningún parámetro propio",
+  summaryOwn: "$1 quitado en todas partes",
 };
 
 /** German. */
@@ -307,6 +384,26 @@ const germanMessages: Translation = {
   welcomeBroke:
     "Öffne Link Cleaner in der Symbolleiste und schalte es für diese Website aus, oder behalte nur den einen Parameter, den die Website braucht.",
   welcomeOpenSettings: "Einstellungen öffnen",
+  refusalTypeAName: "Gib zuerst einen Parameternamen ein.",
+  refusalNotAName: "$1 ist kein Parametername: keine Leerzeichen, &, =, #, ? oder *.",
+  refusalTooCommon:
+    "$1 wird von vielen Websites zum Funktionieren gebraucht und kann daher nicht überall entfernt werden.",
+  refusalBuiltIn: "$1 wird bereits überall entfernt.",
+  refusalOnYourList: "$1 steht bereits auf deiner Liste.",
+  refusalListFull: "Deine Liste ist mit $1 Namen voll; entferne zuerst einen.",
+  fileNotSettings: "Das ist keine Link-Cleaner-Einstellungsdatei.",
+  fileOtherVersion: "Diese Einstellungsdatei stammt aus einer anderen Version von Link Cleaner.",
+  fileNoSettings: "Diese Einstellungsdatei enthält keine Einstellungen.",
+  fileUnknownContent:
+    "Diese Einstellungsdatei enthält etwas, das Link Cleaner nicht kennt. Nichts wurde geändert.",
+  fileWouldDrop:
+    "Diese Einstellungsdatei enthält eine Website oder einen Parameter, den Link Cleaner nicht übernehmen würde, oder mehr als erlaubt. Nichts wurde geändert.",
+  summaryNoSiteOff: "keine Website ausgeschaltet",
+  summarySitesOff: "ausgeschaltet auf $1",
+  summaryNoKept: "kein Parameter behalten",
+  summaryKept: "$1 behalten auf $2",
+  summaryNoOwn: "kein eigener Parameter",
+  summaryOwn: "$1 überall entfernt",
 };
 
 /** French. */
@@ -380,6 +477,26 @@ const frenchMessages: Translation = {
   welcomeBroke:
     "Ouvrez Link Cleaner depuis la barre d'outils et désactivez-le pour ce site, ou gardez seulement le paramètre dont ce site a besoin.",
   welcomeOpenSettings: "Ouvrir les réglages",
+  refusalTypeAName: "Saisissez d'abord un nom de paramètre.",
+  refusalNotAName: "$1 n'est pas un nom de paramètre : pas d'espaces, ni &, =, #, ? ou *.",
+  refusalTooCommon:
+    "$1 est nécessaire au fonctionnement de nombreux sites, il ne peut donc pas être retiré partout.",
+  refusalBuiltIn: "$1 est déjà retiré partout.",
+  refusalOnYourList: "$1 est déjà dans votre liste.",
+  refusalListFull: "Votre liste est pleine avec $1 noms ; retirez-en un d'abord.",
+  fileNotSettings: "Ce n'est pas un fichier de réglages de Link Cleaner.",
+  fileOtherVersion: "Ce fichier de réglages vient d'une autre version de Link Cleaner.",
+  fileNoSettings: "Ce fichier de réglages ne contient aucun réglage.",
+  fileUnknownContent:
+    "Ce fichier de réglages contient quelque chose que Link Cleaner ne connaît pas. Rien n'a été modifié.",
+  fileWouldDrop:
+    "Ce fichier de réglages contient un site ou un paramètre que Link Cleaner ne garderait pas, ou plus qu'il n'en permet. Rien n'a été modifié.",
+  summaryNoSiteOff: "aucun site désactivé",
+  summarySitesOff: "désactivé sur $1",
+  summaryNoKept: "aucun paramètre gardé",
+  summaryKept: "$1 gardé sur $2",
+  summaryNoOwn: "aucun paramètre à vous",
+  summaryOwn: "$1 retiré partout",
 };
 
 /** Every translation, by the browser's language code. */

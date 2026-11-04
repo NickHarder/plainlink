@@ -90,6 +90,13 @@ async function recordRedirectForTab(
  * @param tabId - The tab whose button to set.
  */
 async function refreshCountBadge(tabId: number): Promise<void> {
+  // A copy's ✓ or ! holds the button for its two seconds, put back if a navigation reset it;
+  // the count comes back after.
+  const heldBadge = copyBadgeHeldByTab.get(tabId);
+  if (heldBadge !== undefined && heldBadge.untilMilliseconds > Date.now()) {
+    await chrome.action.setBadgeText({ tabId, text: heldBadge.text });
+    return;
+  }
   const preferences = await readPreferences();
   const storageKey = tallyStorageKey(tabId);
   const storedItems = await chrome.storage.session.get(storageKey);
@@ -101,6 +108,15 @@ async function refreshCountBadge(tabId: number): Promise<void> {
     console.warn(`Link Cleaner: no button to update for tab ${tabId}`, badgeError);
   });
 }
+
+/** A copy's mark on a tab's button, and until when, in milliseconds since the epoch, it holds. */
+interface HeldBadge {
+  readonly text: string;
+  readonly untilMilliseconds: number;
+}
+
+/** The copy marks holding each tab's button. */
+const copyBadgeHeldByTab = new Map<number, HeldBadge>();
 
 /** Refresh the button of every tab that has a tally, after the preferences changed. */
 async function refreshEveryCountBadge(): Promise<void> {
@@ -188,6 +204,44 @@ async function copyCleanLinksInText(selectedText: string): Promise<void> {
   globalThis as { copyCleanLinksInTextForMenu?: (selectedText: string) => Promise<void> }
 ).copyCleanLinksInTextForMenu = copyCleanLinksInText;
 
+/**
+ * Copy a selection with clean links, reading it from the page's own frame so its line breaks
+ * survive; the menu's copy of the selection, which has them turned into spaces, is the fallback
+ * where the page cannot answer (DV-19). The menu item calls it; the e2e specs call it through
+ * `globalThis.copySelectionWithCleanLinksForMenu`.
+ *
+ * @param tabId - The tab the selection is in.
+ * @param frameId - The frame the selection is in.
+ * @param menuSelectionText - The selection as the menu reports it.
+ */
+async function copySelectionWithCleanLinks(
+  tabId: number,
+  frameId: number,
+  menuSelectionText: string,
+): Promise<void> {
+  const pageSelectionText: unknown = await chrome.tabs
+    .sendMessage(tabId, { type: "read-selection" }, { frameId })
+    .catch((messageError: unknown) => {
+      console.warn("Link Cleaner: the page did not hand over its selection", messageError);
+      return undefined;
+    });
+  const selectedText =
+    typeof pageSelectionText === "string" && pageSelectionText.trim() !== ""
+      ? pageSelectionText
+      : menuSelectionText;
+  await copyCleanLinksInText(selectedText);
+}
+
+(
+  globalThis as {
+    copySelectionWithCleanLinksForMenu?: (
+      tabId: number,
+      frameId: number,
+      menuSelectionText: string,
+    ) => Promise<void>;
+  }
+).copySelectionWithCleanLinksForMenu = copySelectionWithCleanLinks;
+
 /** The menu item that copies the clean link of the page itself, and the shortcut's command. */
 const copyCleanPageLinkMenuId = "copy-clean-page-link";
 
@@ -216,8 +270,14 @@ async function copyCleanPageLink(tabId: number): Promise<void> {
         },
       )
     : false;
-  await chrome.action.setBadgeText({ tabId, text: didCopy ? "✓" : "!" });
+  const copyMark = didCopy ? "✓" : "!";
+  copyBadgeHeldByTab.set(tabId, {
+    text: copyMark,
+    untilMilliseconds: Date.now() + copiedBadgeMilliseconds,
+  });
+  await chrome.action.setBadgeText({ tabId, text: copyMark });
   setTimeout(() => {
+    copyBadgeHeldByTab.delete(tabId);
     void refreshCountBadge(tabId);
   }, copiedBadgeMilliseconds);
 }
@@ -294,9 +354,14 @@ if (hasContextMenus) {
     }
     if (
       clickData.menuItemId === copyCleanLinksInSelectionMenuId &&
-      clickData.selectionText !== undefined
+      clickData.selectionText !== undefined &&
+      clickedTab?.id !== undefined
     ) {
-      void copyCleanLinksInText(clickData.selectionText);
+      void copySelectionWithCleanLinks(
+        clickedTab.id,
+        clickData.frameId ?? 0,
+        clickData.selectionText,
+      );
     }
     if (clickData.menuItemId === copyCleanPageLinkMenuId && clickedTab?.id !== undefined) {
       void copyCleanPageLink(clickedTab.id);

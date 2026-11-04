@@ -46,6 +46,12 @@ test("[DR-02] the popup speaks the browser's language: German", async () => {
     await expect(popup.getByTestId("not-a-web-page")).toHaveText(
       "Link Cleaner funktioniert nur auf Webseiten.",
     );
+    // The core's own sentences are translated too (DV-18 closed on 2026-11-04).
+    await popup.getByTestId("custom-name-input").fill("id");
+    await popup.getByTestId("add-custom-name").click();
+    await expect(popup.getByTestId("custom-name-refused")).toHaveText(
+      "id wird von vielen Websites zum Funktionieren gebraucht und kann daher nicht überall entfernt werden.",
+    );
   } finally {
     await germanContext.close();
   }
