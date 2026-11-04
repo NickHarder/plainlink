@@ -167,3 +167,27 @@ test("[DR-04] the shortcut on a page that is not a web page shows a refusal, not
   expect(badgeText).toBe("!");
   await extensionPage.close();
 });
+
+test("[DR-04] Copy clean links on a selection copies the text with every link cleaned", async ({
+  extensionContext,
+  backgroundWorker,
+}) => {
+  await backgroundWorker.evaluate(async (selectedText) => {
+    const selectionHandler = (
+      globalThis as { copyCleanLinksInTextForMenu?: (text: string) => Promise<void> }
+    ).copyCleanLinksInTextForMenu;
+    if (selectionHandler === undefined) {
+      class MissingTestSeamError extends Error {
+        override readonly name = "MissingTestSeamError";
+      }
+      throw new MissingTestSeamError("The background exposes no copyCleanLinksInTextForMenu.");
+    }
+    await selectionHandler(selectedText);
+  }, "Two links: https://a.example/x?utm_source=s and https://b.example/y?fbclid=f");
+  const readerPage = await extensionContext.newPage();
+  await readerPage.goto("https://reader.example/");
+  await readerPage.bringToFront();
+  const clipboardText = await readerPage.evaluate(() => navigator.clipboard.readText());
+  expect(clipboardText).toBe("Two links: https://a.example/x and https://b.example/y");
+  await readerPage.close();
+});
