@@ -1,5 +1,5 @@
 /**
- * Every message Link Cleaner shows, in English with a note for translators, and in Spanish,
+ * Every message Plainlink shows, in English with a note for translators, and in Spanish,
  * German and French. `$1`, `$2` are filled in at run time. The type makes a language missing a
  * message fail to compile, and tests/i18n.test.ts checks each keeps the same substitutions. The
  * build writes the browsers' `_locales/<language>/messages.json` from this file.
@@ -13,7 +13,7 @@ interface EnglishMessage {
 
 /** The English messages: the source every translation follows. */
 export const englishMessages = {
-  extensionName: { message: "Link Cleaner", description: "The extension's name" },
+  extensionName: { message: "Plainlink", description: "The extension's name" },
   extensionDescription: {
     message: "Removes tracking from links automatically. Nothing leaves your machine.",
     description: "The extension's one-line description in the browser and the stores",
@@ -31,19 +31,19 @@ export const englishMessages = {
     message: "Copy clean link of this page",
     description: "Menu item on the page, and the popup's button",
   },
-  popupTitle: { message: "Link Cleaner", description: "The popup's heading" },
-  settingsTitle: { message: "Link Cleaner settings", description: "The settings page's heading" },
+  popupTitle: { message: "Plainlink", description: "The popup's heading" },
+  settingsTitle: { message: "Plainlink settings", description: "The settings page's heading" },
   pausedNotice: {
-    message: "Paused: Link Cleaner is not cleaning anything.",
+    message: "Paused: Plainlink is not cleaning anything.",
     description: "Shown while cleaning is paused everywhere",
   },
   notAWebPage: {
-    message: "Link Cleaner works on web pages only.",
+    message: "Plainlink works on web pages only.",
     description: "The popup on a browser page",
   },
   allowOnSite: { message: "Allow on $1", description: "Button; $1 is a site such as shop.example" },
   notAllowedOnSite: {
-    message: "Link Cleaner is not allowed on $1, so links here are not cleaned.",
+    message: "Plainlink is not allowed on $1, so links here are not cleaned.",
     description: "$1 is a site",
   },
   cleanedOnThisTab: {
@@ -63,7 +63,7 @@ export const englishMessages = {
     description: "After a copy that failed",
   },
   lifetimeCleaned: {
-    message: "links cleaned since you installed Link Cleaner",
+    message: "links cleaned since you installed Plainlink",
     description: "After a number, such as 1,284",
   },
   pauseEverywhere: { message: "Pause everywhere", description: "Button" },
@@ -121,7 +121,7 @@ export const englishMessages = {
   none: { message: "None.", description: "An empty list" },
   parametersKeptOnASite: { message: "Parameters kept on a site", description: "Heading" },
   nameOnSite: { message: "$1 on $2", description: "$1 a parameter name, $2 a site" },
-  welcomeTitle: { message: "Link Cleaner is on", description: "Welcome page heading" },
+  welcomeTitle: { message: "Plainlink is on", description: "Welcome page heading" },
   welcomeIntro: {
     message:
       "From now on, tracking is removed from every link you open, before the request leaves your browser. There is nothing to set up.",
@@ -147,13 +147,13 @@ export const englishMessages = {
   },
   welcomeWhy: {
     message:
-      "Tracking can sit in a link to any site, so the cleaning rules have to apply to every page you open. Link Cleaner looks at nothing on a page but its links, and sends nothing anywhere: no account, no analytics, no remote rules.",
+      "Tracking can sit in a link to any site, so the cleaning rules have to apply to every page you open. Plainlink looks at nothing on a page but its links, and sends nothing anywhere: no account, no analytics, no remote rules.",
     description: "Welcome page",
   },
   welcomeBrokeHeading: { message: "If a site breaks", description: "Welcome page heading" },
   welcomeBroke: {
     message:
-      "Open Link Cleaner from the toolbar and turn it off for that site, or keep just the one parameter the site needs.",
+      "Open Plainlink from the toolbar and turn it off for that site, or keep just the one parameter the site needs.",
     description: "Welcome page",
   },
   welcomeOpenSettings: { message: "Open the settings", description: "Welcome page button" },
@@ -179,11 +179,11 @@ export const englishMessages = {
     description: "Refusal; $1 a number",
   },
   fileNotSettings: {
-    message: "This is not a Link Cleaner settings file.",
+    message: "This is not a Plainlink settings file.",
     description: "Import refused",
   },
   fileOtherVersion: {
-    message: "This settings file is from another version of Link Cleaner.",
+    message: "This settings file is from another version of Plainlink.",
     description: "Import refused",
   },
   fileNoSettings: {
@@ -191,12 +191,12 @@ export const englishMessages = {
     description: "Import refused",
   },
   fileUnknownContent: {
-    message: "This settings file holds something Link Cleaner does not know. Nothing was changed.",
+    message: "This settings file holds something Plainlink does not know. Nothing was changed.",
     description: "Import refused",
   },
   fileWouldDrop: {
     message:
-      "This settings file holds a site or a parameter Link Cleaner would not keep, or more than it allows. Nothing was changed.",
+      "This settings file holds a site or a parameter Plainlink would not keep, or more than it allows. Nothing was changed.",
     description: "Import refused",
   },
   summaryNoSiteOff: { message: "no site turned off", description: "Import summary part" },
@@ -224,18 +224,18 @@ type Translation = { readonly [Key in MessageKey]: string };
 
 /** Spanish. */
 const spanishMessages: Translation = {
-  extensionName: "Link Cleaner",
+  extensionName: "Plainlink",
   extensionDescription: "Quita el rastreo de los enlaces automáticamente. Nada sale de tu equipo.",
   commandCopyPageLink: "Copiar el enlace limpio de esta página",
   menuCopyCleanLink: "Copiar enlace limpio",
   menuCopyWithCleanLinks: "Copiar con enlaces limpios",
   menuCopyPageLink: "Copiar el enlace limpio de esta página",
-  popupTitle: "Link Cleaner",
-  settingsTitle: "Ajustes de Link Cleaner",
-  pausedNotice: "En pausa: Link Cleaner no está limpiando nada.",
-  notAWebPage: "Link Cleaner solo funciona en páginas web.",
+  popupTitle: "Plainlink",
+  settingsTitle: "Ajustes de Plainlink",
+  pausedNotice: "En pausa: Plainlink no está limpiando nada.",
+  notAWebPage: "Plainlink solo funciona en páginas web.",
   allowOnSite: "Permitir en $1",
-  notAllowedOnSite: "Link Cleaner no tiene permiso en $1, así que aquí no se limpian los enlaces.",
+  notAllowedOnSite: "Plainlink no tiene permiso en $1, así que aquí no se limpian los enlaces.",
   cleanedOnThisTab: "enlaces limpiados en esta pestaña hasta ahora",
   removedCount: "×$1",
   keepHere: "Mantener aquí",
@@ -246,7 +246,7 @@ const spanishMessages: Translation = {
   turnOffFor: "Desactivar en $1",
   copied: "Copiado.",
   clipboardRefused: "El portapapeles rechazó el enlace.",
-  lifetimeCleaned: "enlaces limpiados desde que instalaste Link Cleaner",
+  lifetimeCleaned: "enlaces limpiados desde que instalaste Plainlink",
   pauseEverywhere: "Pausar en todas partes",
   resumeCleaning: "Reanudar la limpieza",
   showCountOnButton: "Mostrar el recuento de esta pestaña en el botón",
@@ -275,7 +275,7 @@ const spanishMessages: Translation = {
   none: "Ninguno.",
   parametersKeptOnASite: "Parámetros que se mantienen en un sitio",
   nameOnSite: "$1 en $2",
-  welcomeTitle: "Link Cleaner está activado",
+  welcomeTitle: "Plainlink está activado",
   welcomeIntro:
     "A partir de ahora se quita el rastreo de cada enlace que abras, antes de que la petición salga del navegador. No hay nada que configurar.",
   welcomeWhatHeading: "Qué hace",
@@ -287,10 +287,10 @@ const spanishMessages: Translation = {
     "Haz clic derecho en un enlace, en la página o en un texto seleccionado para copiarlo limpio. Atajo: $1.",
   welcomeWhyHeading: "Por qué pide leer y cambiar datos en todos los sitios",
   welcomeWhy:
-    "El rastreo puede ir en un enlace a cualquier sitio, así que las reglas de limpieza tienen que aplicarse a cada página que abras. Link Cleaner solo mira los enlaces de una página y no envía nada a ninguna parte: sin cuenta, sin analítica, sin reglas remotas.",
+    "El rastreo puede ir en un enlace a cualquier sitio, así que las reglas de limpieza tienen que aplicarse a cada página que abras. Plainlink solo mira los enlaces de una página y no envía nada a ninguna parte: sin cuenta, sin analítica, sin reglas remotas.",
   welcomeBrokeHeading: "Si un sitio deja de funcionar",
   welcomeBroke:
-    "Abre Link Cleaner desde la barra de herramientas y desactívalo en ese sitio, o mantén solo el parámetro que ese sitio necesita.",
+    "Abre Plainlink desde la barra de herramientas y desactívalo en ese sitio, o mantén solo el parámetro que ese sitio necesita.",
   welcomeOpenSettings: "Abrir los ajustes",
   refusalTypeAName: "Escribe primero un nombre de parámetro.",
   refusalNotAName: "$1 no es un nombre de parámetro: sin espacios, &, =, #, ? ni *.",
@@ -299,13 +299,13 @@ const spanishMessages: Translation = {
   refusalBuiltIn: "$1 ya se quita en todas partes.",
   refusalOnYourList: "$1 ya está en tu lista.",
   refusalListFull: "Tu lista está llena con $1 nombres; quita uno primero.",
-  fileNotSettings: "Esto no es un archivo de ajustes de Link Cleaner.",
-  fileOtherVersion: "Este archivo de ajustes es de otra versión de Link Cleaner.",
+  fileNotSettings: "Esto no es un archivo de ajustes de Plainlink.",
+  fileOtherVersion: "Este archivo de ajustes es de otra versión de Plainlink.",
   fileNoSettings: "Este archivo de ajustes no contiene ajustes.",
   fileUnknownContent:
-    "Este archivo de ajustes contiene algo que Link Cleaner no conoce. No se cambió nada.",
+    "Este archivo de ajustes contiene algo que Plainlink no conoce. No se cambió nada.",
   fileWouldDrop:
-    "Este archivo de ajustes contiene un sitio o un parámetro que Link Cleaner no conservaría, o más de lo que permite. No se cambió nada.",
+    "Este archivo de ajustes contiene un sitio o un parámetro que Plainlink no conservaría, o más de lo que permite. No se cambió nada.",
   summaryNoSiteOff: "ningún sitio desactivado",
   summarySitesOff: "desactivado en $1",
   summaryNoKept: "ningún parámetro mantenido",
@@ -316,19 +316,18 @@ const spanishMessages: Translation = {
 
 /** German. */
 const germanMessages: Translation = {
-  extensionName: "Link Cleaner",
+  extensionName: "Plainlink",
   extensionDescription: "Entfernt Tracking automatisch aus Links. Nichts verlässt deinen Rechner.",
   commandCopyPageLink: "Bereinigten Link dieser Seite kopieren",
   menuCopyCleanLink: "Bereinigten Link kopieren",
   menuCopyWithCleanLinks: "Mit bereinigten Links kopieren",
   menuCopyPageLink: "Bereinigten Link dieser Seite kopieren",
-  popupTitle: "Link Cleaner",
-  settingsTitle: "Link-Cleaner-Einstellungen",
-  pausedNotice: "Pausiert: Link Cleaner bereinigt gerade nichts.",
-  notAWebPage: "Link Cleaner funktioniert nur auf Webseiten.",
+  popupTitle: "Plainlink",
+  settingsTitle: "Plainlink-Einstellungen",
+  pausedNotice: "Pausiert: Plainlink bereinigt gerade nichts.",
+  notAWebPage: "Plainlink funktioniert nur auf Webseiten.",
   allowOnSite: "Auf $1 erlauben",
-  notAllowedOnSite:
-    "Link Cleaner ist auf $1 nicht erlaubt, daher werden Links hier nicht bereinigt.",
+  notAllowedOnSite: "Plainlink ist auf $1 nicht erlaubt, daher werden Links hier nicht bereinigt.",
   cleanedOnThisTab: "Links in diesem Tab bisher bereinigt",
   removedCount: "×$1",
   keepHere: "Hier behalten",
@@ -339,7 +338,7 @@ const germanMessages: Translation = {
   turnOffFor: "Für $1 ausschalten",
   copied: "Kopiert.",
   clipboardRefused: "Die Zwischenablage hat den Link abgelehnt.",
-  lifetimeCleaned: "Links bereinigt, seit du Link Cleaner installiert hast",
+  lifetimeCleaned: "Links bereinigt, seit du Plainlink installiert hast",
   pauseEverywhere: "Überall pausieren",
   resumeCleaning: "Bereinigen fortsetzen",
   showCountOnButton: "Anzahl dieses Tabs auf der Schaltfläche zeigen",
@@ -368,7 +367,7 @@ const germanMessages: Translation = {
   none: "Keine.",
   parametersKeptOnASite: "Auf einer Website behaltene Parameter",
   nameOnSite: "$1 auf $2",
-  welcomeTitle: "Link Cleaner ist aktiv",
+  welcomeTitle: "Plainlink ist aktiv",
   welcomeIntro:
     "Ab jetzt wird Tracking aus jedem Link entfernt, den du öffnest, bevor die Anfrage deinen Browser verlässt. Es gibt nichts einzurichten.",
   welcomeWhatHeading: "Was es tut",
@@ -379,10 +378,10 @@ const germanMessages: Translation = {
     "Klicke mit der rechten Maustaste auf einen Link, die Seite oder markierten Text, um ihn bereinigt zu kopieren. Tastenkürzel: $1.",
   welcomeWhyHeading: "Warum es Daten auf allen Websites lesen und ändern möchte",
   welcomeWhy:
-    "Tracking kann in einem Link zu jeder Website stecken, daher müssen die Bereinigungsregeln für jede Seite gelten, die du öffnest. Link Cleaner sieht sich auf einer Seite nur die Links an und sendet nichts irgendwohin: kein Konto, keine Analyse, keine Regeln aus dem Netz.",
+    "Tracking kann in einem Link zu jeder Website stecken, daher müssen die Bereinigungsregeln für jede Seite gelten, die du öffnest. Plainlink sieht sich auf einer Seite nur die Links an und sendet nichts irgendwohin: kein Konto, keine Analyse, keine Regeln aus dem Netz.",
   welcomeBrokeHeading: "Wenn eine Website nicht mehr funktioniert",
   welcomeBroke:
-    "Öffne Link Cleaner in der Symbolleiste und schalte es für diese Website aus, oder behalte nur den einen Parameter, den die Website braucht.",
+    "Öffne Plainlink in der Symbolleiste und schalte es für diese Website aus, oder behalte nur den einen Parameter, den die Website braucht.",
   welcomeOpenSettings: "Einstellungen öffnen",
   refusalTypeAName: "Gib zuerst einen Parameternamen ein.",
   refusalNotAName: "$1 ist kein Parametername: keine Leerzeichen, &, =, #, ? oder *.",
@@ -391,13 +390,13 @@ const germanMessages: Translation = {
   refusalBuiltIn: "$1 wird bereits überall entfernt.",
   refusalOnYourList: "$1 steht bereits auf deiner Liste.",
   refusalListFull: "Deine Liste ist mit $1 Namen voll; entferne zuerst einen.",
-  fileNotSettings: "Das ist keine Link-Cleaner-Einstellungsdatei.",
-  fileOtherVersion: "Diese Einstellungsdatei stammt aus einer anderen Version von Link Cleaner.",
+  fileNotSettings: "Das ist keine Plainlink-Einstellungsdatei.",
+  fileOtherVersion: "Diese Einstellungsdatei stammt aus einer anderen Version von Plainlink.",
   fileNoSettings: "Diese Einstellungsdatei enthält keine Einstellungen.",
   fileUnknownContent:
-    "Diese Einstellungsdatei enthält etwas, das Link Cleaner nicht kennt. Nichts wurde geändert.",
+    "Diese Einstellungsdatei enthält etwas, das Plainlink nicht kennt. Nichts wurde geändert.",
   fileWouldDrop:
-    "Diese Einstellungsdatei enthält eine Website oder einen Parameter, den Link Cleaner nicht übernehmen würde, oder mehr als erlaubt. Nichts wurde geändert.",
+    "Diese Einstellungsdatei enthält eine Website oder einen Parameter, den Plainlink nicht übernehmen würde, oder mehr als erlaubt. Nichts wurde geändert.",
   summaryNoSiteOff: "keine Website ausgeschaltet",
   summarySitesOff: "ausgeschaltet auf $1",
   summaryNoKept: "kein Parameter behalten",
@@ -408,19 +407,19 @@ const germanMessages: Translation = {
 
 /** French. */
 const frenchMessages: Translation = {
-  extensionName: "Link Cleaner",
+  extensionName: "Plainlink",
   extensionDescription:
     "Retire automatiquement le pistage des liens. Rien ne quitte votre appareil.",
   commandCopyPageLink: "Copier le lien propre de cette page",
   menuCopyCleanLink: "Copier le lien propre",
   menuCopyWithCleanLinks: "Copier avec des liens propres",
   menuCopyPageLink: "Copier le lien propre de cette page",
-  popupTitle: "Link Cleaner",
-  settingsTitle: "Réglages de Link Cleaner",
-  pausedNotice: "En pause : Link Cleaner ne nettoie rien.",
-  notAWebPage: "Link Cleaner ne fonctionne que sur les pages web.",
+  popupTitle: "Plainlink",
+  settingsTitle: "Réglages de Plainlink",
+  pausedNotice: "En pause : Plainlink ne nettoie rien.",
+  notAWebPage: "Plainlink ne fonctionne que sur les pages web.",
   allowOnSite: "Autoriser sur $1",
-  notAllowedOnSite: "Link Cleaner n'est pas autorisé sur $1, donc les liens n'y sont pas nettoyés.",
+  notAllowedOnSite: "Plainlink n'est pas autorisé sur $1, donc les liens n'y sont pas nettoyés.",
   cleanedOnThisTab: "liens nettoyés dans cet onglet jusqu'ici",
   removedCount: "×$1",
   keepHere: "Garder ici",
@@ -431,7 +430,7 @@ const frenchMessages: Translation = {
   turnOffFor: "Désactiver pour $1",
   copied: "Copié.",
   clipboardRefused: "Le presse-papiers a refusé le lien.",
-  lifetimeCleaned: "liens nettoyés depuis l'installation de Link Cleaner",
+  lifetimeCleaned: "liens nettoyés depuis l'installation de Plainlink",
   pauseEverywhere: "Mettre en pause partout",
   resumeCleaning: "Reprendre le nettoyage",
   showCountOnButton: "Afficher le nombre de cet onglet sur le bouton",
@@ -460,7 +459,7 @@ const frenchMessages: Translation = {
   none: "Aucun.",
   parametersKeptOnASite: "Paramètres gardés sur un site",
   nameOnSite: "$1 sur $2",
-  welcomeTitle: "Link Cleaner est activé",
+  welcomeTitle: "Plainlink est activé",
   welcomeIntro:
     "Désormais, le pistage est retiré de chaque lien que vous ouvrez, avant que la requête ne quitte votre navigateur. Il n'y a rien à configurer.",
   welcomeWhatHeading: "Ce qu'il fait",
@@ -472,10 +471,10 @@ const frenchMessages: Translation = {
     "Faites un clic droit sur un lien, la page ou un texte sélectionné pour le copier propre. Raccourci : $1.",
   welcomeWhyHeading: "Pourquoi il demande à lire et modifier les données sur tous les sites",
   welcomeWhy:
-    "Le pistage peut se trouver dans un lien vers n'importe quel site, donc les règles de nettoyage doivent s'appliquer à chaque page que vous ouvrez. Link Cleaner ne regarde rien d'autre que les liens d'une page et n'envoie rien nulle part : pas de compte, pas de statistiques, pas de règles à distance.",
+    "Le pistage peut se trouver dans un lien vers n'importe quel site, donc les règles de nettoyage doivent s'appliquer à chaque page que vous ouvrez. Plainlink ne regarde rien d'autre que les liens d'une page et n'envoie rien nulle part : pas de compte, pas de statistiques, pas de règles à distance.",
   welcomeBrokeHeading: "Si un site ne fonctionne plus",
   welcomeBroke:
-    "Ouvrez Link Cleaner depuis la barre d'outils et désactivez-le pour ce site, ou gardez seulement le paramètre dont ce site a besoin.",
+    "Ouvrez Plainlink depuis la barre d'outils et désactivez-le pour ce site, ou gardez seulement le paramètre dont ce site a besoin.",
   welcomeOpenSettings: "Ouvrir les réglages",
   refusalTypeAName: "Saisissez d'abord un nom de paramètre.",
   refusalNotAName: "$1 n'est pas un nom de paramètre : pas d'espaces, ni &, =, #, ? ou *.",
@@ -484,13 +483,13 @@ const frenchMessages: Translation = {
   refusalBuiltIn: "$1 est déjà retiré partout.",
   refusalOnYourList: "$1 est déjà dans votre liste.",
   refusalListFull: "Votre liste est pleine avec $1 noms ; retirez-en un d'abord.",
-  fileNotSettings: "Ce n'est pas un fichier de réglages de Link Cleaner.",
-  fileOtherVersion: "Ce fichier de réglages vient d'une autre version de Link Cleaner.",
+  fileNotSettings: "Ce n'est pas un fichier de réglages de Plainlink.",
+  fileOtherVersion: "Ce fichier de réglages vient d'une autre version de Plainlink.",
   fileNoSettings: "Ce fichier de réglages ne contient aucun réglage.",
   fileUnknownContent:
-    "Ce fichier de réglages contient quelque chose que Link Cleaner ne connaît pas. Rien n'a été modifié.",
+    "Ce fichier de réglages contient quelque chose que Plainlink ne connaît pas. Rien n'a été modifié.",
   fileWouldDrop:
-    "Ce fichier de réglages contient un site ou un paramètre que Link Cleaner ne garderait pas, ou plus qu'il n'en permet. Rien n'a été modifié.",
+    "Ce fichier de réglages contient un site ou un paramètre que Plainlink ne garderait pas, ou plus qu'il n'en permet. Rien n'a été modifié.",
   summaryNoSiteOff: "aucun site désactivé",
   summarySitesOff: "désactivé sur $1",
   summaryNoKept: "aucun paramètre gardé",

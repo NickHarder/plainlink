@@ -1,10 +1,10 @@
 ---
 type: Policy
-title: Link Cleaner privacy policy
-description: The privacy policy both stores link to, saying what Link Cleaner handles, where, for how long, and that nothing is sent anywhere.
+title: Plainlink privacy policy
+description: The privacy policy both stores link to, saying what Plainlink handles, where, for how long, and that nothing is sent anywhere.
 tags: [store, privacy]
 status: draft
-generated: { by: claude-code/2.1.318, at: 2026-11-04T06:35:56Z }
+generated: { by: claude-code/2.1.318, at: 2026-11-04T13:21:21Z }
 sources:
   - id: compliance
     resource: ../audit/compliance.md
@@ -14,12 +14,12 @@ sources:
     resource: ../../tests/no-network.test.ts
 ---
 
-# Link Cleaner privacy policy
+# Plainlink privacy policy
 
 *Draft, for the owner's wording (docs/PLAN.md, Phase 7). The facts below are what the code does
 today; the words are the owner's to set.*
 
-**Link Cleaner sends nothing anywhere.** It has no server, no account, no analytics and no remote
+**Plainlink sends nothing anywhere.** It has no server, no account, no analytics and no remote
 rules. Every rule ships inside the extension, and a test fails the build if the extension's code
 holds any way to reach the network[^no-network].
 
@@ -37,7 +37,7 @@ holds any way to reach the network[^no-network].
 | A link, the page, or text you select, that you choose to copy clean | To put the clean link on your clipboard | Your clipboard | Until you copy something else |
 
 The Chrome Web Store counts web addresses as "web browsing activity" even when they are handled
-only on the device[^compliance], so Link Cleaner declares it: handled locally, for the single
+only on the device[^compliance], so Plainlink declares it: handled locally, for the single
 purpose above, never transmitted, never sold, never used for anything else.
 
 ## Who to contact

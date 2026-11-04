@@ -80,9 +80,7 @@ test("[GR-01] a file that is not settings is refused and changes nothing", async
     mimeType: "application/json",
     buffer: Buffer.from('{"hello":"world"}'),
   });
-  await expect(popup.getByTestId("import-refused")).toContainText(
-    "not a Link Cleaner settings file",
-  );
+  await expect(popup.getByTestId("import-refused")).toContainText("not a Plainlink settings file");
   await expect(popup.getByTestId("apply-import")).toHaveCount(0);
   expect(testInfo.status).not.toBe("failed");
   await popup.close();

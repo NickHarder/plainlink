@@ -1,10 +1,10 @@
 ---
 type: Users
-title: "Users: who Link Cleaner is for, the moments it serves and what it refuses"
+title: "Users: who Plainlink is for, the moments it serves and what it refuses"
 description: The owner as the primary persona, five secondary users (three from URL Cleaner's reviews, the sharer and the power user) who mark the extension's trust boundaries, the pages and requests it refuses, the moments in a day of browsing and the twelve use cases that trace to them.
 tags: [users, gate]
 status: stable
-generated: { by: claude-code/2.1.316, at: 2026-11-02T16:48:17Z }
+generated: { by: claude-code/2.1.318, at: 2026-11-04T13:21:20Z }
 sources:
   - id: brief
     resource: ../BRIEF.md
@@ -26,7 +26,7 @@ verified:
 approved_sha256: dbd2c22941bcca607f241d14127041a9777bf6fffde70f9bc1a5dafc73ba41d4
 ---
 
-# Users: who Link Cleaner is for
+# Users: who Plainlink is for
 
 **How to read this draft.** Every field below is filled. A field that the brief, the plan, the audit
 or URL Cleaner's reviews[^reviews] answer cites them. A field that none of them answers carries
@@ -65,8 +65,8 @@ the owner's request of 2026-11-02, for the owner to confirm. None of the six is 
 
 | Field | |
 |---|---|
-| Name and role | The project's owner, using Link Cleaner for themself first[^owner-run]. |
-| Account they sign in with | None to Link Cleaner: it has no account[^brief]. Their browser profile may be signed in to Google or Mozilla sync; that matters only if settings live in `storage.sync` ([CMP-05](audit/compliance.md)). |
+| Name and role | The project's owner, using Plainlink for themself first[^owner-run]. |
+| Account they sign in with | None to Plainlink: it has no account[^brief]. Their browser profile may be signed in to Google or Mozilla sync; that matters only if settings live in `storage.sync` ([CMP-05](audit/compliance.md)). |
 | Setting | One person, one machine, Chrome and Firefox both installed, using both ([R15](DELIVERABLES.md)). **Assumption:** a laptop, a personal and possibly a work profile. |
 | Volume | Not measured; the owner to state. The design assumes every navigation of the day passes through it, so it is the cost per navigation that counts: about 8 ms locally ([PERF-01](audit/performance.md)). |
 | A full day, by the clock | **Assumption:** 08:30 opens a newsletter in webmail and clicks through (`utm_*`, `mc_eid`); 10:00 searches and clicks a result through `google.com/url?q=`; 12:30 opens a link a friend sent from a social app (`fbclid`, `igshid`, `si`); 15:00 sends a product link to someone; 18:00 watches a YouTube video someone linked at a timestamp; 21:00 a shopping site misbehaves after a click. |
@@ -107,7 +107,7 @@ until the user allows it; not probed in the audit, the architecture to confirm).
 | Field | |
 |---|---|
 | Name and role | Someone who installs from a store after a cleaner failed them: URL Cleaner's reviews of 2026-04-17 ("fails to get rid of UTM"), 2025-11-26 ("Doesnot work") and 2025-09-30 ("Didn't work"), which 10 of 11 found helpful, and 2024-04-04 ("still garbage in the address bar"), 13 of 15[^reviews]. |
-| Account they sign in with | None to Link Cleaner; a Google or Mozilla account to install from the store. |
+| Account they sign in with | None to Plainlink; a Google or Mozilla account to install from the store. |
 | Setting | **Assumption:** one person, their own computer, one browser, Chrome or Firefox. |
 | Volume | Not known; no store user has been counted. The design assumes it is every navigation, as for P-01. |
 | A full day, by the clock | **Assumption:** the same shape as P-01's, with one moment that matters: 09:15, a link from a newsletter opens and the address bar still shows `?utm_source=…`, and they judge the extension on that one look. |
@@ -125,7 +125,7 @@ until the user allows it; not probed in the audit, the architecture to confirm).
 | Field | |
 |---|---|
 | Name and role | The reviewer of 2026-10-11: "Some sites need args to work. It would [be] more useful if users could add domains with exempted args (ie. youtube)"[^reviews]. |
-| Account they sign in with | None to Link Cleaner; their browser profile may sync settings ([CMP-05](audit/compliance.md)). |
+| Account they sign in with | None to Plainlink; their browser profile may sync settings ([CMP-05](audit/compliance.md)). |
 | Setting | **Assumption:** one person, their own computer, a heavy user of one or two sites whose links carry a functional parameter, such as a YouTube timestamp `t` ([DQ-04](audit/data-quality.md) lists `t` as functional). |
 | Volume | Not known. **Assumption:** the exemption is set once or twice and then lives for months. |
 | A full day, by the clock | **Assumption:** 20:00, opens a shared video link at a timestamp; it starts at 0:00; they open the popup, keep `t` on youtube.com, and the next link works. |
@@ -143,7 +143,7 @@ until the user allows it; not probed in the audit, the architecture to confirm).
 | Field | |
 |---|---|
 | Name and role | The reviewers of 2025-10-20 (copies a clean link in one click, "instead of being always-on"; broke nothing) and 2024-12-14 (cuts the tracking and copies in one click)[^reviews]. |
-| Account they sign in with | None to Link Cleaner. |
+| Account they sign in with | None to Plainlink. |
 | Setting | **Assumption:** one person who shares links often, to chat or mail, and distrusts tools that change pages by themselves. |
 | Volume | Not known. **Assumption:** a few shared links a day. |
 | A full day, by the clock | **Assumption:** 11:00, right-clicks a product link, copies it clean, pastes it into a chat; 16:00 the same with an article; on a site they have turned cleaning off for, the copy still comes out clean. |
@@ -161,7 +161,7 @@ until the user allows it; not probed in the audit, the architecture to confirm).
 | Field | |
 |---|---|
 | Name and role | Someone who opens fewer links than they send: articles, products and videos, copied into chat, mail and posts. Approved by the owner on 2026-11-02[^owner-request]. Close to P-04, whose reviewers liked a one-click clean copy (2025-10-20, 2024-12-14)[^reviews], but what they share is most often the page they are on, not a link on it. |
-| Account they sign in with | None to Link Cleaner; a Google or Mozilla account to install from the store. |
+| Account they sign in with | None to Plainlink; a Google or Mozilla account to install from the store. |
 | Setting | **Assumption:** one person, a laptop, Chrome or Firefox, a chat app and webmail open all day; the keyboard under their hands. |
 | Volume | Not known; no store user has been counted. **Assumption:** ten or more shared links a day, which is why one shortcut matters more than one menu. |
 | A full day, by the clock | **Assumption:** 09:40, reading an article, copies its link into the team chat; 13:10, on an Amazon product page reached from a search, sends the product to a partner; 17:30, a news result opened as Google's AMP copy, shares the newspaper's own link; 22:00, sends a video to a friend. |
@@ -179,7 +179,7 @@ until the user allows it; not probed in the audit, the architecture to confirm).
 | Field | |
 |---|---|
 | Name and role | Someone who tunes their tools: adds the names the built-in list lacks, keeps the same setup on more than one machine, and may browse on Firefox for Android. Approved by the owner on 2026-11-02[^owner-request]. The reviewer of 2026-04-17, who saw a tracker survive and could only move to another extension, is this user without the means to fix it[^reviews]. |
-| Account they sign in with | None to Link Cleaner. Their browser profiles may be signed in to Google or Mozilla sync, but Link Cleaner keeps settings in `storage.local` (`DV-11` in [ARCHITECTURE.md](ARCHITECTURE.md)), so sync does not carry them. |
+| Account they sign in with | None to Plainlink. Their browser profiles may be signed in to Google or Mozilla sync, but Plainlink keeps settings in `storage.local` (`DV-11` in [ARCHITECTURE.md](ARCHITECTURE.md)), so sync does not carry them. |
 | Setting | **Assumption:** two or three computers (home and work), Chrome and Firefox, and an Android phone with Firefox. |
 | Volume | Not known. **Assumption:** a handful of names of their own, changed a few times a year; a new machine or a reinstall once or twice a year. |
 | A full day, by the clock | **Assumption:** 08:00, on the phone in Firefox for Android, opens a newsletter link; 11:30, at work, sees a name the list lacks survive in the address bar and adds it; 19:00, sets up a new laptop and imports the file exported earlier. |
@@ -365,7 +365,7 @@ until the user allows it; not probed in the audit, the architecture to confirm).
 - **What a wrong answer costs, and to whom:** a copied link that goes elsewhere, or still tracks,
   reaches the person it is shared with, not only the user.
 - **Why this and not what they have:** URL Cleaner does this well and its reviewers like it[^reviews];
-  Link Cleaner keeps it and makes it agree with the address bar, and it works where automatic
+  Plainlink keeps it and makes it agree with the address bar, and it works where automatic
   cleaning is off. Without an extension: copy, then edit by hand.
 - **Refusals:** a link that is not `http:` or `https:` is copied as it is, or not offered
   (**Assumption:** the architecture chooses).
@@ -583,7 +583,7 @@ until the user allows it; not probed in the audit, the architecture to confirm).
 | Pattern entries (`utm_*`, `oly_*`, `vero_*`, `pd_rd_*`) | `removeParams` removes exact names only; the `utm_` family is written out and the rest wait until sourced and tested ([DQ-01](audit/data-quality.md)). |
 | A count on the toolbar badge | Firefox has no DNR badge counter ([ARCH-03](audit/architecture.md)); the popup's list already answers UC-03, and no review asks for a badge[^reviews]. The plan's cut order drops popup counts first anyway[^plan]. |
 | Settings shared across Chrome and Firefox, kept in step on their own | No review asks for it; it would need either the vendor's sync, which is per browser, or a channel of the extension's own, which [R11](DELIVERABLES.md) forbids. The owner's request of 2026-11-02 is met instead by a file the user exports and imports (UC-11), which sends nothing[^owner-request]. |
-| Blocking tracking pixels and cookies | Another product, a content blocker: Link Cleaner changes links and blocks no request. The owner kept it out on 2026-11-02[^owner-request]. |
+| Blocking tracking pixels and cookies | Another product, a content blocker: Plainlink changes links and blocks no request. The owner kept it out on 2026-11-02[^owner-request]. |
 | Resolving `a.co`, `amzn.to` and other short links | Needs a fetch, which is the tracking ([AP-03](#ap-03-someone-who-wants-server-side-shorteners-or-remote-rule-updates)); UC-08 cleans only a full Amazon address, and the owner kept shortener unwrapping out on 2026-11-02[^owner-request]. |
 | Patterns in the user's own names (`ck_*`) | `removeParams` takes exact names only ([DQ-01](audit/data-quality.md)), and `cleanUrl` must agree with it; UC-07 takes exact names. |
 | Chrome for Android | It runs no extensions; UC-12 is Firefox for Android only. |

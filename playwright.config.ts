@@ -12,7 +12,7 @@ import { defineConfig } from "@playwright/test";
 export default defineConfig({
   testDir: "tests/e2e",
   testMatch: "**/*.spec.ts",
-  outputDir: path.join(os.tmpdir(), "link-cleaner-playwright"),
+  outputDir: path.join(os.tmpdir(), "plainlink-playwright"),
   timeout: 30_000,
   workers: 1,
   reporter: [["list"], ["json", { outputFile: "test-results/e2e-report.json" }]],

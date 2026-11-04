@@ -1,5 +1,5 @@
 /**
- * The named errors Link Cleaner throws, so a stack trace says which kind of failure it is. Each
+ * The named errors Plainlink throws, so a stack trace says which kind of failure it is. Each
  * message says what to do next.
  */
 

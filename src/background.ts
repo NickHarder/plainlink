@@ -105,7 +105,7 @@ async function refreshCountBadge(tabId: number): Promise<void> {
     preferences.showsCountOnButton && cleanedLinkCount > 0 ? String(cleanedLinkCount) : "";
   await chrome.action.setBadgeText({ tabId, text: badgeText }).catch((badgeError: unknown) => {
     // The tab may have closed since its last cleaning; nothing else can fail here.
-    console.warn(`Link Cleaner: no button to update for tab ${tabId}`, badgeError);
+    console.warn(`Plainlink: no button to update for tab ${tabId}`, badgeError);
   });
 }
 
@@ -222,7 +222,7 @@ async function copySelectionWithCleanLinks(
   const pageSelectionText: unknown = await chrome.tabs
     .sendMessage(tabId, { type: "read-selection" }, { frameId })
     .catch((messageError: unknown) => {
-      console.warn("Link Cleaner: the page did not hand over its selection", messageError);
+      console.warn("Plainlink: the page did not hand over its selection", messageError);
       return undefined;
     });
   const selectedText =
@@ -265,7 +265,7 @@ async function copyCleanPageLink(tabId: number): Promise<void> {
     ? await copyCleanLink(pageUrl).then(
         () => true,
         (copyError: unknown) => {
-          console.error("Link Cleaner: copying the page's clean link failed", copyError);
+          console.error("Plainlink: copying the page's clean link failed", copyError);
           return false;
         },
       )
@@ -302,7 +302,7 @@ let pendingRuleWrite: Promise<void> = Promise.resolve();
 /** Queue a rewrite of the dynamic rules, and log one that fails rather than lose it silently. */
 function queueRuleWrite(): void {
   pendingRuleWrite = pendingRuleWrite.then(writeDynamicRules).catch((ruleError: unknown) => {
-    console.error("Link Cleaner: rewriting the rules failed", ruleError);
+    console.error("Plainlink: rewriting the rules failed", ruleError);
   });
 }
 
@@ -392,7 +392,7 @@ chrome.webRequest.onBeforeRedirect.addListener(
         ),
       )
       .catch((tallyError: unknown) => {
-        console.error("Link Cleaner: a tally write failed", tallyError);
+        console.error("Plainlink: a tally write failed", tallyError);
       });
   },
   { urls: ["<all_urls>"], types: ["main_frame", "sub_frame"] },

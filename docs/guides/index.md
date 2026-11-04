@@ -1,3 +1,3 @@
 # Guide
 
-* [Keeping Link Cleaner working](maintenance.md) - What changes under Link Cleaner after release, how each change is caught without any usage data, how often, and the steps of a release.
+* [Keeping Plainlink working](maintenance.md) - What changes under Plainlink after release, how each change is caught without any usage data, how often, and the steps of a release.
