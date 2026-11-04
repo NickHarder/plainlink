@@ -6,6 +6,7 @@
  * (AD-06). It makes no network request of its own.
  */
 import { copyToClipboard } from "./clipboard.ts";
+import { cleanLinksInText } from "./core/clean-text.ts";
 import { cleanForSite } from "./core/clean-url.ts";
 import { buildDynamicRules } from "./core/dnr-rules.ts";
 import {
@@ -164,6 +165,28 @@ async function copyCleanLink(linkUrl: string): Promise<void> {
 (globalThis as { copyCleanLinkForMenu?: (linkUrl: string) => Promise<void> }).copyCleanLinkForMenu =
   copyCleanLink;
 
+/** The menu item that copies a selection with every link in it cleaned. */
+const copyCleanLinksInSelectionMenuId = "copy-clean-links-in-selection";
+
+/**
+ * Put selected text on the clipboard with every link in it cleaned. The selection's menu item
+ * calls it; the e2e specs call it through `globalThis.copyCleanLinksInTextForMenu`.
+ *
+ * @param selectedText - The text the user selected.
+ */
+async function copyCleanLinksInText(selectedText: string): Promise<void> {
+  const siteSettings = await readSiteSettings();
+  const cleanedText = cleanLinksInText(selectedText, trackingRuleData, siteSettings).text;
+  const didCopy = await copyThroughTheBrowser(cleanedText);
+  if (!didCopy) {
+    throw new ClipboardRefusedError("The clipboard refused the cleaned text; try again.");
+  }
+}
+
+(
+  globalThis as { copyCleanLinksInTextForMenu?: (selectedText: string) => Promise<void> }
+).copyCleanLinksInTextForMenu = copyCleanLinksInText;
+
 /** The menu item that copies the clean link of the page itself, and the shortcut's command. */
 const copyCleanPageLinkMenuId = "copy-clean-page-link";
 
@@ -232,6 +255,11 @@ chrome.runtime.onInstalled.addListener(() => {
       targetUrlPatterns: ["http://*/*", "https://*/*"],
     });
     chrome.contextMenus.create({
+      id: copyCleanLinksInSelectionMenuId,
+      title: "Copy with clean links",
+      contexts: ["selection"],
+    });
+    chrome.contextMenus.create({
       id: copyCleanPageLinkMenuId,
       title: "Copy clean link of this page",
       contexts: ["page"],
@@ -258,6 +286,12 @@ if (hasContextMenus) {
   chrome.contextMenus.onClicked.addListener((clickData, clickedTab) => {
     if (clickData.menuItemId === copyCleanLinkMenuId && clickData.linkUrl !== undefined) {
       void copyCleanLink(clickData.linkUrl);
+    }
+    if (
+      clickData.menuItemId === copyCleanLinksInSelectionMenuId &&
+      clickData.selectionText !== undefined
+    ) {
+      void copyCleanLinksInText(clickData.selectionText);
     }
     if (clickData.menuItemId === copyCleanPageLinkMenuId && clickedTab?.id !== undefined) {
       void copyCleanPageLink(clickedTab.id);
@@ -293,6 +327,14 @@ chrome.webRequest.onBeforeRedirect.addListener(
   },
   { urls: ["<all_urls>"], types: ["main_frame", "sub_frame"] },
 );
+
+// The browser resets a tab's button text when a navigation commits, which can land after the
+// count was set from the redirect; setting it again once the page has loaded keeps it.
+chrome.tabs.onUpdated.addListener((updatedTabId, changeInfo) => {
+  if (changeInfo.status === "complete") {
+    void refreshCountBadge(updatedTabId);
+  }
+});
 
 chrome.tabs.onRemoved.addListener((closedTabId) => {
   void chrome.storage.session.remove(tallyStorageKey(closedTabId));
