@@ -97,6 +97,7 @@ hr {
 }
 .add-row input {
   flex: 1;
+  min-width: 0;
   font: inherit;
   padding: 3px 6px;
   color: var(--text);
@@ -139,4 +140,11 @@ ul.plain-list li {
 ul.plain-list {
   list-style: disc;
   padding-left: 20px;
+}
+body.settings-page h1 {
+  font-size: 22px;
+  margin-bottom: 12px;
+}
+body.settings-page h2 {
+  font-size: 15px;
 }
