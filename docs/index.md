@@ -4,7 +4,7 @@ okf_version: "0.2"
 
 # Architecture
 
-* [Architecture: one dynamic ruleset, one pure core, and a popup that checks its own work](ARCHITECTURE.md) - How Link Cleaner is built from the audit's findings and the users' six use cases, with its trust boundaries, one navigation traced end to end, the verification design, failure behavior per dependency, the deviation register, the traceability matrix and the tracer bullet.
+* [Architecture: one dynamic ruleset, one pure core, and a popup that checks its own work](ARCHITECTURE.md) - How Plainlink is built from the audit's findings and the users' six use cases, with its trust boundaries, one navigation traced end to end, the verification design, failure behavior per dependency, the deviation register, the traceability matrix and the tracer bullet.
 
 # Audit
 
@@ -12,11 +12,11 @@ okf_version: "0.2"
 
 # Deliverables
 
-* [Deliverables: every requirement of Link Cleaner, where it is met and how it is proved](DELIVERABLES.md) - One row for each requirement of the brief and of the owner's kickoff answers, with its status, the phase of the plan that meets it and the proof.
+* [Deliverables: every requirement of Plainlink, where it is met and how it is proved](DELIVERABLES.md) - One row for each requirement of the brief and of the owner's kickoff answers, with its status, the phase of the plan that meets it and the proof.
 
 # Key Metrics
 
-* [Key metrics: what proves Link Cleaner keeps its promise, measured without watching anyone](KEY_METRICS.md) - The north star, four drivers and three guardrails that prove the promise to the owner in USERS.md, each a pass rate or a count from the vitest corpus and the Playwright browser tests, since the extension collects no usage data by design.
+* [Key metrics: what proves Plainlink keeps its promise, measured without watching anyone](KEY_METRICS.md) - The north star, four drivers and three guardrails that prove the promise to the owner in USERS.md, each a pass rate or a count from the vitest corpus and the Playwright browser tests, since the extension collects no usage data by design.
 
 # Method
 
@@ -24,11 +24,11 @@ okf_version: "0.2"
 
 # Plan
 
-* [Plan: Link Cleaner, from the brief to two stores](PLAN.md) - The phases that take Link Cleaner from an empty starter to a Chrome and Firefox extension that strips tracking from links, each with its tests, its proof and where the owner acts.
+* [Plan: Plainlink, from the brief to two stores](PLAN.md) - The phases that take Plainlink from an empty starter to a Chrome and Firefox extension that strips tracking from links, each with its tests, its proof and where the owner acts.
 
 # Users
 
-* [Users: who Link Cleaner is for, the moments it serves and what it refuses](USERS.md) - The owner as the primary persona, five secondary users (three from URL Cleaner's reviews, the sharer and the power user) who mark the extension's trust boundaries, the pages and requests it refuses, the moments in a day of browsing and the twelve use cases that trace to them.
+* [Users: who Plainlink is for, the moments it serves and what it refuses](USERS.md) - The owner as the primary persona, five secondary users (three from URL Cleaner's reviews, the sharer and the power user) who mark the extension's trust boundaries, the pages and requests it refuses, the moments in a day of browsing and the twelve use cases that trace to them.
 
 # Subdirectories
 

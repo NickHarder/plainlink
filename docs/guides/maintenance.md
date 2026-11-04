@@ -1,10 +1,10 @@
 ---
 type: Guide
-title: Keeping Link Cleaner working
-description: What changes under Link Cleaner after release, how each change is caught without any usage data, how often, and the steps of a release.
+title: Keeping Plainlink working
+description: What changes under Plainlink after release, how each change is caught without any usage data, how often, and the steps of a release.
 tags: [maintenance, release]
 status: draft
-generated: { by: claude-code/2.1.318, at: 2026-11-04T06:35:57Z }
+generated: { by: claude-code/2.1.318, at: 2026-11-04T13:21:21Z }
 sources:
   - id: owner
     resource: "The owner's request of 2026-11-02: carry out the maintenance plan"
@@ -16,7 +16,7 @@ sources:
 
 # What moves, and how it is caught
 
-Link Cleaner has no telemetry by design, so nothing tells us a link went uncleaned except a test
+Plainlink has no telemetry by design, so nothing tells us a link went uncleaned except a test
 or a person. The plan rests on both.
 
 | What changes | How it is caught | How often |

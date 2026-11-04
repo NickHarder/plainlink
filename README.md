@@ -1,4 +1,4 @@
-# Link Cleaner
+# Plainlink
 
 A Chrome extension that removes tracking from links automatically
 

@@ -1,5 +1,5 @@
 /**
- * The rule data: the tracking parameter names Link Cleaner removes, on every site and on named
+ * The rule data: the tracking parameter names Plainlink removes, on every site and on named
  * hosts. The browser's rule engine, the popup and the copied link all read this one list, so they
  * cannot drift. Names are matched exactly and case-sensitively, as the browser matches them: never
  * a wildcard (ARCHITECTURE.md, DV-04). Every entry names its source and has a corpus case

@@ -72,7 +72,7 @@ for (const [builtDirectory, storeName] of [
     "--artifacts-dir",
     "artifacts",
     "--filename",
-    `link-cleaner-${storeName}-${extensionVersion}.zip`,
+    `plainlink-${storeName}-${extensionVersion}.zip`,
     "--overwrite-dest",
   ]);
 }
@@ -80,7 +80,7 @@ runFromRoot("git", [
   "archive",
   "--format=zip",
   "--output",
-  `artifacts/link-cleaner-source-${extensionVersion}.zip`,
+  `artifacts/plainlink-source-${extensionVersion}.zip`,
   "HEAD",
 ]);
 console.log(

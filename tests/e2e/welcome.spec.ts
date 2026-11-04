@@ -20,7 +20,7 @@ test("[DR-02] installing opens the welcome page, which explains the access it as
   if (welcomePage === undefined) {
     throw new TestSetupError("The welcome page did not open on install.");
   }
-  await expect(welcomePage.getByRole("heading", { level: 1 })).toHaveText("Link Cleaner is on");
+  await expect(welcomePage.getByRole("heading", { level: 1 })).toHaveText("Plainlink is on");
   await expect(welcomePage.getByTestId("why-all-sites")).toContainText("sends nothing anywhere");
   await expect(welcomePage.getByTestId("shortcut")).toContainText("Alt+Shift+C");
 });
@@ -44,7 +44,7 @@ test("[DR-02] the popup speaks the browser's language: German", async () => {
     await popup.goto(`chrome-extension://${new URL(germanWorker.url()).host}/popup.html`);
     await expect(popup.getByTestId("pause-switch")).toHaveText("Überall pausieren");
     await expect(popup.getByTestId("not-a-web-page")).toHaveText(
-      "Link Cleaner funktioniert nur auf Webseiten.",
+      "Plainlink funktioniert nur auf Webseiten.",
     );
     // The core's own sentences are translated too (DV-18 closed on 2026-11-04).
     await popup.getByTestId("custom-name-input").fill("id");

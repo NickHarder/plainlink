@@ -22,7 +22,7 @@ test("[DR-02] the popup counts the cleaned links on this tab and names what was 
   await page.close();
 });
 
-test("[DR-02] the popup says Link Cleaner does not run on a page that is not a web page, such as its own", async ({
+test("[DR-02] the popup says Plainlink does not run on a page that is not a web page, such as its own", async ({
   extensionContext,
   backgroundWorker,
 }) => {

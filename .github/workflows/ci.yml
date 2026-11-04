@@ -1,4 +1,4 @@
-# CI for Link Cleaner.
+# CI for Plainlink.
 #
 # Every pull request runs every check, whatever it changed: a green run is the proof, with no path
 # filter to second-guess. The jobs do not wait for one another. No job is allowed to fail.

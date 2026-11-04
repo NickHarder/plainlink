@@ -1,10 +1,10 @@
 ---
 type: Architecture
 title: "Architecture: one dynamic ruleset, one pure core, and a popup that checks its own work"
-description: How Link Cleaner is built from the audit's findings and the users' six use cases, with its trust boundaries, one navigation traced end to end, the verification design, failure behavior per dependency, the deviation register, the traceability matrix and the tracer bullet.
+description: How Plainlink is built from the audit's findings and the users' six use cases, with its trust boundaries, one navigation traced end to end, the verification design, failure behavior per dependency, the deviation register, the traceability matrix and the tracer bullet.
 tags: [architecture, gate]
 status: stable
-generated: { by: claude-code/2.1.318, at: 2026-11-04T06:58:17Z }
+generated: { by: claude-code/2.1.318, at: 2026-11-04T13:21:19Z }
 sources:
   - id: brief
     resource: ../BRIEF.md
@@ -29,7 +29,7 @@ verified:
 approved_sha256: 891e9eac7d48089cc68d140b29a59011a6f039fd33bebc30721ec1a46994b99e
 ---
 
-# Architecture: Link Cleaner
+# Architecture: Plainlink
 
 **How to read this draft.** It turns the [audit](AUDIT.md)[^audit] and the [use cases](USERS.md)[^users]
 into a design, and changes the [plan](PLAN.md)[^plan] where the audit forces it. The owner asked
@@ -39,7 +39,7 @@ from the brief or the plan is a row of the [deviation register](#deviation-regis
 
 ## Summary
 
-Link Cleaner is three mechanisms over one pure core, as the brief drew it[^brief]: a
+Plainlink is three mechanisms over one pure core, as the brief drew it[^brief]: a
 `declarativeNetRequest` redirect that strips tracking names in the browser's network stack, a
 content script that skips redirect wrappers, and a "Copy clean link" menu item. The core,
 `cleanUrl`, and the rule builder are pure TypeScript modules over one bundled rule list, so the

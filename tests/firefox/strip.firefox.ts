@@ -21,7 +21,7 @@ import { trackingRuleData } from "../../src/rules/data.ts";
 import { mustNotTouchUrls, trackedCases } from "../corpus/cases.ts";
 
 const repositoryRoot = path.resolve(import.meta.dirname, "../..");
-const packedExtensionFile = path.join(repositoryRoot, "artifacts/link-cleaner-firefox-test.zip");
+const packedExtensionFile = path.join(repositoryRoot, "artifacts/plainlink-firefox-test.zip");
 
 /** How long the event page has to write its rules after the add-on is installed. */
 const ruleReadyTimeoutMilliseconds = 20_000;
@@ -53,7 +53,7 @@ execFileSync(
     "--artifacts-dir",
     "artifacts",
     "--filename",
-    "link-cleaner-firefox-test.zip",
+    "plainlink-firefox-test.zip",
     "--overwrite-dest",
   ],
   { cwd: repositoryRoot, stdio: "inherit" },
