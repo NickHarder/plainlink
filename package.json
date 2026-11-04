@@ -14,7 +14,8 @@
     "measure": "node scripts/measure.ts",
     "package": "node scripts/package.ts",
     "test:firefox": "node tests/firefox/strip.firefox.ts",
-    "icons": "node scripts/make-icons.ts"
+    "icons": "node scripts/make-icons.ts",
+    "store-images": "node scripts/make-store-images.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.0",
