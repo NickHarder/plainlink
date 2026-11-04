@@ -1,12 +1,20 @@
 /**
  * The background service worker. It keeps the dynamic ruleset equal to what the bundled rule data
- * and the user's settings describe (ARCHITECTURE.md, AD-01), records each cleaning the browser does
- * in the tab's tally (AD-05), and serves the "Copy clean link" menu item (AD-06). It makes no
- * network request of its own.
+ * and the user's settings and preferences describe (ARCHITECTURE.md, AD-01; none while paused),
+ * records each cleaning the browser does in the tab's tally and the running total (AD-05), shows
+ * the tab's count on the toolbar button when asked, and serves the "Copy clean link" menu item
+ * (AD-06). It makes no network request of its own.
  */
 import { copyToClipboard } from "./clipboard.ts";
 import { cleanForSite } from "./core/clean-url.ts";
 import { buildDynamicRules } from "./core/dnr-rules.ts";
+import {
+  lifetimeCleanedCountStorageKey,
+  type Preferences,
+  parseLifetimeCount,
+  parsePreferences,
+  preferencesStorageKey,
+} from "./core/preferences.ts";
 import { rewriteLink } from "./core/rewrite.ts";
 import { parseSiteSettings, type SiteSettings, siteSettingsStorageKey } from "./core/settings.ts";
 import { parseTabTally, recordRedirect, tallyStorageKey } from "./core/tally.ts";
@@ -25,12 +33,19 @@ async function readSiteSettings(): Promise<SiteSettings> {
   return parseSiteSettings(storedItems[siteSettingsStorageKey]);
 }
 
+/** The user's preferences, read and validated from `storage.local`. */
+async function readPreferences(): Promise<Preferences> {
+  const storedItems = await chrome.storage.local.get(preferencesStorageKey);
+  return parsePreferences(storedItems[preferencesStorageKey]);
+}
+
 /** Replace every dynamic rule with the ones the bundled data and the stored settings describe. */
 async function writeDynamicRules(): Promise<void> {
   const siteSettings = await readSiteSettings();
+  const preferences = await readPreferences();
   const existingRules = await chrome.declarativeNetRequest.getDynamicRules();
   const existingRuleIds = existingRules.map((existingRule) => existingRule.id);
-  const dynamicRules = buildDynamicRules(trackingRuleData, siteSettings);
+  const dynamicRules = buildDynamicRules(trackingRuleData, siteSettings, preferences);
   await chrome.declarativeNetRequest.updateDynamicRules({
     removeRuleIds: existingRuleIds,
     addRules: dynamicRules,
@@ -59,6 +74,41 @@ async function recordRedirectForTab(
   );
   if (updatedTally !== tabTally) {
     await chrome.storage.session.set({ [storageKey]: updatedTally });
+    const storedTotal = await chrome.storage.local.get(lifetimeCleanedCountStorageKey);
+    const lifetimeCount = parseLifetimeCount(storedTotal[lifetimeCleanedCountStorageKey]);
+    await chrome.storage.local.set({ [lifetimeCleanedCountStorageKey]: lifetimeCount + 1 });
+    await refreshCountBadge(tabId);
+  }
+}
+
+/**
+ * Show this tab's count on the toolbar button when the user turned that on, and nothing
+ * otherwise. The ✓ and ! of a copy hand the button back to this after two seconds.
+ *
+ * @param tabId - The tab whose button to set.
+ */
+async function refreshCountBadge(tabId: number): Promise<void> {
+  const preferences = await readPreferences();
+  const storageKey = tallyStorageKey(tabId);
+  const storedItems = await chrome.storage.session.get(storageKey);
+  const cleanedLinkCount = parseTabTally(storedItems[storageKey]).cleanings.length;
+  const badgeText =
+    preferences.showsCountOnButton && cleanedLinkCount > 0 ? String(cleanedLinkCount) : "";
+  await chrome.action.setBadgeText({ tabId, text: badgeText }).catch((badgeError: unknown) => {
+    // The tab may have closed since its last cleaning; nothing else can fail here.
+    console.warn(`Link Cleaner: no button to update for tab ${tabId}`, badgeError);
+  });
+}
+
+/** Refresh the button of every tab that has a tally, after the preferences changed. */
+async function refreshEveryCountBadge(): Promise<void> {
+  const sessionItems = await chrome.storage.session.get(null);
+  const tabIds = Object.keys(sessionItems)
+    .filter((storageKey) => storageKey.startsWith("tally:"))
+    .map((storageKey) => Number(storageKey.slice("tally:".length)))
+    .filter((tabId) => Number.isInteger(tabId) && tabId >= 0);
+  for (const tabId of tabIds) {
+    await refreshCountBadge(tabId);
   }
 }
 
@@ -144,7 +194,7 @@ async function copyCleanPageLink(tabId: number): Promise<void> {
     : false;
   await chrome.action.setBadgeText({ tabId, text: didCopy ? "✓" : "!" });
   setTimeout(() => {
-    void chrome.action.setBadgeText({ tabId, text: "" });
+    void refreshCountBadge(tabId);
   }, copiedBadgeMilliseconds);
 }
 
@@ -197,6 +247,10 @@ chrome.runtime.onStartup.addListener(() => {
 chrome.storage.onChanged.addListener((changes, areaName) => {
   if (areaName === "local" && siteSettingsStorageKey in changes) {
     queueRuleWrite();
+  }
+  if (areaName === "local" && preferencesStorageKey in changes) {
+    queueRuleWrite();
+    void refreshEveryCountBadge();
   }
 });
 
