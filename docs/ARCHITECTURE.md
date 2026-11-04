@@ -4,7 +4,7 @@ title: "Architecture: one dynamic ruleset, one pure core, and a popup that check
 description: How Link Cleaner is built from the audit's findings and the users' six use cases, with its trust boundaries, one navigation traced end to end, the verification design, failure behavior per dependency, the deviation register, the traceability matrix and the tracer bullet.
 tags: [architecture, gate]
 status: stable
-generated: { by: claude-code/2.1.316, at: 2026-11-02T17:10:01Z }
+generated: { by: claude-code/2.1.318, at: 2026-11-04T06:35:56Z }
 sources:
   - id: brief
     resource: ../BRIEF.md
@@ -282,6 +282,34 @@ somewhere the user did not ask for when it misreads a path; a link the user can 
 copy they paste, shows the change first. `th` and `psc` stay: they choose a product variant.
 **How to reverse:** `src/rules/rewrites.ts` holds the hosts and patterns.
 
+### AD-12: Preferences are kept apart from the site settings; pausing writes no rule
+
+**Claim:** pause everywhere and the count on the button live under their own key in
+`storage.local` (`src/core/preferences.ts`), parsed by their own schema. While paused the
+background writes an empty dynamic ruleset and the content script touches nothing, so nothing is
+cleaned anywhere and nothing needs undoing. The running total is one number beside them, counted
+only for cleanings the core agrees with (AD-05). The count on the button is set again when a page
+finishes loading, since the browser resets a tab's button text when a navigation commits.
+**Evidence:** `tests/e2e/preferences.spec.ts`; the button spec failed 2 runs in 8 before the
+reload refresh and passed 15 in 15 after.
+**Alternative considered:** pausing as a site-off allow rule for every site.
+**Why rejected:** an allow rule still leaves the content script running and the rules to undo
+one by one; no rule at all is the plainer state, and resuming rebuilds it from the settings.
+**How to reverse:** `buildDynamicRules`' `preferences` argument.
+
+### AD-13: The interface's words come from one typed file of translations
+
+**Claim:** `src/i18n/messages.ts` holds every message in English with a note for translators, and
+Spanish, German and French; a language missing a message does not compile, and a test checks each
+keeps the same `$n` substitutions. The build writes `_locales/` for both browsers with each `$n`
+as a named placeholder. The interface reads `chrome.i18n`, falling back to English outside the
+extension. Added at the owner's request on 2026-11-04.
+**Evidence:** `tests/i18n.test.ts`; `tests/e2e/welcome.spec.ts` shows the popup in German.
+**Alternative considered:** hand-written `_locales/*/messages.json` files.
+**Why rejected:** nothing would catch a message missing from one language, or a translation that
+drops a `$1`, before a user saw it.
+**How to reverse:** the build's `_locales` step and `translate()`.
+
 ## Trust boundaries
 
 | Id | Boundary | What crosses it | Who enforces it, and how |
@@ -468,6 +496,8 @@ were changed in this gate's commit wherever a phase's files or proof moved.
 | DV-15 | Plan, Phase 6: a spike settles whether Firefox runs `removeParams` and `onBeforeRedirect`, and the strip test runs in Firefox if a route is found | Fetching and running a Firefox binary was refused in the build session (2026-11-01), so no Firefox ran; MDN's compatibility data is the only evidence for Firefox's DNR, `storage.session` and `webRequest` behaviour | `dist-firefox/` is built from the same code with its own manifest (event page, no offscreen, `data_collection_permissions`, Firefox 140); the gate runs `web-ext lint` (0 errors) and the manifest tests; the copy runs in the event page when `chrome.offscreen` is absent; the owner loads it in Firefox once (`about:debugging`) before the Firefox Add-ons submission, and decides whether CI gets a Firefox run. From 2026-11-02, CI's `firefox` job loads the build into the runner image's Firefox through geckodriver and checks the corpus's test-host URLs against a local server (`tests/firefox/strip.firefox.ts`); hosts on Firefox's HTTPS-preload list are not covered there. The owner said Firefox may be dropped if this cannot be made to work |
 | DV-16 | The brief: tracking is removed from parameters, never from a path | Amazon tracks in the path (`/Name/dp/<id>/ref=...`), which no parameter rule reaches | `rewriteLink` cuts the path to `/dp/<id>` in links and copies only (`AD-11`); the address bar is untouched |
 | DV-17 | Plan, Phase 6: Firefox on the desktop | The owner asked for Firefox for Android (UC-12); nothing here can run it | The Firefox manifest declares `gecko_android` from 142; the background skips menus and shortcuts where the browser has none; `web-ext lint` passes with no Android warning; no Android browser has run it, so a manual load on a phone is the owner's; on Android the popup's "Copy clean link of this page" button is the way to copy |
+| DV-18 | Owner, 2026-11-04: the interface in Spanish, German and French | The sentences the core builds (why a name is refused, what an import file holds, why a file is refused) are tested word for word in English | They stay English for now; the interface around them is translated. Translating them means the core returning message keys, a later change |
+| DV-19 | Owner, 2026-11-04: copy selected text with clean links | Chrome passes a selection to a menu handler with its line breaks turned into spaces | Every word is kept and every link cleaned; line breaks are lost. Reading the selection from the page keeps them, at the cost of a script run in the page on each copy |
 
 ## Traceability matrix
 
