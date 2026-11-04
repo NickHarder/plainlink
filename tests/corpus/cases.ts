@@ -95,6 +95,46 @@ export const trackedCases: readonly TrackedCase[] = [
     expectedRemovedNames: ["ref_"],
   },
   {
+    trackedUrl: "https://shop.example/item?ttclid=E.C.P.abc&twclid=2-xyz&color=red",
+    expectedCleanUrl: "https://shop.example/item?color=red",
+    expectedRemovedNames: ["ttclid", "twclid"],
+  },
+  {
+    trackedUrl: "https://shop.example/item?epik=dj0yJnU9&li_fat_id=9f3c&size=9",
+    expectedCleanUrl: "https://shop.example/item?size=9",
+    expectedRemovedNames: ["epik", "li_fat_id"],
+  },
+  {
+    trackedUrl: "https://news.example/issue/3?mkt_tok=MTM4LUVZTi05&page=2",
+    expectedCleanUrl: "https://news.example/issue/3?page=2",
+    expectedRemovedNames: ["mkt_tok"],
+  },
+  {
+    trackedUrl: "https://blog.example/post?__hstc=1.2.3&__hssc=4.5&__hsfp=678",
+    expectedCleanUrl: "https://blog.example/post",
+    expectedRemovedNames: ["__hstc", "__hssc", "__hsfp"],
+  },
+  {
+    trackedUrl: "https://store.example/p/1?_gl=1*abc*_ga*MTIz&srsltid=AfmBOo",
+    expectedCleanUrl: "https://store.example/p/1",
+    expectedRemovedNames: ["_gl", "srsltid"],
+  },
+  {
+    trackedUrl: "https://news.example/story?oly_enc_id=1234&oly_anon_id=5678&id=9",
+    expectedCleanUrl: "https://news.example/story?id=9",
+    expectedRemovedNames: ["oly_enc_id", "oly_anon_id"],
+  },
+  {
+    trackedUrl: "https://shop.example/welcome?vero_id=42&vero_conv=abc",
+    expectedCleanUrl: "https://shop.example/welcome",
+    expectedRemovedNames: ["vero_id", "vero_conv"],
+  },
+  {
+    trackedUrl: "https://www.linkedin.com/jobs/view/123?trk=public_jobs&refId=abc",
+    expectedCleanUrl: "https://www.linkedin.com/jobs/view/123?refId=abc",
+    expectedRemovedNames: ["trk"],
+  },
+  {
     trackedUrl: "https://ex.example/a?q=a+b&x=%2F%3F%26&e=&f&utm_source=x&z=%E2%82%AC",
     expectedCleanUrl: "https://ex.example/a?q=a+b&x=%2F%3F%26&e=&f=&z=%E2%82%AC",
     expectedRemovedNames: ["utm_source"],
@@ -122,6 +162,7 @@ export const mustNotTouchUrls: readonly string[] = [
   "https://ex.example/a?flag&id=7",
   "https://music.example/track?si=keep-me-off-spotify",
   "https://ex.example/a#utm_source=x",
+  "https://shop.example/track?trk=parcel-42",
 ];
 
 /**
@@ -141,4 +182,5 @@ export const functionalParameterNames: readonly string[] = [
   "page",
   "si",
   "ref_",
+  "trk",
 ];
