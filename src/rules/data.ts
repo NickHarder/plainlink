@@ -54,6 +54,20 @@ const globalParameters: readonly TrackingParameter[] = [
   { name: "_hsenc", source: `${briefSource}: HubSpot email tracking` },
   { name: "_hsmi", source: `${briefSource}: HubSpot email tracking` },
   { name: "yclid", source: `${briefSource}: Yandex click identifier` },
+  { name: "ttclid", source: "TikTok Ads: the click id its auto-tagging appends" },
+  { name: "twclid", source: "X (Twitter) Ads: the click id its conversion tracking appends" },
+  { name: "epik", source: "Pinterest Ads: the click id its enhanced match appends" },
+  { name: "li_fat_id", source: "LinkedIn Insight Tag: the first-party ad click id" },
+  { name: "mkt_tok", source: "Adobe Marketo Engage: the email click tracking token" },
+  { name: "__hstc", source: "HubSpot: the visitor cookie passed between domains in a link" },
+  { name: "__hssc", source: "HubSpot: the session cookie passed between domains in a link" },
+  { name: "__hsfp", source: "HubSpot: the browser fingerprint passed between domains in a link" },
+  { name: "_gl", source: "Google tag linker: cookies passed between domains in a link" },
+  { name: "srsltid", source: "Google Merchant Center auto-tagging of organic shopping clicks" },
+  { name: "oly_enc_id", source: "Omeda: the encoded subscriber id in email links" },
+  { name: "oly_anon_id", source: "Omeda: the anonymous visitor id in email links" },
+  { name: "vero_id", source: "Vero: the subscriber id in email links" },
+  { name: "vero_conv", source: "Vero: the conversion id in email links" },
 ];
 
 /** `si` is a share identifier on these hosts; elsewhere it may carry function, so it is per host. */
@@ -67,6 +81,12 @@ const hostRules: readonly HostTrackingRule[] = [
   { host: "youtube.com", parameters: [shareIdentifier] },
   { host: "youtu.be", parameters: [shareIdentifier] },
   { host: "spotify.com", parameters: [shareIdentifier] },
+  {
+    host: "linkedin.com",
+    parameters: [
+      { name: "trk", source: "LinkedIn: its internal referral tag on links to its pages" },
+    ],
+  },
   {
     host: "amazon.com",
     parameters: [{ name: "ref_", source: `${briefSource}: Amazon's internal referrer tag` }],

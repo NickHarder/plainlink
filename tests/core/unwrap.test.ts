@@ -26,6 +26,35 @@ describe("unwrapRedirect", () => {
       "https://l.instagram.com/?u=https%3A%2F%2Fshop.example%2F%3Figshid%3DMzRl&e=AT0",
       "https://shop.example/",
     ],
+    [
+      "https://nam12.safelinks.protection.outlook.com/?url=https%3A%2F%2Fnews.example%2Fstory%3Futm_medium%3Demail&data=05%7C01&sdata=abc&reserved=0",
+      "https://news.example/story",
+    ],
+    [
+      "https://slack-redir.net/link?url=https%3A%2F%2Fblog.example%2Fpost%3Ffbclid%3Dx",
+      "https://blog.example/post",
+    ],
+    [
+      "https://out.reddit.com/t3_1abcde?url=https%3A%2F%2Fshop.example%2Fitem&token=AQAA&app_name=web",
+      "https://shop.example/item",
+    ],
+    [
+      "https://steamcommunity.com/linkfilter/?url=https%3A%2F%2Fnews.example%2Fstory",
+      "https://news.example/story",
+    ],
+    [
+      "https://steamcommunity.com/linkfilter/?u=https%3A%2F%2Fnews.example%2Fstory",
+      "https://news.example/story",
+    ],
+    [
+      "https://duckduckgo.com/l/?uddg=https%3A%2F%2Fnews.example%2Fstory%3Futm_source%3Dddg&rut=abc",
+      "https://news.example/story",
+    ],
+    [
+      // Bing's target is "a1" and the URL in URL-safe base64 (here https://news.example/story?utm_source=bing).
+      "https://www.bing.com/ck/a?!&&p=abc&u=a1aHR0cHM6Ly9uZXdzLmV4YW1wbGUvc3Rvcnk_dXRtX3NvdXJjZT1iaW5n&ntb=1",
+      "https://news.example/story",
+    ],
   ])("[DR-04] skips %s to %s", (wrappedUrl, expectedTarget) => {
     expect(unwrapRedirect(wrappedUrl, trackingRuleData)).toBe(expectedTarget);
   });
@@ -45,6 +74,19 @@ describe("unwrapRedirect", () => {
     ["a relative target", "https://www.google.com/url?q=%2Fsearch%3Fq%3Dx"],
     ["no target", "https://www.google.com/url?sa=t"],
     ["a file target", "https://www.youtube.com/redirect?q=file%3A%2F%2F%2Fetc%2Fpasswd"],
+    ["a Bing target that is not base64", "https://www.bing.com/ck/a?u=a1%%%%"],
+    [
+      "a Bing target without the a1 mark",
+      "https://www.bing.com/ck/a?u=aHR0cHM6Ly9uZXdzLmV4YW1wbGUv",
+    ],
+    [
+      "a Bing target that decodes to javascript:",
+      `https://www.bing.com/ck/a?u=a1${Buffer.from("javascript:alert(1)").toString("base64url")}`,
+    ],
+    [
+      "a Safe Links look-alike host",
+      "https://safelinks.protection.outlook.com.evil.example/?url=https%3A%2F%2Fx.example",
+    ],
   ])("[GR-01] refuses %s, leaving the link as it was", (_label, wrappedUrl) => {
     expect(unwrapRedirect(wrappedUrl, trackingRuleData)).toBeUndefined();
   });
