@@ -9,7 +9,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 const repositoryRoot = path.resolve(import.meta.dirname, "..");
-const builtDirectories = ["dist", "dist-firefox"];
+const builtDirectories = ["dist"];
 
 /** The calls and objects through which a script can send or fetch. */
 const networkApiPattern =

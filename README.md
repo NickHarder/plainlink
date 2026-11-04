@@ -23,13 +23,14 @@ make pins         # has an action, a tool or a vendored library moved past its p
 
 ```bash
 npm ci                 # the dev dependencies, at the lock file's versions
-npm run build          # dist/ for Chrome, dist-firefox/ for Firefox
+npm run build          # dist/, the Chrome extension
 npm run test:e2e       # the browser specs in Playwright's Chromium, offline
-npm run package        # artifacts/: the Chrome and Firefox store zips and the source archive
+npm run package        # artifacts/: the Chrome Web Store zip
 ```
 
-Load `dist/` at `chrome://extensions` (Developer mode, "Load unpacked"). `npm run test:firefox`
-needs Firefox and geckodriver on the machine; CI's `firefox` job runs it.
+Load `dist/` at `chrome://extensions` (Developer mode, "Load unpacked"). The first release is
+Chrome only; Firefox, Firefox for Android and Edge support waits on the branch
+`browsers/firefox-edge`.
 
 ## What's here
 

@@ -27,6 +27,6 @@ body:
     id: browser
     attributes:
       label: Browser
-      options: [Chrome, Firefox, Firefox for Android, Other]
+      options: [Chrome, Another Chromium browser, Other]
     validations:
       required: true
