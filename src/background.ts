@@ -93,7 +93,7 @@ async function refreshCountBadge(tabId: number): Promise<void> {
   const preferences = await readPreferences();
   const storageKey = tallyStorageKey(tabId);
   const storedItems = await chrome.storage.session.get(storageKey);
-  const cleanedLinkCount = parseTabTally(storedItems[storageKey]).cleanings.length;
+  const cleanedLinkCount = parseTabTally(storedItems[storageKey]).cleanedLinkCount;
   const badgeText =
     preferences.showsCountOnButton && cleanedLinkCount > 0 ? String(cleanedLinkCount) : "";
   await chrome.action.setBadgeText({ tabId, text: badgeText }).catch((badgeError: unknown) => {

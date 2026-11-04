@@ -9,6 +9,7 @@ const twoCleanings = {
     { host: "shop.example", removed: ["utm_source", "fbclid"], atMilliseconds: 1 },
     { host: "shop.example", removed: ["utm_source"], atMilliseconds: 2 },
   ],
+  cleanedLinkCount: 2,
 };
 
 describe("buildPopupView", () => {
@@ -74,6 +75,7 @@ describe("buildPopupView and names removed on another host", () => {
           { host: "www.youtube.com", removed: ["si"], atMilliseconds: 2 },
           { host: "cdn.news.example", removed: ["fbclid"], atMilliseconds: 3 },
         ],
+        cleanedLinkCount: 3,
       },
       isSiteOff: false,
     });

@@ -73,21 +73,38 @@ for (const eventName of ["mousedown", "touchstart", "keydown", "focusin"]) {
   document.addEventListener(eventName, cleanLinkOfEvent, { capture: true, passive: true });
 }
 
-/** Read the settings, then clean the page's links once it has them, if the site is on. */
-async function startCleaningLinks(): Promise<void> {
-  const storedItems = await chrome.storage.local.get(siteSettingsStorageKey);
+/** Read the settings and preferences, and decide whether this page's links are left alone. */
+async function readWhetherThisSiteIsOff(): Promise<void> {
+  const storedItems = await chrome.storage.local.get([
+    siteSettingsStorageKey,
+    preferencesStorageKey,
+  ]);
   const siteSettings = parseSiteSettings(storedItems[siteSettingsStorageKey]);
-  const preferences = parsePreferences(
-    (await chrome.storage.local.get(preferencesStorageKey))[preferencesStorageKey],
-  );
+  const preferences = parsePreferences(storedItems[preferencesStorageKey]);
   currentSiteSettings = siteSettings;
   // Paused everywhere is off here too: the page's links are left as they are.
   isThisSiteOff = preferences.isPaused || isSiteOff(siteSettings, location.hostname);
+}
+
+/** Read the settings, then clean the page's links once it has them, if the site is on. */
+async function startCleaningLinks(): Promise<void> {
+  await readWhetherThisSiteIsOff();
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", cleanEveryLink, { once: true });
   } else {
     cleanEveryLink();
   }
 }
+
+// A pause, a site turned off or a name kept reaches pages already open, without a reload: links
+// pressed afterwards follow the new settings (the review of 2026-11-04).
+chrome.storage.onChanged.addListener((changes, areaName) => {
+  if (
+    areaName === "local" &&
+    (siteSettingsStorageKey in changes || preferencesStorageKey in changes)
+  ) {
+    void readWhetherThisSiteIsOff();
+  }
+});
 
 void startCleaningLinks();
