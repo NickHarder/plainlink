@@ -132,3 +132,11 @@ body.settings-page {
   margin: 0 auto;
   padding: 16px;
 }
+ul.plain-list li {
+  display: list-item;
+  border-bottom: none;
+}
+ul.plain-list {
+  list-style: disc;
+  padding-left: 20px;
+}

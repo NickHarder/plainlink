@@ -20,6 +20,7 @@ import { rewriteLink } from "./core/rewrite.ts";
 import { parseSiteSettings, type SiteSettings, siteSettingsStorageKey } from "./core/settings.ts";
 import { parseTabTally, recordRedirect, tallyStorageKey } from "./core/tally.ts";
 import { ClipboardRefusedError } from "./errors.ts";
+import { translate } from "./i18n/messages.ts";
 import { trackingRuleData } from "./rules/data.ts";
 
 /** The menu item's id. */
@@ -245,23 +246,27 @@ function queueRuleWrite(): void {
   });
 }
 
-chrome.runtime.onInstalled.addListener(() => {
+chrome.runtime.onInstalled.addListener((installDetails) => {
   queueRuleWrite();
+  // Once, on a first install: what it does, why it asks for every site, the shortcut.
+  if (installDetails.reason === "install") {
+    void chrome.tabs.create({ url: chrome.runtime.getURL("welcome.html") });
+  }
   if (hasContextMenus) {
     chrome.contextMenus.create({
       id: copyCleanLinkMenuId,
-      title: "Copy clean link",
+      title: translate("menuCopyCleanLink"),
       contexts: ["link"],
       targetUrlPatterns: ["http://*/*", "https://*/*"],
     });
     chrome.contextMenus.create({
       id: copyCleanLinksInSelectionMenuId,
-      title: "Copy with clean links",
+      title: translate("menuCopyWithCleanLinks"),
       contexts: ["selection"],
     });
     chrome.contextMenus.create({
       id: copyCleanPageLinkMenuId,
-      title: "Copy clean link of this page",
+      title: translate("menuCopyPageLink"),
       contexts: ["page"],
       documentUrlPatterns: ["http://*/*", "https://*/*"],
     });
