@@ -4,7 +4,7 @@ title: Link Cleaner store listing and permission justifications
 description: The draft listing text for the Chrome Web Store and Firefox Add-ons, and why each permission is needed, in the words the review forms ask for.
 tags: [store]
 status: draft
-generated: { by: claude-code/2.1.316, at: 2026-11-02T17:01:34Z }
+generated: { by: claude-code/2.1.318, at: 2026-11-04T06:35:56Z }
 sources:
   - id: reviews
     resource: ../research/url-cleaner-reviews.md
@@ -38,8 +38,17 @@ share stay clean. It is not a copy button you have to remember: it works on its 
 - The popup shows what was removed on this tab, so you can see it working.
 - A site broke? Turn Link Cleaner off for that site, or keep just the one parameter it needs.
 - Add your own parameters to remove, and take your settings to another machine as a file.
+- Test any link to see what would be removed, keep a running total, or pause everywhere.
+- Copy selected text with every link in it cleaned.
+- In English, Spanish, German and French.
 - Works in Firefox for Android too.
 - Nothing leaves your device: no account, no analytics, no remote rules.
+
+# Stores
+
+The same Chrome zip goes to the Chrome Web Store and to Microsoft Edge Add-ons; the Firefox zip
+and the source archive go to Firefox Add-ons. Screenshots and the promo tile are in `store/`
+(`npm run store-images`).
 
 # Permission justifications
 
