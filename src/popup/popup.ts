@@ -8,6 +8,7 @@
  */
 
 import { cleanForSite } from "../core/clean-url.ts";
+import { explainLink, type LinkExplanation } from "../core/explain-link.ts";
 import { buildPopupView, type PopupView } from "../core/popup-view.ts";
 import {
   lifetimeCleanedCountStorageKey,
@@ -71,6 +72,9 @@ interface PopupActions {
   readonly removeCustomName: (parameterName: string) => void;
   readonly exportSettings: () => void;
   readonly togglePause: () => void;
+  readonly turnSiteOn: (host: string) => void;
+  readonly dropKeptNameOnSite: (host: string, parameterName: string) => void;
+  readonly explain: (pastedText: string) => LinkExplanation;
   readonly setCountOnButton: (showsCountOnButton: boolean) => void;
   readonly importSettingsFrom: (fileText: string) => void;
 }
@@ -123,6 +127,7 @@ function customNamesSection(
 
 /** Whether this page is the settings page, opened in a tab, rather than the toolbar popup. */
 const isSettingsPage = new URLSearchParams(location.search).get("page") === "settings";
+document.body.classList.toggle("settings-page", isSettingsPage);
 
 /**
  * Export, import with a confirmation, and the link to report a problem. Import is offered on the
@@ -138,7 +143,11 @@ function settingsFileSection(popupActions: PopupActions): HTMLElement {
   reportLink.setAttribute("target", "_blank");
   reportLink.setAttribute("rel", "noreferrer");
   if (!isSettingsPage) {
-    const openSettingsButton = elementWithText("button", "Import settings…", "open-settings-page");
+    const openSettingsButton = elementWithText(
+      "button",
+      "All settings, import, test a link…",
+      "open-settings-page",
+    );
     openSettingsButton.addEventListener("click", () => {
       void chrome.tabs.create({ url: chrome.runtime.getURL("popup.html?page=settings") });
     });
@@ -204,6 +213,84 @@ function keptNamesList(popupView: PopupView, popupActions: PopupActions): HTMLEl
   return section;
 }
 
+/** "Test a link": paste one, see the clean link and what was removed. */
+function testLinkSection(popupActions: PopupActions): HTMLElement {
+  const section = document.createElement("section");
+  section.append(elementWithText("h2", "Test a link"));
+  const linkInput = document.createElement("input");
+  linkInput.type = "url";
+  linkInput.placeholder = "https://…";
+  linkInput.setAttribute("aria-label", "A link to test");
+  linkInput.dataset.testid = "test-link-input";
+  const testButton = elementWithText("button", "Test", "test-link-button");
+  testButton.classList.add("inline");
+  const resultArea = document.createElement("div");
+  testButton.addEventListener("click", () => {
+    const explanation = popupActions.explain(linkInput.value);
+    if (!explanation.isLink) {
+      resultArea.replaceChildren(
+        elementWithText("p", "That is not a web link (http or https).", "test-link-refused"),
+      );
+      return;
+    }
+    const removedText =
+      explanation.removedNames.length === 0
+        ? "Nothing removed."
+        : `Removed: ${explanation.removedNames.join(", ")}.`;
+    const rewrittenNote = explanation.isRewritten
+      ? " It also skips a redirect or shortens it."
+      : "";
+    resultArea.replaceChildren(
+      elementWithText("code", explanation.cleanUrl, "test-link-result"),
+      elementWithText("p", `${removedText}${rewrittenNote}`, "test-link-removed"),
+    );
+  });
+  const inputRow = document.createElement("div");
+  inputRow.classList.add("add-row");
+  inputRow.append(linkInput, testButton);
+  section.append(inputRow, resultArea);
+  return section;
+}
+
+/** Every site turned off and every kept name, each with a button to undo it. */
+function siteListsSection(siteSettings: SiteSettings, popupActions: PopupActions): HTMLElement {
+  const section = document.createElement("section");
+  section.append(elementWithText("h2", "Sites turned off"));
+  const sitesOffList = document.createElement("ul");
+  for (const disabledHost of siteSettings.disabledHosts) {
+    const item = document.createElement("li");
+    const turnOnButton = elementWithText("button", "Turn on");
+    turnOnButton.classList.add("inline");
+    turnOnButton.setAttribute("aria-label", `Turn Link Cleaner on for ${disabledHost}`);
+    turnOnButton.addEventListener("click", () => popupActions.turnSiteOn(disabledHost));
+    item.append(elementWithText("span", disabledHost, "site-off-entry"), turnOnButton);
+    sitesOffList.append(item);
+  }
+  if (siteSettings.disabledHosts.length === 0) {
+    section.append(elementWithText("p", "None."));
+  }
+  section.append(sitesOffList, elementWithText("h2", "Parameters kept on a site"));
+  const keptList = document.createElement("ul");
+  for (const [keptHost, keptNames] of Object.entries(siteSettings.keptParameters)) {
+    for (const keptName of keptNames) {
+      const item = document.createElement("li");
+      const dropButton = elementWithText("button", "Remove again");
+      dropButton.classList.add("inline");
+      dropButton.setAttribute("aria-label", `Stop keeping ${keptName} on ${keptHost}`);
+      dropButton.addEventListener("click", () =>
+        popupActions.dropKeptNameOnSite(keptHost, keptName),
+      );
+      item.append(elementWithText("span", `${keptName} on ${keptHost}`, "kept-entry"), dropButton);
+      keptList.append(item);
+    }
+  }
+  if (Object.keys(siteSettings.keptParameters).length === 0) {
+    section.append(elementWithText("p", "None."));
+  }
+  section.append(keptList);
+  return section;
+}
+
 /** The pause switch, the running total and the count-on-button choice. */
 function preferencesSection(
   preferences: Preferences,
@@ -238,7 +325,7 @@ function preferencesSection(
 /** Render the view: this tab's part, then the settings that hold everywhere. */
 function renderPopup(
   popupView: PopupView,
-  customNames: readonly string[],
+  siteSettings: SiteSettings,
   preferences: Preferences,
   lifetimeCount: number,
   popupActions: PopupActions,
@@ -261,9 +348,12 @@ function renderPopup(
     renderTabSection(tabSection, popupView, popupActions);
     root.append(document.createElement("hr"));
   }
+  root.append(preferencesSection(preferences, lifetimeCount, popupActions));
+  if (isSettingsPage) {
+    root.append(testLinkSection(popupActions), siteListsSection(siteSettings, popupActions));
+  }
   root.append(
-    preferencesSection(preferences, lifetimeCount, popupActions),
-    customNamesSection(customNames, popupActions),
+    customNamesSection(siteSettings.customParameters, popupActions),
     settingsFileSection(popupActions),
   );
 }
@@ -367,7 +457,11 @@ async function showPopup(): Promise<void> {
   const savePreferencesAndShow = (updatedPreferences: Preferences): void => {
     void chrome.storage.local.set({ [preferencesStorageKey]: updatedPreferences }).then(showPopup);
   };
-  renderPopup(popupView, siteSettings.customParameters, preferences, lifetimeCount, {
+  renderPopup(popupView, siteSettings, preferences, lifetimeCount, {
+    turnSiteOn: (host) => saveAndShow(withSiteOn(siteSettings, host)),
+    dropKeptNameOnSite: (host, parameterName) =>
+      saveAndShow(withParameterDropped(siteSettings, host, parameterName)),
+    explain: (pastedText) => explainLink(pastedText, trackingRuleData, siteSettings),
     togglePause: () => savePreferencesAndShow({ ...preferences, isPaused: !preferences.isPaused }),
     setCountOnButton: (showsCountOnButton) =>
       savePreferencesAndShow({ ...preferences, showsCountOnButton }),
