@@ -4,7 +4,7 @@ title: "Architecture: one dynamic ruleset, one pure core, and a popup that check
 description: How Plainlink is built from the audit's findings and the users' six use cases, with its trust boundaries, one navigation traced end to end, the verification design, failure behavior per dependency, the deviation register, the traceability matrix and the tracer bullet.
 tags: [architecture, gate]
 status: stable
-generated: { by: claude-code/2.1.318, at: 2026-11-04T13:21:19Z }
+generated: { by: claude-code/2.1.318, at: 2026-11-04T16:53:40Z }
 sources:
   - id: brief
     resource: ../BRIEF.md
@@ -113,8 +113,8 @@ The owner locked these at kickoff[^plan]. None is reopened: the audit's evidence
 | Offscreen document | `src/offscreen.html`, `src/offscreen.ts` | Chrome only | `execCommand("copy")` |
 | Content script | `src/content.ts` | Isolated world, every page | Rewrites wrapper `href`s |
 | Popup | `src/popup/` | Extension page | The count, the list, the site's access, the off switch, kept parameters |
-| Manifest | `src/manifest.ts` | Build time | One manifest per browser |
-| Build | `scripts/build.ts` | Build time | esbuild → `dist/`, `dist-firefox/`, the store and source archives |
+| Manifest | `src/manifest.ts` | Build time | The Chrome manifest |
+| Build | `scripts/build.ts` | Build time | esbuild → `dist/`; `scripts/package.ts` → the Chrome Web Store zip |
 
 ## Decisions
 
@@ -498,6 +498,7 @@ were changed in this gate's commit wherever a phase's files or proof moved.
 | DV-17 | Plan, Phase 6: Firefox on the desktop | The owner asked for Firefox for Android (UC-12); nothing here can run it | The Firefox manifest declares `gecko_android` from 142; the background skips menus and shortcuts where the browser has none; `web-ext lint` passes with no Android warning; no Android browser has run it, so a manual load on a phone is the owner's; on Android the popup's "Copy clean link of this page" button is the way to copy |
 | DV-18 | Owner, 2026-11-04: the interface in Spanish, German and French | The sentences the core builds (why a name is refused, what an import file holds, why a file is refused) are tested word for word in English | They stay English for now; the interface around them is translated. Translating them means the core returning message keys, a later change. **Closed 2026-11-04:** the core now takes these sentences from the translations too (`translate`, English outside the extension, so its tests read the same words); `tests/e2e/welcome.spec.ts` shows a refusal in German |
 | DV-19 | Owner, 2026-11-04: copy selected text with clean links | Chrome passes a selection to a menu handler with its line breaks turned into spaces | Every word is kept and every link cleaned; line breaks are lost. Reading the selection from the page keeps them, at the cost of a script run in the page on each copy. **Closed 2026-11-04:** the background asks the page's content script for the selection (a message only the extension may send), which keeps the line breaks; the menu's text is the fallback where a page cannot answer |
+| DV-20 | Plan, decisions: Chrome and Firefox; R15, R17, R27, R40 | Owner, 2026-11-04: focus on the Chrome release; every browser but Chrome waits until after it | `main` builds, tests and packages Chrome only: no `dist-firefox/`, no Firefox manifest, no `web-ext lint` check, no CI `firefox` job, no source archive (only Firefox Add-ons asked for it). The Firefox, Firefox for Android and Edge work stays whole on the branch `browsers/firefox-edge` (from `main` at ea788ee), where DV-15 and DV-17 still describe it. The shared code keeps its guards for a browser without menus, shortcuts or an offscreen document, and the core keeps its Firefox query style, so that branch merges back with little conflict. To reverse: merge `main` into that branch, then that branch into `main` |
 
 ## Traceability matrix
 

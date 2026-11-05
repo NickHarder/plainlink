@@ -3,7 +3,8 @@
 If you are picking this work up, human or model: read this file top to bottom first. The `handoff` skill
 refreshes it; it describes the current state.
 
-Last updated: 2026-11-01, after Phase 7 and an independent review (four gaps found and fixed).
+Last updated: 2026-11-04, after the Chrome-only release decision (DV-20): every browser but Chrome
+waits on the branch `browsers/firefox-edge`.
 
 ## Where things stand
 
@@ -21,22 +22,21 @@ Last updated: 2026-11-01, after Phase 7 and an independent review (four gaps fou
 | Phase 3, redirect wrappers | Done: four wrapper hosts unwrapped by the content script, unsafe targets refused; DR-04 attested 1.0 | `make gate` |
 | Phase 4, copy and popup | Done: Copy clean link, popup count and list, off on this site; DR-02, DR-03, DR-04 attested 1.0 | `make gate` |
 | Phase 5, kept parameters | Done: keep a name on a site from the popup; DR-03 attested 1.0 | `make gate` |
-| Phase 6, Firefox | Built and linted (`dist-firefox/`, `web-ext lint` 0 errors); not run in a Firefox: DV-15 | `make gate` |
+| Phase 6, Firefox | Moved to the branch `browsers/firefox-edge` until after the Chrome release (DV-20); there, CI loads the build in Firefox (DV-15) | `git log origin/browsers/firefox-edge` |
 | Phase 8, ping and referrer | Done: the content script drops `ping` and caps the referrer at the origin (AD-10) | `make gate` |
-| Phases 9 to 12 | Done on branch: maintenance setup, own parameters, settings file, Amazon and AMP links, current page's link by Alt+Shift+C, Firefox for Android (declared, not run) | `make gate` |
-| Phases 13 to 17 | Done on branch: more trackers and wrappers, total, pause, count on button, settings page with Test a link, copy selection, welcome page, es/de/fr, axe in CI, store images, Edge notes | `make gate` |
-| Phase 7, stores | Ready to submit but for the owner's part: `npm run package`; drafts in `docs/store/`; no icons yet | `npm run package` |
+| Phases 9 to 12 | Done: maintenance setup, own parameters, settings file, Amazon and AMP links, current page's link by Alt+Shift+C; Firefox for Android on `browsers/firefox-edge` | `make gate` |
+| Phases 13 to 17 | Done: more trackers and wrappers, total, pause, count on button, settings page with Test a link, copy selection, welcome page, es/de/fr, axe in CI, store images; Edge notes on `browsers/firefox-edge` | `make gate` |
+| Phase 7, stores | Chrome Web Store ready to submit but for the owner's part: `npm run package` writes the zip; listing and privacy drafts in `docs/store/`; icons and store images done | `npm run package` |
 
 ## Open, for the owner
 
 - **Gates 0 to 3 are approved on your word but not reviewed** (2026-11-01, `docs/log.md`). Review them in one sitting (`make review`); `make docs-reopen DOC=<file>` reopens any you disagree with.
 - Confirm or correct the **Assumption:** fields in `docs/USERS.md` and the defaults AD-01 to AD-09 (notably AD-04, `storage.local` over `storage.sync`).
-- Say whether to push `claude/clever-goldberg-ttqj26`.
 - `docs/DELIVERABLES.md` and the metric cards NS-01, DR-01 to DR-04, GR-01, GR-02 changed after your approval (measured values) and wait for it again.
-- **Firefox:** fetching a Firefox binary was refused in this session. Decide how Firefox is proved (a manual load in `about:debugging`, or a CI job that installs Firefox), and confirm the add-on id `link-cleaner@nickharder.github.io`.
-- **Store submission:** the icons exist (`src/icons/`, yours to approve or redraw); the listing's and the privacy policy's words and contact line (`docs/store/`), the developer accounts, the Chrome Web Store fee, then the submissions.
+- **Other browsers, after the Chrome release:** merge `main` into `browsers/firefox-edge`, then that branch back into `main` (DV-20); confirm the add-on id `plainlink@nickharder.github.io` before the first Firefox Add-ons submission.
+- **Chrome Web Store submission:** a trademark search for "Plainlink"; a native speaker's read of es/de/fr; the listing's and the privacy policy's words and contact line (`docs/store/`), the developer accounts, the Chrome Web Store fee, then the submissions.
 - The popup's wording and look are placeholders: your creative call (`src/popup/`).
-- On your machine: `npm ci` (adds esbuild, Playwright 1.63.0, `@types/chrome`), then load `dist/` unpacked once.
+- On your machine: `npm ci`, `npm run build`, then load `dist/` unpacked once.
 
 ## How to check your work
 
