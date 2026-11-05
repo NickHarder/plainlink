@@ -1,10 +1,10 @@
 ---
 type: Store Listing
 title: Plainlink store listing and permission justifications
-description: The draft listing text for the Chrome Web Store and Firefox Add-ons, and why each permission is needed, in the words the review forms ask for.
+description: The draft listing text for the Chrome Web Store, and why each permission is needed, in the words the review forms ask for.
 tags: [store]
 status: draft
-generated: { by: claude-code/2.1.318, at: 2026-11-04T13:21:21Z }
+generated: { by: claude-code/2.1.318, at: 2026-11-04T16:53:40Z }
 sources:
   - id: reviews
     resource: ../research/url-cleaner-reviews.md
@@ -41,13 +41,12 @@ share stay clean. It is not a copy button you have to remember: it works on its 
 - Test any link to see what would be removed, keep a running total, or pause everywhere.
 - Copy selected text with every link in it cleaned.
 - In English, Spanish, German and French.
-- Works in Firefox for Android too.
 - Nothing leaves your device: no account, no analytics, no remote rules.
 
 # Stores
 
-The same Chrome zip goes to the Chrome Web Store and to Microsoft Edge Add-ons; the Firefox zip
-and the source archive go to Firefox Add-ons. Screenshots and the promo tile are in `store/`
+The Chrome zip goes to the Chrome Web Store. Firefox Add-ons and Microsoft Edge Add-ons wait until
+after the Chrome release, on the branch `browsers/firefox-edge` (DV-20). Screenshots and the promo tile are in `store/`
 (`npm run store-images`).
 
 # Permission justifications
@@ -59,11 +58,11 @@ and the source archive go to Firefox Add-ons. Screenshots and the promo tile are
 | `webRequest` | Observes, without blocking or changing anything, the browser's own redirect, so the popup can list what was removed on the tab |
 | `contextMenus` | Adds "Copy clean link" to the link menu |
 | `storage` | Keeps the sites turned off and the parameters kept, on the device, and the per-tab list for the session |
-| `offscreen` (Chrome only) | The one way an extension writes the clipboard from its background: a hidden document holding the copy |
+| `offscreen` | The one way an extension writes the clipboard from its background: a hidden document holding the copy |
 | `clipboardWrite` | Puts the clean link on the clipboard when the user asks for it |
 
 **Remote code:** none. **Data collected:** none sent; web addresses handled on the device only, as
-the privacy policy says. **Firefox:** `data_collection_permissions` declares `none`.
+the privacy policy says.
 
 [^reviews]: [URL Cleaner's reviews](../research/url-cleaner-reviews.md), 2024-04-04.
 [^compliance]: [Audit, compliance](../audit/compliance.md), CMP-03 and CMP-04.

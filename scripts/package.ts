@@ -1,8 +1,7 @@
 /**
- * The store packages: builds twice and refuses to go on unless both builds are byte-identical
- * (Firefox Add-ons rebuilds from the source, docs/ARCHITECTURE.md, DV-10), then writes into
- * `artifacts/` the Chrome Web Store zip, the Firefox Add-ons zip, and the source archive of the
- * committed tree with the lock file and the one build command. Run with `npm run package`.
+ * The store package: builds twice and refuses to go on unless both builds are byte-identical
+ * (anyone can rebuild the published zip from the tagged source, docs/ARCHITECTURE.md, DV-10), then
+ * writes the Chrome Web Store zip into `artifacts/`. Run with `npm run package`.
  */
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -19,17 +18,25 @@ function runFromRoot(command: string, commandArguments: readonly string[]): void
   execFileSync(command, commandArguments, { cwd: repositoryRoot, stdio: "inherit" });
 }
 
-/** One SHA-256 over every built file of both builds, by path, so two builds can be compared. */
-async function hashOfBuilds(): Promise<string> {
-  const buildsHash = createHash("sha256");
-  for (const builtDirectory of ["dist", "dist-firefox"]) {
-    const fileNames = (await readdir(path.join(repositoryRoot, builtDirectory))).toSorted();
-    for (const fileName of fileNames) {
-      buildsHash.update(`${builtDirectory}/${fileName}\n`);
-      buildsHash.update(await readFile(path.join(repositoryRoot, builtDirectory, fileName)));
-    }
+/**
+ * One SHA-256 over every built file in `dist/` and its subfolders (`icons/`, `_locales/`), by
+ * path, so two builds can be compared.
+ */
+async function hashOfBuild(): Promise<string> {
+  const buildHash = createHash("sha256");
+  const builtDirectory = path.join(repositoryRoot, "dist");
+  const builtEntries = await readdir(builtDirectory, { recursive: true, withFileTypes: true });
+  const builtFilePaths = builtEntries
+    .filter((builtEntry) => builtEntry.isFile())
+    .map((builtEntry) =>
+      path.relative(builtDirectory, path.join(builtEntry.parentPath, builtEntry.name)),
+    )
+    .toSorted();
+  for (const builtFilePath of builtFilePaths) {
+    buildHash.update(`dist/${builtFilePath}\n`);
+    buildHash.update(await readFile(path.join(builtDirectory, builtFilePath)));
   }
-  return buildsHash.digest("hex");
+  return buildHash.digest("hex");
 }
 
 /** The version in package.json, which names the packages. */
@@ -49,9 +56,9 @@ async function readPackageVersion(): Promise<string> {
 }
 
 runFromRoot("node", ["scripts/build.ts"]);
-const firstBuildHash = await hashOfBuilds();
+const firstBuildHash = await hashOfBuild();
 runFromRoot("node", ["scripts/build.ts"]);
-const secondBuildHash = await hashOfBuilds();
+const secondBuildHash = await hashOfBuild();
 if (firstBuildHash !== secondBuildHash) {
   throw new BuildConfigurationError(
     "Two builds of the same tree differ; find what the build reads besides the source (a date, a path) before packaging.",
@@ -59,30 +66,18 @@ if (firstBuildHash !== secondBuildHash) {
 }
 const extensionVersion = await readPackageVersion();
 await mkdir(artifactsDirectory, { recursive: true });
-for (const [builtDirectory, storeName] of [
-  ["dist", "chrome"],
-  ["dist-firefox", "firefox"],
-] as const) {
-  runFromRoot("npx", [
-    "web-ext",
-    "build",
-    "--no-config-discovery",
-    "--source-dir",
-    builtDirectory,
-    "--artifacts-dir",
-    "artifacts",
-    "--filename",
-    `plainlink-${storeName}-${extensionVersion}.zip`,
-    "--overwrite-dest",
-  ]);
-}
-runFromRoot("git", [
-  "archive",
-  "--format=zip",
-  "--output",
-  `artifacts/plainlink-source-${extensionVersion}.zip`,
-  "HEAD",
+runFromRoot("npx", [
+  "web-ext",
+  "build",
+  "--no-config-discovery",
+  "--source-dir",
+  "dist",
+  "--artifacts-dir",
+  "artifacts",
+  "--filename",
+  `plainlink-chrome-${extensionVersion}.zip`,
+  "--overwrite-dest",
 ]);
 console.log(
-  `package: artifacts/ holds the Chrome, Firefox and source zips of ${extensionVersion}; builds reproducible (${firstBuildHash.slice(0, 12)})`,
+  `package: artifacts/ holds the Chrome zip of ${extensionVersion}; builds reproducible (${firstBuildHash.slice(0, 12)})`,
 );
