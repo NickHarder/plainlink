@@ -524,9 +524,13 @@ function renderTabSection(
     root.append(elementWithText("p", translate("statusOn", popupView.siteHost), "popup-status"));
     root.lastElementChild?.classList.add("status", "status-on");
   }
+  const isCleaningHere = popupView.kind !== "site-off" && !preferences.isPaused;
   if (popupView.cleanedLinkCount === 0) {
-    root.append(elementWithText("p", translate("nothingCleaned"), "nothing-cleaned"));
-    root.lastElementChild?.classList.add("muted");
+    // "Links you open here are cleaned as you go" is only true while cleaning runs here.
+    if (isCleaningHere) {
+      root.append(elementWithText("p", translate("nothingCleaned"), "nothing-cleaned"));
+      root.lastElementChild?.classList.add("muted");
+    }
   } else {
     const countLine = document.createElement("p");
     countLine.append(

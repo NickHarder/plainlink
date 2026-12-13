@@ -49,6 +49,24 @@ test("[DR-02] the popup says Plainlink is on for the site, and that nothing was 
   await page.close();
 });
 
+test("[DR-03] on a site turned off, the popup does not say links are cleaned there", async ({
+  extensionContext,
+  backgroundWorker,
+}) => {
+  const page = await extensionContext.newPage();
+  await page.goto("https://quiet-off.example/page");
+  const tabId = await tabIdShowing(backgroundWorker, "https://quiet-off.example/page");
+  const popup = await extensionContext.newPage();
+  await popup.goto(`chrome-extension://${extensionIdOf(backgroundWorker)}/popup.html?tab=${tabId}`);
+  await popup.getByTestId("site-switch").click();
+  await expect(popup.getByTestId("site-off")).toBeVisible();
+  await expect(popup.getByTestId("nothing-cleaned")).toHaveCount(0);
+  await popup.getByTestId("site-switch").click();
+  await expect(popup.getByTestId("popup-status")).toBeVisible();
+  await popup.close();
+  await page.close();
+});
+
 test("[DR-02] the popup fits in Chrome's 600 px popup with many names removed", async ({
   extensionContext,
   backgroundWorker,
