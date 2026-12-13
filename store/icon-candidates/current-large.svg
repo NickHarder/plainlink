@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <title>Plainlink</title>
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="#0b6e4f"/>
+  <!-- A web address (the pill, with "://") whose tracking tail is snipped off and falls away. -->
+  <rect x="12" y="46" width="72" height="36" rx="18" fill="#fff"/>
+  <circle cx="33" cy="58" r="3.6" fill="#0b6e4f"/>
+  <circle cx="33" cy="70" r="3.6" fill="#0b6e4f"/>
+  <line x1="44" y1="74" x2="52" y2="54" stroke="#0b6e4f" stroke-width="5" stroke-linecap="round"/>
+  <line x1="57" y1="74" x2="65" y2="54" stroke="#0b6e4f" stroke-width="5" stroke-linecap="round"/>
+  <g transform="translate(89 64) rotate(-90)" fill="none" stroke="#5fd3a6" stroke-width="4.5" stroke-linecap="round">
+    <circle cx="-15" cy="-6.5" r="6.5"/>
+    <circle cx="-15" cy="6.5" r="6.5"/>
+    <path d="M-9.5 -3 L15 8 M-9.5 3 L15 -8"/>
+  </g>
+  <rect x="98" y="50" width="16" height="28" rx="7" fill="#fff" fill-opacity="0.35" transform="rotate(22 106 64)"/>
+</svg>

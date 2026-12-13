@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <title>Plainlink</title>
+  <defs>
+    <clipPath id="keep"><polygon points="0,0 108,0 68,128 0,128"/></clipPath>
+    <clipPath id="tail"><polygon points="121,0 128,0 128,128 81,128"/></clipPath>
+    <g id="sc" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="-9" cy="-20" r="7.5"/><circle cx="9" cy="-20" r="7.5"/><path d="M-7 -14 L5 24 M7 -14 L-5 24"/></g>
+  </defs>
+  <rect width="128" height="128" rx="26" fill="#0b6e4f"/>
+  <g clip-path="url(#keep)"><rect x="10" y="44" width="108" height="40" rx="20" fill="#fff"/></g>
+  <circle cx="31" cy="56" r="5" fill="#0b6e4f"/><circle cx="31" cy="72" r="5" fill="#0b6e4f"/>
+  <path d="M44 74 L52 54 M60 74 L68 54" stroke="#0b6e4f" stroke-width="8" stroke-linecap="round"/>
+  <g transform="translate(8 20) rotate(10 112 64)"><g clip-path="url(#tail)"><rect x="10" y="44" width="108" height="40" rx="20" fill="#5fd3a6"/></g></g>
+  <g transform="translate(94.5 64) rotate(17.4) translate(0 -3) scale(.85)"><use href="#sc" stroke="#fff" stroke-width="7"/></g>
+</svg>

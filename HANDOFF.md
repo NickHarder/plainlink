@@ -3,8 +3,8 @@
 If you are picking this work up, human or model: read this file top to bottom first. The `handoff` skill
 refreshes it; it describes the current state.
 
-Last updated: 2026-11-04, after the Chrome-only release decision (DV-20): every browser but Chrome
-waits on the branch `browsers/firefox-edge`.
+Last updated: 2026-12-13, after the fresh-eyes review fixes on `feat/review-fixes` (not yet
+pushed). Every browser but Chrome waits on the branch `browsers/firefox-edge` (DV-20).
 
 ## Where things stand
 
@@ -26,6 +26,7 @@ waits on the branch `browsers/firefox-edge`.
 | Phase 8, ping and referrer | Done: the content script drops `ping` and caps the referrer at the origin (AD-10) | `make gate` |
 | Phases 9 to 12 | Done: maintenance setup, own parameters, settings file, Amazon and AMP links, current page's link by Alt+Shift+C; Firefox for Android on `browsers/firefox-edge` | `make gate` |
 | Phases 13 to 17 | Done: more trackers and wrappers, total, pause, count on button, settings page with Test a link, copy selection, welcome page, es/de/fr, axe in CI, store images; Edge notes on `browsers/firefox-edge` | `make gate` |
+| Fresh-eyes review | Done on `feat/review-fixes`: the popup shows the site's status, a zero state and a reload offer; the total, Test a link, your own tags and backup are on the settings page; plain wording in four languages; five new store images and a plain-language listing | `make gate` |
 | Phase 7, stores | Chrome Web Store ready to submit but for the owner's part: `npm run package` writes the zip; listing and privacy drafts in `docs/store/`; icons and store images done | `npm run package` |
 
 ## Open, for the owner
@@ -35,7 +36,10 @@ waits on the branch `browsers/firefox-edge`.
 - `docs/DELIVERABLES.md` and the metric cards NS-01, DR-01 to DR-04, GR-01, GR-02 changed after your approval (measured values) and wait for it again.
 - **Other browsers, after the Chrome release:** merge `main` into `browsers/firefox-edge`, then that branch back into `main` (DV-20); confirm the add-on id `plainlink@nickharder.github.io` before the first Firefox Add-ons submission.
 - **Chrome Web Store submission:** a trademark search for "Plainlink"; a native speaker's read of es/de/fr; the listing's and the privacy policy's words and contact line (`docs/store/`), the developer accounts, the Chrome Web Store fee, then the submissions.
-- The popup's wording and look are placeholders: your creative call (`src/popup/`).
+- The popup's wording and look were rewritten after the fresh-eyes review (2026-12-13); they stay your creative call (`src/popup/`, `src/i18n/messages.ts`).
+- **The icon:** four candidates (the current one, A, B, C; `store/icon-candidates/compare.png`) wait for your pick; the recommendation is B, "straight snip". The current icon stays in `src/icons/` until you choose; after that, redraw the PNGs and run `scripts/make-store-images.ts`.
+- **The toolbar count's default:** the review suggested turning it on by default; R32 says off, your call, so it stays off unless you change R32.
+- **Push `feat/review-fixes`** and open its pull request, on your word.
 - On your machine: `npm ci`, `npm run build`, then load `dist/` unpacked once.
 
 ## How to check your work
