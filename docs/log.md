@@ -4,6 +4,9 @@ What changed in this project and why, newest first. A commit shows the differenc
 gives the reason. The `handoff` skill adds to it at every checkpoint, and the `write-okf-concept`
 skill has the format.
 
+## 2026-12-13
+* Fresh-eyes review fixes: popup shows the site's status, a zero state and a reload offer after a change; the total, the tester, your own tags and backup moved to the settings page, in sections; wording in plain language across all four languages; five new store images and a plain-language listing. The toolbar count stays off by default (R32, the owner's call).
+
 ## 2026-11-04
 * Chrome only for the first release (owner, 2026-11-04: "move support for other browsers into its own branch and just focus on the chrome extension release"). The Firefox, Firefox for Android and Edge work is kept whole on the branch `browsers/firefox-edge`, cut from `main` at ea788ee. `main` drops the Firefox build and manifest, the `ts-firefox-lint` check, the CI `firefox` job and its Selenium test (tests/firefox/strip.firefox.ts), the Firefox manifest tests and the source archive; DELIVERABLES R15, R17, R27 and R40 are Met differently, deferred; DV-20 records it and how to reverse it.
 * **The icon, workshopped.** The owner found the first Plainlink icon not obvious enough. Four directions were drawn (a link with sparkles, a struck-out ?&, a P with an arrow, a URL pill with its tail trimmed); the owner chose the pill, then, from five refinements, the one holding "://" with scissors snipping its tail off. It is drawn in shapes only, so it renders the same on any machine, and the 16 px icon is the pill and its falling tail. The store images were rendered again.

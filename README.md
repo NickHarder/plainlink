@@ -1,6 +1,19 @@
 # Plainlink
 
-A Chrome extension that removes tracking from links automatically
+A Chrome extension that strips tracking tags from the links you open, copy and share. Nothing
+leaves your device: no account, no analytics, no remote rules.
+
+```text
+Before  https://news.example/story?utm_source=newsletter&fbclid=IwAR0x
+After   https://news.example/story
+```
+
+It works on its own: the well-known tags are removed before the page loads, tracking redirects
+from Google, Facebook and others are skipped, and "Copy clean link" is on the right-click menu
+and Alt+Shift+C. If a site breaks, turn Plainlink off for that site from its toolbar icon. The
+[privacy policy](docs/store/privacy-policy.md) says what it handles and why.
+
+## Working on it
 
 Start here:
 

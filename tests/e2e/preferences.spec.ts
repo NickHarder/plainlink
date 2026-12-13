@@ -77,17 +77,27 @@ test("[DR-02] the settings page shows how many links were cleaned since install,
   await page.close();
 });
 
-test("[DR-02] the toolbar button shows this tab's cleanings by default, and not once turned off", async ({
+test("[DR-02] with the count turned on, the toolbar button shows this tab's cleanings", async ({
   extensionContext,
   backgroundWorker,
 }) => {
-  // Another spec leaves its own preferences behind; start from none stored, as a new install does.
-  await backgroundWorker.evaluate(() => chrome.storage.local.remove("preferences"));
   const popup = await extensionContext.newPage();
   await popup.goto(
     `chrome-extension://${extensionIdOf(backgroundWorker)}/popup.html?page=settings`,
   );
-  await expect(popup.getByTestId("count-on-button")).toBeChecked();
+  await popup.getByTestId("count-on-button").check();
+  await expect
+    .poll(() =>
+      backgroundWorker.evaluate(
+        async () =>
+          (
+            (await chrome.storage.local.get("preferences")).preferences as {
+              showsCountOnButton?: boolean;
+            }
+          )?.showsCountOnButton,
+      ),
+    )
+    .toBe(true);
   const page = await extensionContext.newPage();
   await page.goto("https://badge.example/a?utm_source=x");
   await page.goto("https://badge.example/b?gclid=y");

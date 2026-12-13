@@ -4,7 +4,7 @@ title: Plainlink privacy policy
 description: The privacy policy both stores link to, saying what Plainlink handles, where, for how long, and that nothing is sent anywhere.
 tags: [store, privacy]
 status: draft
-generated: { by: claude-code/2.1.318, at: 2026-11-04T13:21:21Z }
+generated: { by: claude-code/2.1.346, at: 2026-12-13T03:41:43Z }
 sources:
   - id: compliance
     resource: ../audit/compliance.md
@@ -31,7 +31,7 @@ holds any way to reach the network[^no-network].
 | The site and the parameter names removed on each tab | To show you, in the popup, what was removed on this tab | The browser's session storage, on your device | Until the tab or the browser closes, at most the last 20 per tab |
 | The sites you turned off, and the parameters you chose to keep on a site | To honour your choice | The browser's local storage, on your device; not synced to an account | Until you change them or remove the extension |
 | The parameter names you add to remove everywhere | To remove them | The browser's local storage, on your device; not synced | Until you remove them or the extension |
-| How many links were cleaned since you installed it, a single number | To show you the total in the popup | The browser's local storage, on your device | Until you remove the extension |
+| How many links were cleaned since you installed it, a single number | To show you the total on the settings page | The browser's local storage, on your device | Until you remove the extension |
 | Whether cleaning is paused, and whether the toolbar button shows a count | To honour your choice | The browser's local storage, on your device | Until you change them |
 | A settings file you export | To move your settings to another machine | Wherever you save it; the extension never reads it again unless you import it | As long as you keep it |
 | A link, the page, or text you select, that you choose to copy clean | To put the clean link on your clipboard | Your clipboard | Until you copy something else |

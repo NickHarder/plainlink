@@ -4,7 +4,7 @@ title: "Deliverables: every requirement of Plainlink, where it is met and how it
 description: One row for each requirement of the brief and of the owner's kickoff answers, with its status, the phase of the plan that meets it and the proof.
 tags: [plan, kickoff]
 status: stable
-generated: { by: claude-code/2.1.318, at: 2026-11-04T16:53:39Z }
+generated: { by: claude-code/2.1.346, at: 2026-12-13T03:43:11Z }
 sources:
   - id: brief
     resource: ../BRIEF.md
@@ -51,7 +51,7 @@ The brief sets no deadline, so no row has a due date. A hard gate: no product co
 | R27. Firefox for Android (owner, 2026-11-02; UC-12) | Met differently: deferred to the branch `browsers/firefox-edge` until after the Chrome release (owner, 2026-11-04; DV-20); there, declared and linted, not run on Android (DV-17) | Phase 12 | The `gecko_android` case of `tests/manifest.test.ts`; `web-ext lint` with no Android warning; a manual load on a phone is the owner's |
 | R28. More tracking names: TikTok, X, Pinterest, LinkedIn, Marketo, HubSpot, Google linker and Merchant, Omeda, Vero (owner, 2026-11-04) | Met | Phase 13 | 15 names with sources in `src/rules/data.ts`, each in the tracked corpus (GR-02), each run in Chromium by `tests/e2e/parity.spec.ts` |
 | R29. More redirect wrappers: Outlook Safe Links, Slack, Reddit, Steam, DuckDuckGo, Bing (owner, 2026-11-04) | Met | Phase 13 | `tests/core/unwrap.test.ts`: one case each, Bing's base64 target, a Safe Links look-alike host and a Bing target decoding to `javascript:` refused |
-| R30. A running total of links cleaned since install (owner, 2026-11-04) | Met | Phase 14 | `tests/e2e/preferences.spec.ts`: two cleanings add two to the stored total, and the popup shows it |
+| R30. A running total of links cleaned since install (owner, 2026-11-04) | Met | Phase 14 | `tests/e2e/preferences.spec.ts`: two cleanings add two to the stored total, and the settings page shows it (moved from the popup in the fresh-eyes review, 2026-12-13) |
 | R31. Test a link (owner, 2026-11-04) | Met | Phase 14 | `tests/core/explain-link.test.ts`; `tests/e2e/settings-page.spec.ts` |
 | R32. An optional count on the toolbar button, off by default (owner, 2026-11-04) | Met | Phase 14 | `tests/e2e/preferences.spec.ts`: on, the button shows 2 after two cleanings; off, nothing (15 of 15 runs after the navigation fix) |
 | R33. Pause everywhere (owner, 2026-11-04) | Met | Phase 14 | `tests/core/preferences.test.ts` (no rule while paused); `tests/e2e/preferences.spec.ts`: paused, the server sees the tracked URL; resumed, it is cleaned |
@@ -59,7 +59,7 @@ The brief sets no deadline, so no row has a due date. A hard gate: no product co
 | R35. Copy selected text with every link cleaned (owner, 2026-11-04) | Met | Phase 15 | `tests/core/clean-text.test.ts`; the selection case of `tests/e2e/copy.spec.ts`; 2026-11-04: line breaks kept, the selection read from the page (DV-19 closed), the multi-line case of `tests/e2e/copy.spec.ts` |
 | R36. A welcome page on install (owner, 2026-11-04) | Met | Phase 16 | `tests/e2e/welcome.spec.ts`: it opens on install, explains the access asked for, and names the shortcut; seen to fail with the opening removed |
 | R37. Spanish, German and French (owner, 2026-11-04) | Met differently: the translations wait for a native speaker's read | Phase 16 | `tests/i18n.test.ts`: every language has every message with the same substitutions; `tests/e2e/welcome.spec.ts`: the popup in German; 2026-11-04: the core's sentences are translated too (DV-18 closed), a German refusal in `tests/e2e/welcome.spec.ts` |
-| R38. Store screenshots and a promo tile (owner, 2026-11-04) | Met | Phase 17 | `npm run store-images` writes four 1280×800 screenshots and the 440×280 tile into `store/` from the built extension; the owner approves them |
+| R38. Store screenshots and a promo tile (owner, 2026-11-04) | Met | Phase 17 | `npm run store-images` writes five 1280×800 screenshots and the 440×280 tile into `store/` from the built extension; the owner approves them |
 | R39. An accessibility check in CI (owner, 2026-11-04) | Met | Phase 17 | `tests/e2e/accessibility.spec.ts`: axe, every rule, light and dark, on the popup, the settings page and the welcome page; its first run found a real fault, fixed |
 | R40. Microsoft Edge Add-ons (owner, 2026-11-04) | Met differently: deferred to the branch `browsers/firefox-edge` until after the Chrome release (owner, 2026-11-04; DV-20) | Phase 17 | The Chrome zip from `npm run package`, submitted as [the maintenance guide](guides/maintenance.md) says |
 | R41. A key metric for every use case (owner, 2026-11-04) | Met | Phase 17 | `make trace`: UC-07 and UC-11 under DR-03, UC-08 to UC-10 under DR-04, UC-12 under GR-03 |
