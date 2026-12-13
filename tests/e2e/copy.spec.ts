@@ -139,9 +139,18 @@ test("[DR-04] the popup's button copies this page's clean link", async ({
   );
   await popup.bringToFront();
   await popup.getByTestId("copy-page-link").click();
-  await expect(popup.getByTestId("copy-page-link-done")).toBeVisible();
+  await expect(popup.getByTestId("copy-page-link")).toHaveText("Copied");
   const clipboardText = await popup.evaluate(() => navigator.clipboard.readText());
   expect(clipboardText).toBe("https://www.amazon.com/dp/B08N5WRWNW?th=1");
+  // The button stays: it can copy again, and its label comes back.
+  await popup.evaluate(() => navigator.clipboard.writeText(""));
+  await popup.getByTestId("copy-page-link").click();
+  await expect
+    .poll(() => popup.evaluate(() => navigator.clipboard.readText()))
+    .toBe("https://www.amazon.com/dp/B08N5WRWNW?th=1");
+  await expect(popup.getByTestId("copy-page-link")).toHaveText("Copy clean link of this page", {
+    timeout: 5_000,
+  });
   await popup.close();
   await page.close();
 });

@@ -23,6 +23,9 @@ test("[DR-02] installing opens the welcome page, which explains the access it as
   await expect(welcomePage.getByRole("heading", { level: 1 })).toHaveText("Plainlink is on");
   await expect(welcomePage.getByTestId("why-all-sites")).toContainText("sends nothing anywhere");
   await expect(welcomePage.getByTestId("shortcut")).toContainText("Alt+Shift+C");
+  // Chrome hides a new extension under the puzzle-piece menu: the page says how to pin it.
+  await expect(welcomePage.getByTestId("pin-step")).toContainText("puzzle-piece");
+  await expect(welcomePage.getByTestId("example-after")).toHaveText("https://news.example/story");
 });
 
 test("[DR-02] the popup speaks the browser's language: German", async () => {
@@ -47,10 +50,13 @@ test("[DR-02] the popup speaks the browser's language: German", async () => {
       "Plainlink funktioniert nur auf Webseiten.",
     );
     // The core's own sentences are translated too (DV-18 closed on 2026-11-04).
+    await popup.goto(
+      `chrome-extension://${new URL(germanWorker.url()).host}/popup.html?page=settings`,
+    );
     await popup.getByTestId("custom-name-input").fill("id");
     await popup.getByTestId("add-custom-name").click();
     await expect(popup.getByTestId("custom-name-refused")).toHaveText(
-      "id wird von vielen Websites zum Funktionieren gebraucht und kann daher nicht überall entfernt werden.",
+      "Viele Websites brauchen id, um zu funktionieren, daher kann es nicht überall entfernt werden.",
     );
   } finally {
     await germanContext.close();

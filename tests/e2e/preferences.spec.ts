@@ -54,7 +54,7 @@ test("[DR-03] pausing everywhere stops cleaning, and resuming starts it again", 
   await popup.close();
 });
 
-test("[DR-02] the popup shows how many links were cleaned since install, and it grows", async ({
+test("[DR-02] the settings page shows how many links were cleaned since install, and it grows", async ({
   extensionContext,
   backgroundWorker,
 }) => {
@@ -69,31 +69,25 @@ test("[DR-02] the popup shows how many links were cleaned since install, and it 
   await page.goto("https://total.example/b?fbclid=y");
   await expect.poll(async () => Number(await lifetimeCount())).toBe(countBefore + 2);
   const popup = await extensionContext.newPage();
-  await popup.goto(`chrome-extension://${extensionIdOf(backgroundWorker)}/popup.html`);
+  await popup.goto(
+    `chrome-extension://${extensionIdOf(backgroundWorker)}/popup.html?page=settings`,
+  );
   await expect(popup.getByTestId("lifetime-count")).toHaveText(String(countBefore + 2));
   await popup.close();
   await page.close();
 });
 
-test("[DR-02] with the count turned on, the toolbar button shows this tab's cleanings", async ({
+test("[DR-02] the toolbar button shows this tab's cleanings by default, and not once turned off", async ({
   extensionContext,
   backgroundWorker,
 }) => {
+  // Another spec leaves its own preferences behind; start from none stored, as a new install does.
+  await backgroundWorker.evaluate(() => chrome.storage.local.remove("preferences"));
   const popup = await extensionContext.newPage();
-  await popup.goto(`chrome-extension://${extensionIdOf(backgroundWorker)}/popup.html`);
-  await popup.getByTestId("count-on-button").check();
-  await expect
-    .poll(() =>
-      backgroundWorker.evaluate(
-        async () =>
-          (
-            (await chrome.storage.local.get("preferences")).preferences as {
-              showsCountOnButton?: boolean;
-            }
-          )?.showsCountOnButton,
-      ),
-    )
-    .toBe(true);
+  await popup.goto(
+    `chrome-extension://${extensionIdOf(backgroundWorker)}/popup.html?page=settings`,
+  );
+  await expect(popup.getByTestId("count-on-button")).toBeChecked();
   const page = await extensionContext.newPage();
   await page.goto("https://badge.example/a?utm_source=x");
   await page.goto("https://badge.example/b?gclid=y");

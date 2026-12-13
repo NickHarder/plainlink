@@ -21,7 +21,11 @@ const storedPreferencesSchema = z.strictObject({
 export type Preferences = z.infer<typeof storedPreferencesSchema>;
 
 /** Cleaning on, no count on the button. */
-export const defaultPreferences: Preferences = { isPaused: false, showsCountOnButton: false };
+/**
+ * Not paused, and the tab's count shown on the toolbar icon, so a new user sees Plainlink work
+ * without opening it (the fresh-eyes review of 2026-12-13).
+ */
+export const defaultPreferences: Preferences = { isPaused: false, showsCountOnButton: true };
 
 /**
  * Parse preferences read back from storage.

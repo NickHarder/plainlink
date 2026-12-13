@@ -27,10 +27,10 @@ describe("the settings file", () => {
 
   it("[DR-03] says what an import would set, naming every site and parameter", () => {
     expect(summaryOfSettings(someSettings)).toBe(
-      "turned off on breaks.example; si kept on www.youtube.com; newtracker removed everywhere",
+      "turned off on breaks.example; si let through on www.youtube.com; newtracker removed everywhere",
     );
     expect(summaryOfSettings(defaultSiteSettings)).toBe(
-      "no site turned off; no parameter kept; no parameter of your own",
+      "no site turned off; no tag let through; no tag of your own",
     );
   });
 

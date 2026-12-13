@@ -1,10 +1,13 @@
 /**
- * The popup: shows how many links were cleaned on this tab and what was removed, or why nothing
- * can be, and turns the site off or on. It reads the tab's tally from `storage.session` and writes
- * the settings to `storage.local` (a site off, a name kept on it, the user's own names); the
- * background rewrites the rules from them. It also exports and imports the settings as a file, and
- * links to the project's issue forms. `?tab=<id>` opens
- * it for a given tab, as the e2e specs do; otherwise it is for the active tab.
+ * The toolbar popup and the settings page, which share this script. The popup says whether
+ * Plainlink is on for the tab's site, how many links it cleaned there and which tags it removed,
+ * and offers the few things a user does on a page: copy its clean link, turn the site off, keep a
+ * tag the site needs, reload to apply a change, pause. The settings page (`?page=settings`) holds
+ * the rest: the running total, the toolbar count, Test a link, the sites turned off and tags let
+ * through, the user's own tags, export and import, and links to the source, the privacy policy and
+ * the issue forms. It reads the tab's tally from `storage.session` and writes the settings to
+ * `storage.local`; the background rewrites the rules from them. `?tab=<id>` opens the popup for a
+ * given tab, as the e2e specs do; otherwise it is for the active tab.
  */
 
 import { cleanForSite } from "../core/clean-url.ts";
@@ -70,6 +73,12 @@ function elementWithText(tagName: string, text: string, testId?: string): HTMLEl
   return element;
 }
 
+/**
+ * A note shown after the page re-renders: a change that applies from the next load, access the
+ * user declined, or an import that replaced the settings.
+ */
+type PopupNotice = "none" | "reload" | "access-declined" | "import-done";
+
 /** What the popup's controls do: each one writes new settings. */
 interface PopupActions {
   readonly toggleSite: () => void;
@@ -86,18 +95,57 @@ interface PopupActions {
   readonly explain: (pastedText: string) => LinkExplanation;
   readonly setCountOnButton: (showsCountOnButton: boolean) => void;
   readonly importSettingsFrom: (fileText: string) => void;
+  readonly reloadTab: () => void;
+  readonly requestSiteAccess: () => void;
 }
 
 /** Where users report a link not cleaned or a site that broke (docs/guides/maintenance.md). */
 const reportProblemAddress = "https://github.com/NickHarder/link-cleaner/issues/new/choose";
 
-/** The parameters the user added, each with a button to stop removing it, and a field to add one. */
+/** The project's source, for a user who wants to check what the extension does. */
+const sourceCodeAddress = "https://github.com/NickHarder/link-cleaner";
+
+/** The privacy policy, as published with the source. */
+const privacyPolicyAddress =
+  "https://github.com/NickHarder/link-cleaner/blob/main/docs/store/privacy-policy.md";
+
+/** A link that opens in a new tab and sends no referrer. */
+function externalLink(text: string, address: string, testId: string): HTMLElement {
+  const link = elementWithText("a", text, testId);
+  link.setAttribute("href", address);
+  link.setAttribute("target", "_blank");
+  link.setAttribute("rel", "noreferrer");
+  return link;
+}
+
+/** A form with one text field and a submit button, so Enter does what the button does. */
+function fieldForm(
+  fieldInput: HTMLInputElement,
+  submitButton: HTMLElement,
+  onSubmit: () => void,
+): HTMLFormElement {
+  const form = document.createElement("form");
+  form.classList.add("add-row");
+  submitButton.setAttribute("type", "submit");
+  form.addEventListener("submit", (submitEvent) => {
+    submitEvent.preventDefault();
+    onSubmit();
+  });
+  form.append(fieldInput, submitButton);
+  return form;
+}
+
+/** The tags the user added, each with a button to stop removing it, and a field to add one. */
 function customNamesSection(
   customNames: readonly string[],
   popupActions: PopupActions,
 ): HTMLElement {
   const section = document.createElement("section");
-  section.append(elementWithText("p", translate("alsoRemoveEverywhere")));
+  section.append(
+    elementWithText("h2", translate("alsoRemoveEverywhere")),
+    elementWithText("p", translate("customNamesHint")),
+  );
+  section.lastElementChild?.classList.add("muted");
   const list = document.createElement("ul");
   for (const customName of customNames) {
     const item = document.createElement("li");
@@ -117,7 +165,8 @@ function customNamesSection(
   addButton.classList.add("inline");
   const refusalLine = elementWithText("p", "");
   refusalLine.classList.add("muted");
-  addButton.addEventListener("click", () => {
+  refusalLine.setAttribute("role", "status");
+  const addForm = fieldForm(nameInput, addButton, () => {
     // UC-07: a refused name is said, never dropped silently.
     const refusal = popupActions.refusalOfCustomName(nameInput.value);
     if (refusal === undefined) {
@@ -127,10 +176,7 @@ function customNamesSection(
     refusalLine.textContent = refusal;
     refusalLine.dataset.testid = "custom-name-refused";
   });
-  const addRow = document.createElement("div");
-  addRow.classList.add("add-row");
-  addRow.append(nameInput, addButton);
-  section.append(list, addRow, refusalLine);
+  section.append(list, addForm, refusalLine);
   return section;
 }
 
@@ -140,33 +186,26 @@ document.body.classList.toggle("settings-page", isSettingsPage);
 document.documentElement.lang = chrome.i18n.getUILanguage();
 
 /**
- * Export, import with a confirmation, and the link to report a problem. Import is offered on the
- * settings page, in a tab: a file picker opened from Firefox's toolbar popup closes the popup, and
- * the chosen file would be lost with it.
+ * On the settings page: export, import with a confirmation, and the links to the source, the
+ * privacy policy and the issue forms. Import is offered in a tab, not the toolbar popup: a file
+ * picker opened from a popup closes it, and the chosen file would be lost with it.
  */
-function settingsFileSection(popupActions: PopupActions): HTMLElement {
+function settingsFileSection(popupActions: PopupActions, popupNotice: PopupNotice): HTMLElement {
   const section = document.createElement("section");
+  section.append(elementWithText("h2", translate("sectionBackup")));
   const exportButton = elementWithText("button", translate("exportSettings"), "export-settings");
-  exportButton.addEventListener("click", popupActions.exportSettings);
-  const reportLink = elementWithText("a", translate("reportProblem"), "report-problem");
-  reportLink.setAttribute("href", reportProblemAddress);
-  reportLink.setAttribute("target", "_blank");
-  reportLink.setAttribute("rel", "noreferrer");
-  if (!isSettingsPage) {
-    const openSettingsButton = elementWithText(
-      "button",
-      translate("openSettingsPage"),
-      "open-settings-page",
-    );
-    openSettingsButton.addEventListener("click", () => {
-      void chrome.tabs.create({ url: chrome.runtime.getURL("popup.html?page=settings") });
-    });
-    section.append(exportButton, openSettingsButton, reportLink);
-    return section;
-  }
+  const exportStatus = elementWithText("p", "");
+  exportStatus.setAttribute("role", "status");
+  exportStatus.classList.add("muted");
+  exportButton.addEventListener("click", () => {
+    popupActions.exportSettings();
+    exportStatus.textContent = translate("exportDone");
+    exportStatus.dataset.testid = "export-done";
+  });
   const fileInput = document.createElement("input");
   fileInput.type = "file";
   fileInput.accept = "application/json,.json";
+  fileInput.classList.add("visually-hidden");
   fileInput.dataset.testid = "import-settings-file";
   fileInput.setAttribute("aria-label", translate("importSettingsFileLabel"));
   fileInput.addEventListener("change", () => {
@@ -175,9 +214,24 @@ function settingsFileSection(popupActions: PopupActions): HTMLElement {
       void chosenFile.text().then(popupActions.importSettingsFrom);
     }
   });
-  const importLabel = elementWithText("label", `${translate("importSettingsLabel")} `);
+  const importLabel = elementWithText("label", translate("importSettingsLabel"));
+  importLabel.classList.add("button");
   importLabel.append(fileInput);
-  section.append(exportButton, importLabel, elementWithText("p", "", "import-status"), reportLink);
+  const importStatus = elementWithText("p", "", "import-status");
+  importStatus.setAttribute("role", "status");
+  if (popupNotice === "import-done") {
+    importStatus.append(elementWithText("span", translate("importDone"), "import-done"));
+  }
+  const buttonRow = document.createElement("div");
+  buttonRow.classList.add("button-row");
+  buttonRow.append(exportButton, importLabel);
+  const footer = document.createElement("footer");
+  footer.append(
+    externalLink(translate("sourceCode"), sourceCodeAddress, "source-code"),
+    externalLink(translate("privacyPolicy"), privacyPolicyAddress, "privacy-policy"),
+    externalLink(translate("reportProblem"), reportProblemAddress, "report-problem"),
+  );
+  section.append(buttonRow, exportStatus, importStatus, footer);
   return section;
 }
 
@@ -227,7 +281,14 @@ function keptNamesList(popupView: PopupView, popupActions: PopupActions): HTMLEl
   return section;
 }
 
-/** "Test a link": paste one, see the clean link and what was removed. */
+/** What Test a link says for each way a link was rewritten before cleaning. */
+const rewriteStepMessages = {
+  redirect: "stepRedirect",
+  amp: "stepAmp",
+  amazon: "stepAmazon",
+} as const;
+
+/** "Test a link": paste one, see the clean link, what was removed, and how it was rewritten. */
 function testLinkSection(popupActions: PopupActions): HTMLElement {
   const section = document.createElement("section");
   section.append(elementWithText("h2", translate("testALink")));
@@ -239,7 +300,8 @@ function testLinkSection(popupActions: PopupActions): HTMLElement {
   const testButton = elementWithText("button", translate("test"), "test-link-button");
   testButton.classList.add("inline");
   const resultArea = document.createElement("div");
-  testButton.addEventListener("click", () => {
+  resultArea.setAttribute("role", "status");
+  const testForm = fieldForm(linkInput, testButton, () => {
     const explanation = popupActions.explain(linkInput.value);
     if (!explanation.isLink) {
       resultArea.replaceChildren(
@@ -251,16 +313,31 @@ function testLinkSection(popupActions: PopupActions): HTMLElement {
       explanation.removedNames.length === 0
         ? translate("nothingRemoved")
         : translate("removedNames", explanation.removedNames.join(", "));
-    const rewrittenNote = explanation.isRewritten ? ` ${translate("alsoSkipsRedirect")}` : "";
+    const copyButton = elementWithText("button", translate("copyLink"), "test-link-copy");
+    copyButton.classList.add("inline");
+    copyButton.addEventListener("click", () => {
+      void navigator.clipboard.writeText(explanation.cleanUrl).then(() => {
+        copyButton.textContent = translate("copied");
+      });
+    });
+    const resultRow = document.createElement("div");
+    resultRow.classList.add("result-row");
+    resultRow.append(elementWithText("code", explanation.cleanUrl, "test-link-result"), copyButton);
+    const stepList = document.createElement("ul");
+    stepList.classList.add("steps");
+    for (const rewriteStep of explanation.rewriteSteps) {
+      stepList.append(
+        elementWithText("li", translate(rewriteStepMessages[rewriteStep]), "test-link-steps"),
+      );
+    }
     resultArea.replaceChildren(
-      elementWithText("code", explanation.cleanUrl, "test-link-result"),
-      elementWithText("p", `${removedText}${rewrittenNote}`, "test-link-removed"),
+      elementWithText("p", translate("testLinkCleanLabel")),
+      resultRow,
+      elementWithText("p", removedText, "test-link-removed"),
+      stepList,
     );
   });
-  const inputRow = document.createElement("div");
-  inputRow.classList.add("add-row");
-  inputRow.append(linkInput, testButton);
-  section.append(inputRow, resultArea);
+  section.append(testForm, resultArea);
   return section;
 }
 
@@ -279,7 +356,8 @@ function siteListsSection(siteSettings: SiteSettings, popupActions: PopupActions
     sitesOffList.append(item);
   }
   if (siteSettings.disabledHosts.length === 0) {
-    section.append(elementWithText("p", translate("none")));
+    section.append(elementWithText("p", translate("noSitesOff"), "no-sites-off"));
+    section.lastElementChild?.classList.add("muted");
   }
   section.append(sitesOffList, elementWithText("h2", translate("parametersKeptOnASite")));
   const keptList = document.createElement("ul");
@@ -300,13 +378,14 @@ function siteListsSection(siteSettings: SiteSettings, popupActions: PopupActions
     }
   }
   if (Object.keys(siteSettings.keptParameters).length === 0) {
-    section.append(elementWithText("p", translate("none")));
+    section.append(elementWithText("p", translate("noTagsKept"), "no-tags-kept"));
+    section.lastElementChild?.classList.add("muted");
   }
   section.append(keptList);
   return section;
 }
 
-/** The pause switch, the running total and the count-on-button choice. */
+/** The pause switch, the running total and the count-on-the-icon choice, on the settings page. */
 function preferencesSection(
   preferences: Preferences,
   lifetimeCount: number,
@@ -318,12 +397,6 @@ function preferencesSection(
     elementWithText("strong", String(lifetimeCount), "lifetime-count"),
     elementWithText("span", ` ${translate("lifetimeCleaned")}`),
   );
-  const pauseSwitch = elementWithText(
-    "button",
-    preferences.isPaused ? translate("resumeCleaning") : translate("pauseEverywhere"),
-    "pause-switch",
-  );
-  pauseSwitch.addEventListener("click", popupActions.togglePause);
   const countCheckbox = document.createElement("input");
   countCheckbox.type = "checkbox";
   countCheckbox.checked = preferences.showsCountOnButton;
@@ -332,18 +405,37 @@ function preferencesSection(
     popupActions.setCountOnButton(countCheckbox.checked),
   );
   const countLabel = document.createElement("label");
+  countLabel.classList.add("checkbox");
   countLabel.append(countCheckbox, document.createTextNode(` ${translate("showCountOnButton")}`));
-  section.append(totalLine, pauseSwitch, countLabel);
+  section.append(
+    elementWithText("h2", translate("sectionGeneral")),
+    totalLine,
+    pauseSwitchFor(preferences, popupActions),
+    countLabel,
+  );
   return section;
 }
 
-/** Render the view: this tab's part, then the settings that hold everywhere. */
+/** The button that pauses cleaning everywhere, or resumes it. */
+function pauseSwitchFor(preferences: Preferences, popupActions: PopupActions): HTMLElement {
+  const pauseSwitch = elementWithText(
+    "button",
+    preferences.isPaused ? translate("resumeCleaning") : translate("pauseEverywhere"),
+    "pause-switch",
+  );
+  pauseSwitch.classList.add("secondary");
+  pauseSwitch.addEventListener("click", popupActions.togglePause);
+  return pauseSwitch;
+}
+
+/** Render the view: the popup's few controls for this tab, or the settings page. */
 function renderPopup(
   popupView: PopupView,
   siteSettings: SiteSettings,
   preferences: Preferences,
   lifetimeCount: number,
   popupActions: PopupActions,
+  popupNotice: PopupNotice,
 ): void {
   const root = document.getElementById("popup-root");
   if (root === null) {
@@ -354,28 +446,52 @@ function renderPopup(
   );
   if (preferences.isPaused) {
     root.append(elementWithText("p", translate("pausedNotice"), "paused-notice"));
+    root.lastElementChild?.classList.add("notice");
   }
   if (!isSettingsPage) {
     const tabSection = document.createElement("section");
     root.append(tabSection);
-    renderTabSection(tabSection, popupView, popupActions);
-    root.append(document.createElement("hr"));
-  }
-  root.append(preferencesSection(preferences, lifetimeCount, popupActions));
-  if (isSettingsPage) {
-    root.append(testLinkSection(popupActions), siteListsSection(siteSettings, popupActions));
+    renderTabSection(tabSection, popupView, preferences, popupActions, popupNotice);
+    const openSettingsLink = elementWithText(
+      "button",
+      translate("openSettingsPage"),
+      "open-settings-page",
+    );
+    openSettingsLink.classList.add("link");
+    openSettingsLink.addEventListener("click", () => {
+      void chrome.tabs.create({ url: chrome.runtime.getURL("popup.html?page=settings") });
+    });
+    root.append(pauseSwitchFor(preferences, popupActions), openSettingsLink);
+    return;
   }
   root.append(
+    preferencesSection(preferences, lifetimeCount, popupActions),
+    testLinkSection(popupActions),
+    siteListsSection(siteSettings, popupActions),
     customNamesSection(siteSettings.customParameters, popupActions),
-    settingsFileSection(popupActions),
+    settingsFileSection(popupActions, popupNotice),
   );
+}
+
+/** The note and button that reload the tab, after a change that applies from the next load. */
+function reloadNotice(popupActions: PopupActions): HTMLElement {
+  const notice = document.createElement("div");
+  notice.classList.add("notice", "reload-notice");
+  notice.setAttribute("role", "status");
+  const reloadButton = elementWithText("button", translate("reloadPage"), "reload-page");
+  reloadButton.classList.add("inline");
+  reloadButton.addEventListener("click", popupActions.reloadTab);
+  notice.append(elementWithText("span", translate("reloadToApply")), reloadButton);
+  return notice;
 }
 
 /** Render what concerns this tab, with its controls wired to the settings. */
 function renderTabSection(
   root: HTMLElement,
   popupView: PopupView,
+  preferences: Preferences,
   popupActions: PopupActions,
+  popupNotice: PopupNotice,
 ): void {
   if (popupView.kind === "not-a-web-page") {
     root.append(elementWithText("p", translate("notAWebPage"), "not-a-web-page"));
@@ -387,52 +503,83 @@ function renderTabSection(
       translate("allowOnSite", popupView.siteHost),
       "grant-access",
     );
-    grantButton.addEventListener("click", () => {
-      void chrome.permissions.request({ origins: [`*://${popupView.siteHost}/*`] });
-    });
+    grantButton.classList.add("primary");
+    grantButton.addEventListener("click", popupActions.requestSiteAccess);
     root.append(
       elementWithText("p", translate("notAllowedOnSite", popupView.siteHost), "no-site-access"),
       grantButton,
     );
+    if (popupNotice === "access-declined") {
+      root.append(
+        elementWithText("p", translate("accessNotGiven", popupView.siteHost), "access-declined"),
+      );
+    }
     return;
   }
-  const countLine = document.createElement("p");
-  countLine.append(
-    elementWithText("span", String(popupView.cleanedLinkCount), "cleaned-link-count"),
-    elementWithText("span", ` ${translate("cleanedOnThisTab")}`),
-  );
-  countLine.firstElementChild?.classList.add("count");
-  root.append(
-    countLine,
-    removedNamesList(popupView, popupActions),
-    keptNamesList(popupView, popupActions),
-  );
   const offSitesText = popupView.sitesMakingThisOff.join(", ") || popupView.siteHost;
   if (popupView.kind === "site-off") {
     root.append(elementWithText("p", translate("offOnSites", offSitesText), "site-off"));
+    root.lastElementChild?.classList.add("status", "status-off");
+  } else if (!preferences.isPaused) {
+    root.append(elementWithText("p", translate("statusOn", popupView.siteHost), "popup-status"));
+    root.lastElementChild?.classList.add("status", "status-on");
+  }
+  if (popupView.cleanedLinkCount === 0) {
+    root.append(elementWithText("p", translate("nothingCleaned"), "nothing-cleaned"));
+    root.lastElementChild?.classList.add("muted");
+  } else {
+    const countLine = document.createElement("p");
+    countLine.append(
+      elementWithText("span", String(popupView.cleanedLinkCount), "cleaned-link-count"),
+      elementWithText("span", ` ${translate("cleanedOnThisTab")}`),
+    );
+    countLine.firstElementChild?.classList.add("count");
+    root.append(countLine, removedNamesList(popupView, popupActions));
+    if (popupView.removedNames.some((removedName) => removedName.isKeepableHere)) {
+      root.append(elementWithText("p", translate("keepHint")));
+      root.lastElementChild?.classList.add("muted", "hint");
+    }
+  }
+  root.append(keptNamesList(popupView, popupActions));
+  if (popupNotice === "reload") {
+    root.append(reloadNotice(popupActions));
   }
   const switchLabel =
     popupView.kind === "site-off"
       ? translate("turnOnFor", offSitesText)
       : translate("turnOffFor", popupView.siteHost);
-  const copyPageButton = elementWithText("button", translate("menuCopyPageLink"), "copy-page-link");
+  const copyLabel = translate("menuCopyPageLink");
+  const copyPageButton = elementWithText("button", copyLabel, "copy-page-link");
+  copyPageButton.classList.add("primary");
+  const copyFailure = elementWithText("p", "");
+  copyFailure.setAttribute("role", "status");
   copyPageButton.addEventListener("click", () => {
     void popupActions.copyPageLink().then((didCopy) => {
-      copyPageButton.replaceWith(
-        didCopy
-          ? elementWithText("p", translate("copied"), "copy-page-link-done")
-          : elementWithText("p", translate("clipboardRefused"), "copy-page-link-failed"),
-      );
+      if (!didCopy) {
+        copyFailure.textContent = translate("clipboardRefused");
+        copyFailure.dataset.testid = "copy-page-link-failed";
+        return;
+      }
+      copyFailure.textContent = "";
+      copyPageButton.textContent = translate("copied");
+      setTimeout(() => {
+        copyPageButton.textContent = copyLabel;
+      }, 2_000);
     });
   });
-  root.append(copyPageButton);
   const siteSwitch = elementWithText("button", switchLabel, "site-switch");
+  siteSwitch.classList.add("secondary");
   siteSwitch.addEventListener("click", popupActions.toggleSite);
-  root.append(siteSwitch);
+  root.append(copyPageButton, copyFailure, siteSwitch);
 }
 
-/** Read everything the popup needs, render it, and re-render after a switch. */
-async function showPopup(): Promise<void> {
+/**
+ * Read everything the popup needs, render it, and re-render after a change, with the note the
+ * change calls for.
+ *
+ * @param popupNotice - The note to show after this render.
+ */
+async function showPopup(popupNotice: PopupNotice = "none"): Promise<void> {
   const tab = await tabOfPopup();
   const tabUrl = tab?.url ?? "";
   const tabId = tab?.id ?? -1;
@@ -454,9 +601,14 @@ async function showPopup(): Promise<void> {
     keptNames: siteSettings.keptParameters[siteHost] ?? [],
     sitesMakingThisOff: sitesMakingHostOff(siteSettings, siteHost),
   });
-  const saveAndShow = (updatedSettings: SiteSettings): void => {
-    void chrome.storage.local.set({ [siteSettingsStorageKey]: updatedSettings }).then(showPopup);
+  const saveAndShow = (updatedSettings: SiteSettings, noticeAfter: PopupNotice = "none"): void => {
+    void chrome.storage.local
+      .set({ [siteSettingsStorageKey]: updatedSettings })
+      .then(() => showPopup(noticeAfter));
   };
+  // A site turned off or on, or a tag kept or dropped, applies from the page's next load.
+  const saveAndOfferReload = (updatedSettings: SiteSettings): void =>
+    saveAndShow(updatedSettings, "reload");
   const storedPreferences = await chrome.storage.local.get([
     preferencesStorageKey,
     lifetimeCleanedCountStorageKey,
@@ -464,47 +616,68 @@ async function showPopup(): Promise<void> {
   const preferences = parsePreferences(storedPreferences[preferencesStorageKey]);
   const lifetimeCount = parseLifetimeCount(storedPreferences[lifetimeCleanedCountStorageKey]);
   const savePreferencesAndShow = (updatedPreferences: Preferences): void => {
-    void chrome.storage.local.set({ [preferencesStorageKey]: updatedPreferences }).then(showPopup);
+    void chrome.storage.local
+      .set({ [preferencesStorageKey]: updatedPreferences })
+      .then(() => showPopup());
   };
-  renderPopup(popupView, siteSettings, preferences, lifetimeCount, {
-    turnSiteOn: (host) => saveAndShow(withSiteOn(siteSettings, host)),
-    dropKeptNameOnSite: (host, parameterName) =>
-      saveAndShow(withParameterDropped(siteSettings, host, parameterName)),
-    explain: (pastedText) => explainLink(pastedText, trackingRuleData, siteSettings),
-    togglePause: () => savePreferencesAndShow({ ...preferences, isPaused: !preferences.isPaused }),
-    setCountOnButton: (showsCountOnButton) =>
-      savePreferencesAndShow({ ...preferences, showsCountOnButton }),
-    toggleSite: () =>
-      saveAndShow(
-        popupView.kind === "site-off"
-          ? withSiteOn(siteSettings, siteHost)
-          : withSiteOff(siteSettings, siteHost),
-      ),
-    keepName: (parameterName) =>
-      saveAndShow(withParameterKept(siteSettings, siteHost, parameterName)),
-    dropKeptName: (parameterName) =>
-      saveAndShow(withParameterDropped(siteSettings, siteHost, parameterName)),
-    addCustomName: (parameterName) =>
-      saveAndShow(withCustomParameterAdded(siteSettings, parameterName)),
-    refusalOfCustomName: (parameterName) =>
-      customNameRefusal(siteSettings, parameterName, trackingRuleData),
-    copyPageLink: async () => {
-      const cleanPageLink =
-        rewriteLink(tabUrl, trackingRuleData, siteSettings, { honourSitesOff: false }) ??
-        cleanForSite(tabUrl, trackingRuleData, siteSettings).url;
-      return navigator.clipboard.writeText(cleanPageLink).then(
-        () => true,
-        (clipboardError: unknown) => {
-          console.error("Plainlink: the clipboard refused the page's link", clipboardError);
-          return false;
-        },
-      );
+  renderPopup(
+    popupView,
+    siteSettings,
+    preferences,
+    lifetimeCount,
+    {
+      turnSiteOn: (host) => saveAndShow(withSiteOn(siteSettings, host)),
+      dropKeptNameOnSite: (host, parameterName) =>
+        saveAndShow(withParameterDropped(siteSettings, host, parameterName)),
+      explain: (pastedText) => explainLink(pastedText, trackingRuleData, siteSettings),
+      togglePause: () =>
+        savePreferencesAndShow({ ...preferences, isPaused: !preferences.isPaused }),
+      setCountOnButton: (showsCountOnButton) =>
+        savePreferencesAndShow({ ...preferences, showsCountOnButton }),
+      toggleSite: () =>
+        saveAndOfferReload(
+          popupView.kind === "site-off"
+            ? withSiteOn(siteSettings, siteHost)
+            : withSiteOff(siteSettings, siteHost),
+        ),
+      keepName: (parameterName) =>
+        saveAndOfferReload(withParameterKept(siteSettings, siteHost, parameterName)),
+      dropKeptName: (parameterName) =>
+        saveAndOfferReload(withParameterDropped(siteSettings, siteHost, parameterName)),
+      addCustomName: (parameterName) =>
+        saveAndShow(withCustomParameterAdded(siteSettings, parameterName)),
+      refusalOfCustomName: (parameterName) =>
+        customNameRefusal(siteSettings, parameterName, trackingRuleData),
+      copyPageLink: async () => {
+        const cleanPageLink =
+          rewriteLink(tabUrl, trackingRuleData, siteSettings, { honourSitesOff: false }) ??
+          cleanForSite(tabUrl, trackingRuleData, siteSettings).url;
+        return navigator.clipboard.writeText(cleanPageLink).then(
+          () => true,
+          (clipboardError: unknown) => {
+            console.error("Plainlink: the clipboard refused the page's link", clipboardError);
+            return false;
+          },
+        );
+      },
+      removeCustomName: (parameterName) =>
+        saveAndShow(withCustomParameterRemoved(siteSettings, parameterName)),
+      exportSettings: () => downloadSettingsFile(siteSettings),
+      importSettingsFrom: (fileText) =>
+        showImportChoice(fileText, (importedSettings) =>
+          saveAndShow(importedSettings, "import-done"),
+        ),
+      reloadTab: () => {
+        void chrome.tabs.reload(tabId).then(() => showPopup());
+      },
+      requestSiteAccess: () => {
+        void chrome.permissions
+          .request({ origins: [`*://${siteHost}/*`] })
+          .then((isGranted) => showPopup(isGranted ? "none" : "access-declined"));
+      },
     },
-    removeCustomName: (parameterName) =>
-      saveAndShow(withCustomParameterRemoved(siteSettings, parameterName)),
-    exportSettings: () => downloadSettingsFile(siteSettings),
-    importSettingsFrom: (fileText) => showImportChoice(fileText, saveAndShow),
-  });
+    popupNotice,
+  );
 }
 
 /** Save the settings as a file through the browser's own download, with no permission needed. */

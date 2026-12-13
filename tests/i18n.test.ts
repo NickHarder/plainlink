@@ -44,7 +44,7 @@ describe("the translations", () => {
   it("[GR-01] writes each message's $n as a named placeholder, as both browsers read them", () => {
     const englishFile = localeFilesFor("en").en;
     expect(englishFile?.allowOnSite).toEqual({
-      message: "Allow on $ARG1$",
+      message: "Give access to $ARG1$",
       description: englishMessages.allowOnSite.description,
       placeholders: { arg1: { content: "$1" } },
     });

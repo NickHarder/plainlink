@@ -91,11 +91,12 @@ describe("custom parameters", () => {
 });
 
 describe("customNameRefusal", () => {
+  // The words follow the plain-language rewrite of 2026-12-13 ("tag", not "parameter").
   it.each([
-    ["utm_source", "utm_source is already removed everywhere."],
-    ["id", "id is used by many sites to work, so it cannot be removed everywhere."],
-    ["a b", "a b is not a parameter name: no spaces, &, =, #, ? or *."],
-    ["", "Type a parameter name first."],
+    ["utm_source", "Plainlink already removes utm_source everywhere."],
+    ["id", "Many sites need id to work, so it can't be removed everywhere."],
+    ["a b", "a b isn't a tag name: it can't have spaces, &, =, #, ? or *."],
+    ["", "Type a tag name first."],
   ])("[DR-03] says why %j is refused", (refusedName, expectedReason) => {
     expect(customNameRefusal(defaultSiteSettings, refusedName, trackingRuleData)).toBe(
       expectedReason,

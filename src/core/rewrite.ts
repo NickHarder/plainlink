@@ -64,10 +64,17 @@ function amazonProductLinkOf(parsedUrl: URL): string | undefined {
     : `${parsedUrl.origin}${shortPath}${parsedUrl.search}${parsedUrl.hash}`;
 }
 
-/** A rewritten link: where it goes before cleaning, and the link to use. */
+/**
+ * One way a link was rewritten before cleaning: a tracking redirect skipped, an AMP copy
+ * replaced by the publisher's page, an Amazon product link shortened.
+ */
+export type RewriteStep = "redirect" | "amp" | "amazon";
+
+/** A rewritten link: where it goes before cleaning, the link to use, and the steps taken. */
 export interface RewrittenLink {
   readonly uncleanedUrl: string;
   readonly finalUrl: string;
+  readonly rewriteSteps: readonly RewriteStep[];
 }
 
 /**
@@ -96,9 +103,15 @@ export function rewriteLinkDetailed(
     return undefined;
   }
   const afterAmp = publisherPageOf(wrapperOrSource) ?? afterWrapper;
+  const stepsBeforeAmazon: readonly RewriteStep[] = [
+    ...(afterWrapper === url ? [] : ["redirect" as const]),
+    ...(afterAmp === afterWrapper ? [] : ["amp" as const]),
+  ];
   const ampOrSource = parsedWebUrl(afterAmp);
   if (ampOrSource === undefined || isLeftAlone(ampOrSource.hostname)) {
-    return afterAmp === url ? undefined : { uncleanedUrl: afterAmp, finalUrl: afterAmp };
+    return afterAmp === url
+      ? undefined
+      : { uncleanedUrl: afterAmp, finalUrl: afterAmp, rewriteSteps: stepsBeforeAmazon };
   }
   const afterAmazon = amazonProductLinkOf(ampOrSource) ?? afterAmp;
   if (afterAmazon === url) {
@@ -107,6 +120,7 @@ export function rewriteLinkDetailed(
   return {
     uncleanedUrl: afterAmazon,
     finalUrl: cleanForSite(afterAmazon, ruleData, siteSettings).url,
+    rewriteSteps: [...stepsBeforeAmazon, ...(afterAmazon === afterAmp ? [] : ["amazon" as const])],
   };
 }
 

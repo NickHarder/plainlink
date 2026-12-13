@@ -32,6 +32,8 @@ test("[DR-03] a site turned off in the popup is left alone, another site is stil
   await popup.getByTestId("site-switch").click();
   await waitForSiteOffRule(backgroundWorker, "breaks.example", true);
   await expect(popup.getByTestId("site-off")).toBeVisible();
+  // The page already open was loaded with the old rule: the popup offers to reload it.
+  await Promise.all([page.waitForEvent("load"), popup.getByTestId("reload-page").click()]);
 
   recordingServer.receivedRequests.length = 0;
   await page.goto(offSiteTrackedUrl);

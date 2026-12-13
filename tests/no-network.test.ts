@@ -29,6 +29,14 @@ const allowedAddresses: ReadonlySet<string> = new Set([
   "http://*/*",
   "https://*/*",
   "https://github.com/NickHarder/link-cleaner/issues/new/choose",
+  // The settings page's "Source code" and "Privacy policy" links, opened in a tab only when the
+  // user clicks them, so a careful user can check the claims (the fresh-eyes review, 2026-12-13).
+  "https://github.com/NickHarder/link-cleaner",
+  "https://github.com/NickHarder/link-cleaner/blob/main/docs/store/privacy-policy.md",
+  // The welcome page's before-and-after example: text on the page, on a reserved .example
+  // domain, never opened or fetched (the fresh-eyes review, 2026-12-13).
+  "https://news.example/story?utm_source=newsletter&fbclid=IwAR0x",
+  "https://news.example/story",
 ]);
 
 /** Every built text file, by its path from the repository's root, with its contents. */

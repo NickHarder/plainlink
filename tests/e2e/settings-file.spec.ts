@@ -18,10 +18,16 @@ test("[DR-03] settings export to a file and import back after the user confirms"
   });
   const popup = await extensionContext.newPage();
   await popup.goto(`chrome-extension://${extensionIdOf(backgroundWorker)}/popup.html`);
+  const exportPage = await extensionContext.newPage();
+  await exportPage.goto(
+    `chrome-extension://${extensionIdOf(backgroundWorker)}/popup.html?page=settings`,
+  );
   const [download] = await Promise.all([
-    popup.waitForEvent("download"),
-    popup.getByTestId("export-settings").click(),
+    exportPage.waitForEvent("download"),
+    exportPage.getByTestId("export-settings").click(),
   ]);
+  await expect(exportPage.getByTestId("export-done")).toContainText("plainlink-settings.json");
+  await exportPage.close();
   const exportedPath = testInfo.outputPath("exported-settings.json");
   await download.saveAs(exportedPath);
   const exportedText = await readFile(exportedPath, "utf8");
@@ -40,7 +46,7 @@ test("[DR-03] settings export to a file and import back after the user confirms"
   expect(settingsPage.url()).toContain("popup.html?page=settings");
   await settingsPage.getByTestId("import-settings-file").setInputFiles(exportedPath);
   await expect(settingsPage.getByTestId("import-summary")).toContainText(
-    "turned off on breaks.example; no parameter kept; newtracker removed everywhere",
+    "turned off on breaks.example; no tag let through; newtracker removed everywhere",
   );
   const beforeConfirming = await backgroundWorker.evaluate(
     async () => (await chrome.storage.local.get("siteSettings")).siteSettings,
@@ -58,6 +64,7 @@ test("[DR-03] settings export to a file and import back after the user confirms"
       keptParameters: {},
       customParameters: ["newtracker"],
     });
+  await expect(settingsPage.getByTestId("import-done")).toBeVisible();
   await backgroundWorker.evaluate(async () => {
     await chrome.storage.local.set({
       siteSettings: { disabledHosts: [], keptParameters: {}, customParameters: [] },
@@ -86,12 +93,14 @@ test("[GR-01] a file that is not settings is refused and changes nothing", async
   await popup.close();
 });
 
-test("[DR-03] the popup links to the project's issue forms to report a problem", async ({
+test("[DR-03] the settings page links to the project's issue forms to report a problem", async ({
   extensionContext,
   backgroundWorker,
 }) => {
   const popup = await extensionContext.newPage();
-  await popup.goto(`chrome-extension://${extensionIdOf(backgroundWorker)}/popup.html`);
+  await popup.goto(
+    `chrome-extension://${extensionIdOf(backgroundWorker)}/popup.html?page=settings`,
+  );
   await expect(popup.getByTestId("report-problem")).toHaveAttribute(
     "href",
     "https://github.com/NickHarder/link-cleaner/issues/new/choose",

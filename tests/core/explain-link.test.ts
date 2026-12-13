@@ -17,11 +17,11 @@ describe("explainLink", () => {
       isLink: true,
       cleanUrl: "https://shop.example/p?id=7",
       removedNames: ["utm_source", "fbclid"],
-      isRewritten: false,
+      rewriteSteps: [],
     });
   });
 
-  it("[DR-04] says when the link went through a wrapper or was shortened", () => {
+  it("[DR-04] says the link went through a tracking redirect", () => {
     expect(
       explainLink(
         "https://www.google.com/url?q=https%3A%2F%2Fnews.example%2Fstory%3Futm_source%3Dx",
@@ -32,8 +32,33 @@ describe("explainLink", () => {
       isLink: true,
       cleanUrl: "https://news.example/story",
       removedNames: ["utm_source"],
-      isRewritten: true,
+      rewriteSteps: ["redirect"],
     });
+  });
+
+  it("[DR-04] says an Amazon product link was shortened, and which names went with the path", () => {
+    expect(
+      explainLink(
+        "https://www.amazon.com/Kettle/dp/B08N5WRWNW/ref=sr_1_3?th=1&utm_source=x",
+        trackingRuleData,
+        defaultSiteSettings,
+      ),
+    ).toEqual({
+      isLink: true,
+      cleanUrl: "https://www.amazon.com/dp/B08N5WRWNW?th=1",
+      removedNames: ["utm_source"],
+      rewriteSteps: ["amazon"],
+    });
+  });
+
+  it("[DR-04] names each step when a redirect leads to an Amazon product link", () => {
+    expect(
+      explainLink(
+        "https://www.google.com/url?q=https%3A%2F%2Fwww.amazon.com%2FKettle%2Fdp%2FB08N5WRWNW",
+        trackingRuleData,
+        defaultSiteSettings,
+      ).rewriteSteps,
+    ).toEqual(["redirect", "amazon"]);
   });
 
   it("[DR-03] honours a name kept on the link's site", () => {
@@ -44,7 +69,7 @@ describe("explainLink", () => {
       isLink: true,
       cleanUrl: "https://shop.example/p?utm_source=x",
       removedNames: [],
-      isRewritten: false,
+      rewriteSteps: [],
     });
   });
 

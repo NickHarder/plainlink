@@ -21,8 +21,8 @@ describe("parsePreferences", () => {
     },
   );
 
-  it("[DR-03] has everything off by default", () => {
-    expect(defaultPreferences).toEqual({ isPaused: false, showsCountOnButton: false });
+  it("[DR-03] is not paused and shows the count on the toolbar icon by default", () => {
+    expect(defaultPreferences).toEqual({ isPaused: false, showsCountOnButton: true });
   });
 });
 

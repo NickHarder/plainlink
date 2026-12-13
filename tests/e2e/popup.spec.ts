@@ -33,3 +33,37 @@ test("[DR-02] the popup says Plainlink does not run on a page that is not a web 
   await expect(popup.getByTestId("not-a-web-page")).toBeVisible();
   await popup.close();
 });
+
+test("[DR-02] the popup says Plainlink is on for the site, and that nothing was found yet", async ({
+  extensionContext,
+  backgroundWorker,
+}) => {
+  const page = await extensionContext.newPage();
+  await page.goto("https://quiet.example/page");
+  const tabId = await tabIdShowing(backgroundWorker, "https://quiet.example/page");
+  const popup = await extensionContext.newPage();
+  await popup.goto(`chrome-extension://${extensionIdOf(backgroundWorker)}/popup.html?tab=${tabId}`);
+  await expect(popup.getByTestId("popup-status")).toHaveText("On for quiet.example");
+  await expect(popup.getByTestId("nothing-cleaned")).toBeVisible();
+  await popup.close();
+  await page.close();
+});
+
+test("[DR-02] the popup fits in Chrome's 600 px popup with many names removed", async ({
+  extensionContext,
+  backgroundWorker,
+}) => {
+  const page = await extensionContext.newPage();
+  await page.goto(
+    "https://many.example/p?utm_source=a&utm_medium=b&utm_campaign=c&utm_term=d&utm_content=e&fbclid=f&gclid=g",
+  );
+  const tabId = await tabIdShowing(backgroundWorker, "https://many.example/p");
+  const popup = await extensionContext.newPage();
+  await popup.setViewportSize({ width: 300, height: 600 });
+  await popup.goto(`chrome-extension://${extensionIdOf(backgroundWorker)}/popup.html?tab=${tabId}`);
+  await expect(popup.getByTestId("removed-name")).toHaveCount(7);
+  const contentHeightInPixels = await popup.evaluate(() => document.documentElement.scrollHeight);
+  expect(contentHeightInPixels).toBeLessThanOrEqual(600);
+  await popup.close();
+  await page.close();
+});

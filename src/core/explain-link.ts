@@ -4,7 +4,7 @@
  */
 import type { TrackingRuleData } from "../rules/data.ts";
 import { cleanForSite } from "./clean-url.ts";
-import { rewriteLinkDetailed } from "./rewrite.ts";
+import { type RewriteStep, rewriteLinkDetailed } from "./rewrite.ts";
 import type { SiteSettings } from "./settings.ts";
 
 /** What the settings page shows for a pasted link. */
@@ -12,7 +12,8 @@ export interface LinkExplanation {
   readonly isLink: boolean;
   readonly cleanUrl: string;
   readonly removedNames: readonly string[];
-  readonly isRewritten: boolean;
+  /** How the link was rewritten before cleaning, in order; empty when it was only cleaned. */
+  readonly rewriteSteps: readonly RewriteStep[];
 }
 
 /**
@@ -35,7 +36,7 @@ export function explainLink(
     parsedUrl === undefined ||
     (parsedUrl.protocol !== "http:" && parsedUrl.protocol !== "https:")
   ) {
-    return { isLink: false, cleanUrl: "", removedNames: [], isRewritten: false };
+    return { isLink: false, cleanUrl: "", removedNames: [], rewriteSteps: [] };
   }
   const rewrittenLink = rewriteLinkDetailed(parsedUrl.href, ruleData, siteSettings, {
     honourSitesOff: false,
@@ -49,6 +50,6 @@ export function explainLink(
     isLink: true,
     cleanUrl: rewrittenLink?.finalUrl ?? cleanedOriginal.url,
     removedNames: cleanedOriginal.removed,
-    isRewritten: rewrittenLink !== undefined,
+    rewriteSteps: rewrittenLink?.rewriteSteps ?? [],
   };
 }

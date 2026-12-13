@@ -12,11 +12,18 @@ test("[DR-01] Test a link shows the clean link and what was removed", async ({
   await settingsPage
     .getByTestId("test-link-input")
     .fill("https://shop.example/p?id=7&utm_source=news&fbclid=x");
-  await settingsPage.getByTestId("test-link-button").click();
+  await settingsPage.getByTestId("test-link-input").press("Enter");
   await expect(settingsPage.getByTestId("test-link-result")).toHaveText(
     "https://shop.example/p?id=7",
   );
   await expect(settingsPage.getByTestId("test-link-removed")).toContainText("utm_source, fbclid");
+  await settingsPage
+    .getByTestId("test-link-input")
+    .fill("https://www.amazon.com/Kettle/dp/B08N5WRWNW/ref=sr_1_3?th=1");
+  await settingsPage.getByTestId("test-link-input").press("Enter");
+  await expect(settingsPage.getByTestId("test-link-steps")).toHaveText([
+    "Shortened the Amazon product link to just the product.",
+  ]);
   await settingsPage.close();
 });
 
