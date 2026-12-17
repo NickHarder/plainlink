@@ -90,8 +90,11 @@ interface PopupActions {
   readonly importSettingsFrom: (fileText: string) => void;
 }
 
-/** Where users report a link not cleaned or a site that broke (docs/guides/maintenance.md). */
-const reportProblemAddress = "https://github.com/NickHarder/link-cleaner/issues/new/choose";
+/**
+ * Where users report a link not cleaned or a site that broke: the public support page, since this
+ * repository is private (docs/guides/maintenance.md).
+ */
+const reportProblemAddress = "https://nickharder.github.io/plot-armor-site/support.html#plainlink";
 
 /** The parameters the user added, each with a button to stop removing it, and a field to add one. */
 function customNamesSection(
