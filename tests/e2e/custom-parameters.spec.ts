@@ -7,7 +7,7 @@ test.beforeEach(({ recordingServer }) => {
   recordingServer.receivedRequests.length = 0;
 });
 
-test("[DR-03] a parameter added in the popup is removed everywhere, and kept again once dropped", async ({
+test("[DR-03] a parameter added on the settings page is removed everywhere, and kept again once dropped", async ({
   extensionContext,
   backgroundWorker,
   recordingServer,
@@ -16,7 +16,9 @@ test("[DR-03] a parameter added in the popup is removed everywhere, and kept aga
   await page.goto("https://shop.example/start");
   const tabId = await tabIdShowing(backgroundWorker, "https://shop.example/start");
   const popup = await extensionContext.newPage();
-  await popup.goto(`chrome-extension://${extensionIdOf(backgroundWorker)}/popup.html?tab=${tabId}`);
+  await popup.goto(
+    `chrome-extension://${extensionIdOf(backgroundWorker)}/popup.html?tab=${tabId}&page=settings`,
+  );
   await popup.getByTestId("custom-name-input").fill("newtracker");
   await popup.getByTestId("add-custom-name").click();
   await expect(popup.getByTestId("custom-name")).toHaveText(["newtracker"]);
@@ -44,12 +46,14 @@ test("[DR-03] a parameter added in the popup is removed everywhere, and kept aga
   await page.close();
 });
 
-test("[DR-03] the popup says why a name is refused, and adds nothing", async ({
+test("[DR-03] the settings page says why a name is refused, and adds nothing", async ({
   extensionContext,
   backgroundWorker,
 }) => {
   const popup = await extensionContext.newPage();
-  await popup.goto(`chrome-extension://${extensionIdOf(backgroundWorker)}/popup.html`);
+  await popup.goto(
+    `chrome-extension://${extensionIdOf(backgroundWorker)}/popup.html?page=settings`,
+  );
   await popup.getByTestId("custom-name-input").fill("id");
   await popup.getByTestId("add-custom-name").click();
   await expect(popup.getByTestId("custom-name-refused")).toHaveText(

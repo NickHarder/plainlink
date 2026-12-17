@@ -2,8 +2,10 @@
  * The popup: shows how many links were cleaned on this tab and what was removed, or why nothing
  * can be, and turns the site off or on. It reads the tab's tally from `storage.session` and writes
  * the settings to `storage.local` (a site off, a name kept on it, the user's own names); the
- * background rewrites the rules from them. It also exports and imports the settings as a file, and
- * links to the project's issue forms. `?tab=<id>` opens
+ * background rewrites the rules from them. The popup keeps to this tab, the pause and links to the
+ * settings page and the project's issue forms; the settings page (`?page=settings`) holds the
+ * count-on-button choice, "Test a link", the lists of sites off and names kept, the user's own
+ * names, and the settings file's export and import. `?tab=<id>` opens
  * it for a given tab, as the e2e specs do; otherwise it is for the active tab.
  */
 
@@ -139,31 +141,39 @@ const isSettingsPage = new URLSearchParams(location.search).get("page") === "set
 document.body.classList.toggle("settings-page", isSettingsPage);
 document.documentElement.lang = chrome.i18n.getUILanguage();
 
-/**
- * Export, import with a confirmation, and the link to report a problem. Import is offered on the
- * settings page, in a tab: a file picker opened from Firefox's toolbar popup closes the popup, and
- * the chosen file would be lost with it.
- */
-function settingsFileSection(popupActions: PopupActions): HTMLElement {
-  const section = document.createElement("section");
-  const exportButton = elementWithText("button", translate("exportSettings"), "export-settings");
-  exportButton.addEventListener("click", popupActions.exportSettings);
+/** The link to the project's issue forms. */
+function reportProblemLink(): HTMLElement {
   const reportLink = elementWithText("a", translate("reportProblem"), "report-problem");
   reportLink.setAttribute("href", reportProblemAddress);
   reportLink.setAttribute("target", "_blank");
   reportLink.setAttribute("rel", "noreferrer");
-  if (!isSettingsPage) {
-    const openSettingsButton = elementWithText(
-      "button",
-      translate("openSettingsPage"),
-      "open-settings-page",
-    );
-    openSettingsButton.addEventListener("click", () => {
-      void chrome.tabs.create({ url: chrome.runtime.getURL("popup.html?page=settings") });
-    });
-    section.append(exportButton, openSettingsButton, reportLink);
-    return section;
-  }
+  return reportLink;
+}
+
+/**
+ * The popup's foot: the settings page, where everything that holds everywhere is set, and the link
+ * to report a problem. The settings page opens in a tab: a file picker opened from Firefox's
+ * toolbar popup closes the popup, and the chosen file would be lost with it.
+ */
+function popupFooter(): HTMLElement {
+  const footer = document.createElement("footer");
+  const openSettingsButton = elementWithText(
+    "button",
+    translate("openSettingsPage"),
+    "open-settings-page",
+  );
+  openSettingsButton.addEventListener("click", () => {
+    void chrome.tabs.create({ url: chrome.runtime.getURL("popup.html?page=settings") });
+  });
+  footer.append(openSettingsButton, reportProblemLink());
+  return footer;
+}
+
+/** Export, import with a confirmation, and the link to report a problem, on the settings page. */
+function settingsFileSection(popupActions: PopupActions): HTMLElement {
+  const section = document.createElement("section");
+  const exportButton = elementWithText("button", translate("exportSettings"), "export-settings");
+  exportButton.addEventListener("click", popupActions.exportSettings);
   const fileInput = document.createElement("input");
   fileInput.type = "file";
   fileInput.accept = "application/json,.json";
@@ -177,7 +187,12 @@ function settingsFileSection(popupActions: PopupActions): HTMLElement {
   });
   const importLabel = elementWithText("label", `${translate("importSettingsLabel")} `);
   importLabel.append(fileInput);
-  section.append(exportButton, importLabel, elementWithText("p", "", "import-status"), reportLink);
+  section.append(
+    exportButton,
+    importLabel,
+    elementWithText("p", "", "import-status"),
+    reportProblemLink(),
+  );
   return section;
 }
 
@@ -306,7 +321,7 @@ function siteListsSection(siteSettings: SiteSettings, popupActions: PopupActions
   return section;
 }
 
-/** The pause switch, the running total and the count-on-button choice. */
+/** The running total, the pause switch and, on the settings page, the count-on-button choice. */
 function preferencesSection(
   preferences: Preferences,
   lifetimeCount: number,
@@ -333,7 +348,10 @@ function preferencesSection(
   );
   const countLabel = document.createElement("label");
   countLabel.append(countCheckbox, document.createTextNode(` ${translate("showCountOnButton")}`));
-  section.append(totalLine, pauseSwitch, countLabel);
+  section.append(totalLine, pauseSwitch);
+  if (isSettingsPage) {
+    section.append(countLabel);
+  }
   return section;
 }
 
@@ -356,16 +374,21 @@ function renderPopup(
     root.append(elementWithText("p", translate("pausedNotice"), "paused-notice"));
   }
   if (!isSettingsPage) {
+    // The popup is this tab's part, the pause and the way to the settings page: one short screen.
     const tabSection = document.createElement("section");
     root.append(tabSection);
     renderTabSection(tabSection, popupView, popupActions);
-    root.append(document.createElement("hr"));
-  }
-  root.append(preferencesSection(preferences, lifetimeCount, popupActions));
-  if (isSettingsPage) {
-    root.append(testLinkSection(popupActions), siteListsSection(siteSettings, popupActions));
+    root.append(
+      document.createElement("hr"),
+      preferencesSection(preferences, lifetimeCount, popupActions),
+      popupFooter(),
+    );
+    return;
   }
   root.append(
+    preferencesSection(preferences, lifetimeCount, popupActions),
+    testLinkSection(popupActions),
+    siteListsSection(siteSettings, popupActions),
     customNamesSection(siteSettings.customParameters, popupActions),
     settingsFileSection(popupActions),
   );

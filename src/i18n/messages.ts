@@ -15,7 +15,7 @@ interface EnglishMessage {
 export const englishMessages = {
   extensionName: { message: "Plainlink", description: "The extension's name" },
   extensionDescription: {
-    message: "Removes tracking from links automatically. Nothing leaves your machine.",
+    message: "Removes tracking from every link before it loads. Nothing leaves your browser.",
     description: "The extension's one-line description in the browser and the stores",
   },
   commandCopyPageLink: {
@@ -85,7 +85,7 @@ export const englishMessages = {
   add: { message: "Add", description: "Button" },
   exportSettings: { message: "Export settings", description: "Button" },
   openSettingsPage: {
-    message: "All settings, import, test a link…",
+    message: "Settings",
     description: "Button that opens the settings page",
   },
   importSettingsLabel: { message: "Import settings:", description: "Label before a file picker" },
@@ -225,7 +225,8 @@ type Translation = { readonly [Key in MessageKey]: string };
 /** Spanish. */
 const spanishMessages: Translation = {
   extensionName: "Plainlink",
-  extensionDescription: "Quita el rastreo de los enlaces automáticamente. Nada sale de tu equipo.",
+  extensionDescription:
+    "Quita el rastreo de cada enlace antes de que cargue. Nada sale de tu navegador.",
   commandCopyPageLink: "Copiar el enlace limpio de esta página",
   menuCopyCleanLink: "Copiar enlace limpio",
   menuCopyWithCleanLinks: "Copiar con enlaces limpios",
@@ -256,7 +257,7 @@ const spanishMessages: Translation = {
   parameterNameLabel: "Un nombre de parámetro que quitar en todas partes",
   add: "Añadir",
   exportSettings: "Exportar ajustes",
-  openSettingsPage: "Todos los ajustes, importar, probar un enlace…",
+  openSettingsPage: "Ajustes",
   importSettingsLabel: "Importar ajustes:",
   importSettingsFileLabel: "Importar ajustes desde un archivo",
   reportProblem: "Informar de un problema",
@@ -317,7 +318,8 @@ const spanishMessages: Translation = {
 /** German. */
 const germanMessages: Translation = {
   extensionName: "Plainlink",
-  extensionDescription: "Entfernt Tracking automatisch aus Links. Nichts verlässt deinen Rechner.",
+  extensionDescription:
+    "Entfernt Tracking aus jedem Link, bevor er lädt. Nichts verlässt deinen Browser.",
   commandCopyPageLink: "Bereinigten Link dieser Seite kopieren",
   menuCopyCleanLink: "Bereinigten Link kopieren",
   menuCopyWithCleanLinks: "Mit bereinigten Links kopieren",
@@ -348,7 +350,7 @@ const germanMessages: Translation = {
   parameterNameLabel: "Ein Parametername, der überall entfernt wird",
   add: "Hinzufügen",
   exportSettings: "Einstellungen exportieren",
-  openSettingsPage: "Alle Einstellungen, Import, Link testen …",
+  openSettingsPage: "Einstellungen",
   importSettingsLabel: "Einstellungen importieren:",
   importSettingsFileLabel: "Einstellungen aus einer Datei importieren",
   reportProblem: "Problem melden",
@@ -409,7 +411,7 @@ const germanMessages: Translation = {
 const frenchMessages: Translation = {
   extensionName: "Plainlink",
   extensionDescription:
-    "Retire automatiquement le pistage des liens. Rien ne quitte votre appareil.",
+    "Retire le pistage de chaque lien avant son chargement. Rien ne quitte votre navigateur.",
   commandCopyPageLink: "Copier le lien propre de cette page",
   menuCopyCleanLink: "Copier le lien propre",
   menuCopyWithCleanLinks: "Copier avec des liens propres",
@@ -440,7 +442,7 @@ const frenchMessages: Translation = {
   parameterNameLabel: "Un nom de paramètre à retirer partout",
   add: "Ajouter",
   exportSettings: "Exporter les réglages",
-  openSettingsPage: "Tous les réglages, importer, tester un lien…",
+  openSettingsPage: "Réglages",
   importSettingsLabel: "Importer des réglages :",
   importSettingsFileLabel: "Importer des réglages depuis un fichier",
   reportProblem: "Signaler un problème",
