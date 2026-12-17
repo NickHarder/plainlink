@@ -86,7 +86,7 @@ test("[GR-01] a file that is not settings is refused and changes nothing", async
   await popup.close();
 });
 
-test("[DR-03] the popup links to the project's issue forms to report a problem", async ({
+test("[DR-03] the popup links to the public support page to report a problem", async ({
   extensionContext,
   backgroundWorker,
 }) => {
@@ -94,7 +94,7 @@ test("[DR-03] the popup links to the project's issue forms to report a problem",
   await popup.goto(`chrome-extension://${extensionIdOf(backgroundWorker)}/popup.html`);
   await expect(popup.getByTestId("report-problem")).toHaveAttribute(
     "href",
-    "https://github.com/NickHarder/link-cleaner/issues/new/choose",
+    "https://nickharder.github.io/plot-armor-site/support.html#plainlink",
   );
   await popup.close();
 });

@@ -21,8 +21,8 @@ or a person. The plan rests on both.
 
 | What changes | How it is caught | How often |
 |---|---|---|
-| New tracking parameters, wrappers or Amazon forms | The issue form "A link was not cleaned" (`.github/ISSUE_TEMPLATE/`), linked from the popup's "Report a problem" | When reported |
-| A site that breaks on a removed name | The issue form "A site broke"; the user turns the site off or keeps the name meanwhile | When reported |
+| New tracking parameters, wrappers or Amazon forms | The public support page's "Tracking was left in a link" (`plot-armor-site/support.html#plainlink`, an issue on plot-armor-site, since this repository is private), linked from the popup's "Report a problem" | When reported |
+| A site that breaks on a removed name | The support page's "A link broke after cleaning"; the user turns the site off or keeps the name meanwhile | When reported |
 | Chromium's behaviour | CI on every pull request, and the scheduled weekly run of CI on the default branch (Wednesday 05:41 UTC)[^ci] | Weekly |
 | Pinned actions and tools | `pins.yml`, weekly (Monday 06:23 UTC)[^pins]; `make pins` on a machine | Weekly |
 | npm dependencies | `npm outdated`, then `npm update` on a branch; CI is the check; `npm audit --audit-level=high` runs in CI | Monthly |
