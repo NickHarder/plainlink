@@ -47,6 +47,9 @@ test("[DR-02] the popup speaks the browser's language: German", async () => {
       "Plainlink funktioniert nur auf Webseiten.",
     );
     // The core's own sentences are translated too (DV-18 closed on 2026-11-04).
+    await popup.goto(
+      `chrome-extension://${new URL(germanWorker.url()).host}/popup.html?page=settings`,
+    );
     await popup.getByTestId("custom-name-input").fill("id");
     await popup.getByTestId("add-custom-name").click();
     await expect(popup.getByTestId("custom-name-refused")).toHaveText(

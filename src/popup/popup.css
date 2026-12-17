@@ -148,3 +148,35 @@ body.settings-page h1 {
 body.settings-page h2 {
   font-size: 15px;
 }
+/* The popup's foot: the settings page and the report link, quiet. */
+footer {
+  margin-top: 12px;
+  padding-top: 4px;
+  border-top: 1px solid var(--border);
+}
+footer a {
+  font-size: 12px;
+}
+/* The settings page sits on the family's cream ground (the brand guide), each part on a card. */
+body.settings-page {
+  --ground: #f5f1e8;
+  background: var(--ground);
+  color: #1f2430;
+}
+body.settings-page section {
+  margin: 12px 0;
+  padding: 4px 16px 14px;
+  background: #ffffff;
+  border: 1px solid #e4ded1;
+  border-radius: 8px;
+}
+@media (prefers-color-scheme: dark) {
+  body.settings-page {
+    --ground: #141a28;
+    color: var(--text);
+  }
+  body.settings-page section {
+    background: var(--surface);
+    border-color: var(--border);
+  }
+}
