@@ -4,4 +4,4 @@
 
 # Store Listing
 
-* [Plainlink store listing and permission justifications](listing.md) - The draft listing text for the Chrome Web Store, and why each permission is needed, in the words the review forms ask for.
+* [Plainlink store listing and privacy practices](listing.md) - The draft listing text for the Chrome Web Store, and the privacy practices tab field by field, each permission justified in the words the form asks for.
