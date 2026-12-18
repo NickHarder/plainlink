@@ -4,7 +4,7 @@ title: Plainlink store listing and privacy practices
 description: The draft listing text for the Chrome Web Store, and the privacy practices tab field by field, each permission justified in the words the form asks for.
 tags: [store]
 status: draft
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-17T19:57:10Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-18T04:39:29Z }
 sources:
   - id: reviews
     resource: ../research/url-cleaner-reviews.md
@@ -21,7 +21,7 @@ sources:
 **Name:** Plainlink
 
 **Summary (132 characters at most):** Removes tracking from links before they load: clean address
-bar, skips redirect wrappers, copy clean links. Nothing leaves your device.
+bar, skips redirect wrappers, copy clean links. Nothing leaves your browser.
 
 **Description:**
 
@@ -41,13 +41,17 @@ share stay clean. It is not a copy button you have to remember: it works on its 
 - Test any link to see what would be removed, keep a running total, or pause everywhere.
 - Copy selected text with every link in it cleaned.
 - In English, Spanish, German and French.
-- Nothing leaves your device: no account, no analytics, no remote rules.
+- Nothing leaves your browser: no account, no analytics, no remote rules.
 
 # Stores
 
 The Chrome zip goes to the Chrome Web Store. Firefox Add-ons and Microsoft Edge Add-ons wait until
-after the Chrome release, on the branch `browsers/firefox-edge` (DV-20). The screenshots, the
-440×280 promo tile and the 1400×560 marquee tile are in `store/` (`npm run store-images`).
+after the Chrome release, on the branch `browsers/firefox-edge` (DV-20). The five screenshots,
+the 440×280 promo tile and the 1400×560 marquee tile are in `store/` (`npm run store-images`),
+in the family's look: cream paper, Inter, Plainlink's green.
+
+**Support URL:** `https://nickharder.github.io/plot-armor-site/support.html#plainlink`, the page the
+popup's "Report a problem" opens.
 
 **Privacy policy URL:** `https://nickharder.github.io/plot-armor-site/plainlink/privacy.html`, once
 `store/privacy.html` is published there beside Plot Armor's (the same page, by hand; its facts are
@@ -77,13 +81,13 @@ inside the extension; it never reads page content to do this.
 
 **`webRequest`:** Observes, without blocking or changing anything, the redirect Chrome makes when a
 rule removes a parameter, so the popup can show which parameters were removed on the current tab. It
-is read-only: Plainlink uses no blocking listener, and nothing observed leaves the device.
+is read-only: Plainlink uses no blocking listener, and nothing observed leaves the browser.
 
 **`contextMenus`:** Adds "Copy clean link" to the right-click menu for links, the page and selected
 text.
 
 **`storage`:** Keeps the user's settings (sites turned off, parameters kept or added, pause) and a
-count of cleaned links on the device, and the per-tab list of removed parameters for the session.
+count of cleaned links in the browser, and the per-tab list of removed parameters for the session.
 
 **`offscreen`:** Chrome lets an extension write the clipboard from its background only through an
 offscreen document; Plainlink opens one for a moment to copy a clean link the user asked for.
