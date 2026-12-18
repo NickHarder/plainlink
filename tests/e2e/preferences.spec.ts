@@ -80,7 +80,9 @@ test("[DR-02] with the count turned on, the toolbar button shows this tab's clea
   backgroundWorker,
 }) => {
   const popup = await extensionContext.newPage();
-  await popup.goto(`chrome-extension://${extensionIdOf(backgroundWorker)}/popup.html`);
+  await popup.goto(
+    `chrome-extension://${extensionIdOf(backgroundWorker)}/popup.html?page=settings`,
+  );
   await popup.getByTestId("count-on-button").check();
   await expect
     .poll(() =>
