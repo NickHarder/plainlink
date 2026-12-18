@@ -1,32 +1,42 @@
 /**
- * Makes Plainlink's two promo videos into `store/`, in the family's look (cream paper, dark ink,
- * Inter, Plainlink's green and mint) and in the brand guide's five beats, captions only:
+ * Makes Plainlink's promo videos into `store/`, to the family's promo plan ("Promo review and
+ * relaunch plan"): one idea, *Open the link. Leave the tracker.*, opened on the viewer's own
+ * problem rather than the logo, with the family's brand codes (the icon in the corner from the
+ * first frame, the subtract stroke and its sting, the shared end card):
  *
  * - `promo-trailer.mp4`: 40 seconds, 1920x1080, with music (`scripts/promo-music.ts`), for the
- *   listing's YouTube video: the name; a newsletter link that opens with its trackers; the same
- *   link with Plainlink, its trackers falling away; "Copy clean link" from the right-click menu;
- *   the popup listing what it removed, and the site turned off; the end card.
- * - `promo-video.mp4`: 19 seconds, 1280x720, silent, for social posts: the same scenes but the
- *   right-click one, quicker.
+ *   listing's YouTube video: a newsletter link in the address bar, each tracker lit and said in
+ *   plain words ("This link talks about you."); the subtract, which sweeps the trackers away and
+ *   leaves the clean address; "Copy clean link" from the right-click menu; the popup listing what
+ *   it removed, and the site turned off; the end card.
+ * - `promo-video.mp4`: 15 seconds, 1280x720, with music, for X and LinkedIn: the trackers, the
+ *   subtract, the end card.
+ * - `promo-short.mp4`: the same 15 seconds upright, 1080x1920, for Shorts, Reels and TikTok.
  *
  * Every picture of the extension is the real extension, built from this repository, in
  * Playwright's Chromium (`scripts/promo-shots.ts`), on an invented news story; the address each
- * browser ends on is read from the browser. The address bar, the newsletter, the menu and the
- * chat around them are drawn. Run after `npm run build`:
+ * browser ends on is read from the browser. The address bar, the menu and the chat around them
+ * are drawn. Run after `npm run build`:
  *
  *     node scripts/make-promo-videos.ts [--stills <directory>]
  *
- * --stills saves a still of every scene of both cuts and encodes nothing, to check the framing.
+ * --stills saves a still of every scene of every cut and encodes nothing, to check the framing.
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { cleanForSite } from "../src/core/clean-url.ts";
 import { trackingRuleData } from "../src/rules/data.ts";
-import { beatSeconds, promoMusicWav } from "./promo-music.ts";
+import { beatSeconds, type MusicPlan, promoMusicWav } from "./promo-music.ts";
 import { promoSharedUrl, takePromoShots } from "./promo-shots.ts";
 import {
+  cornerIconHtml,
+  cornerIconShown,
+  endCardAnimations,
+  endCardHtml,
+  type FamilyBrand,
   type Filming,
+  familyStageCss,
   film,
   pointerPath,
   pointerPresses,
@@ -36,7 +46,11 @@ import {
   sceneShown,
   shownBetween,
   slammedIn,
+  stageSize,
   stills,
+  subtractAnimations,
+  subtractStrokeHtml,
+  uprightStageSize,
 } from "./promo-stage.ts";
 import { familyFontFaceCss } from "./store-frames.ts";
 
@@ -45,61 +59,57 @@ const storeDirectory = path.join(repositoryRoot, "store");
 const stillsArgument = process.argv.indexOf("--stills");
 const stillsDirectory = stillsArgument >= 0 ? process.argv[stillsArgument + 1] : undefined;
 
-/** The family's paper and ink, and Plainlink's green (`src/icons/icon.svg`). */
-const paperColor = "#f5f1e8";
-const inkColor = "#1f2430";
-const mutedColor = "#6b6f7b";
+/** The family's muted text, and Plainlink's green and mint (`src/icons/icon.svg`). */
+const mutedColor = "#666a76";
 const accentColor = "#0b6e4f";
+const brightAccentColor = "#5fd3a6";
 /** The trackers' colour before they are removed: a warning red, as on the marquee tile. */
 const trackerColor = "#c5221f";
 
-/** The family's closing line, and Plainlink's summary sentence (the brand guide). */
-const closingLine = "Nothing leaves your browser.";
-const summarySentence = "Removes tracking from every link.";
-
-/** The scenes, in order. */
-const sceneNames = ["open", "problem", "fix", "share", "control", "close"] as const;
+/** The scenes, in order; a cut plays some of them. */
+const sceneNames = ["problem", "fix", "share", "control", "close"] as const;
 type SceneName = (typeof sceneNames)[number];
 
 /** A cut of the video: when each scene starts and ends, its size, its file and its music. */
 interface Cut {
   readonly fileName: string;
   readonly totalSeconds: number;
+  readonly upright: boolean;
   readonly scale: number;
-  readonly withMusic: boolean;
   /** Each scene's start and end, in seconds; a scene a cut leaves out is absent. */
   readonly sceneSeconds: Partial<Record<SceneName, readonly [number, number]>>;
 }
 
-/** The trailer follows the brand guide's outline, a scene on each bar line of the music. */
+/** The trailer: the plan's beat sheet. */
 const trailerCut: Cut = {
   fileName: "promo-trailer.mp4",
   totalSeconds: 40,
+  upright: false,
   scale: 1.5,
-  withMusic: true,
   sceneSeconds: {
-    open: [0, 3],
-    problem: [3, 10],
-    fix: [10, 18],
-    share: [18, 26],
-    control: [26, 34],
-    close: [34, 40],
+    problem: [0, 8],
+    fix: [8, 15],
+    share: [15, 24],
+    control: [24, 33],
+    close: [33, 40],
   },
 };
 
-/** The short video: the same story, quicker, without the right-click scene. */
+/** The 15-second cuts: the trackers, the subtract, the end card. */
+const shortScenes = { problem: [0, 5], fix: [5, 10], close: [10, 15] } as const;
 const shortCut: Cut = {
   fileName: "promo-video.mp4",
-  totalSeconds: 19,
+  totalSeconds: 15,
+  upright: false,
   scale: 1,
-  withMusic: false,
-  sceneSeconds: {
-    open: [0, 2],
-    problem: [2, 6.5],
-    fix: [6.5, 11],
-    control: [11, 15.5],
-    close: [15.5, 19],
-  },
+  sceneSeconds: shortScenes,
+};
+const uprightCut: Cut = {
+  fileName: "promo-short.mp4",
+  totalSeconds: 15,
+  upright: true,
+  scale: 1.5,
+  sceneSeconds: shortScenes,
 };
 
 const shots = await takePromoShots();
@@ -147,6 +157,26 @@ const iconAddress = dataAddressOf(
   "image/svg+xml",
 );
 
+const brand: FamilyBrand = {
+  name: "Plainlink",
+  iconAddress,
+  deepAccent: accentColor,
+  brightAccent: brightAccentColor,
+  tagline: "Open the link. Leave the tracker.",
+  detail: null,
+};
+
+/** What a tracking parameter tells, in plain words, for the problem scene. */
+function meaningOf(parameterText: string): string {
+  const [name = "", value = ""] = parameterText.replace(/&$/, "").split("=");
+  if (name === "utm_source") return `You came from the ${value}.`;
+  if (name === "utm_medium") return `You clicked in an ${value}.`;
+  if (name === "utm_campaign") return `Which campaign got you: \u201c${value}\u201d.`;
+  if (name === "fbclid") return "Facebook can tie this click to you.";
+  if (name === "gclid") return "Google Ads can tie this click to you.";
+  return "A tag that follows your click.";
+}
+
 /** The tracked address as spans: the trackers marked, each with an id for its own animation. */
 function trackedAddressMarkup(parts: AddressParts, idPrefix: string): string {
   const parameterMarkup = parts.parameters
@@ -160,11 +190,11 @@ function trackedAddressMarkup(parts: AddressParts, idPrefix: string): string {
 }
 
 /** The browser window around the story: its address field, drawn, and the real page below. */
-function browserWindow(idPrefix: string, withCleanAddress: boolean): string {
+function browserWindow(idPrefix: string, withCleanAddress: boolean, upright: boolean): string {
   const cleanLayer = withCleanAddress
     ? `<div class="address-text clean" id="${idPrefix}-clean">${escaped(shots.addressWithPlainlink)}</div>`
     : "";
-  return `<div class="window browser" id="${idPrefix}-window">
+  return `<div class="window browser${upright ? " upright" : ""}" id="${idPrefix}-window">
     <div class="toolbar"><span class="dots"><i></i><i></i><i></i></span>
       <div class="address" id="${idPrefix}-address">
         <div class="address-text" id="${idPrefix}-tracked">${trackedAddressMarkup(storyAddressParts, idPrefix)}</div>
@@ -185,46 +215,64 @@ const siteSwitchOnStage = {
   y: popupPlace.top + shots.siteSwitchCentre.y * popupScale,
 };
 
-/** Where the newsletter's button and the menu's last item are, on the stage. */
-const newsletterButtonPoint = { x: 500, y: 382 };
+/** Where the shared link and the menu's last item are, on the stage. */
 const sharedLinkPoint = { x: 300, y: 362 };
 const menuPlace = { left: sharedLinkPoint.x + 8, top: sharedLinkPoint.y + 10 };
 const cleanLinkMenuItemPoint = { x: menuPlace.left + 120, y: menuPlace.top + 178 };
 
-const stageHtml = `<!doctype html><html lang="en"><head><meta charset="utf-8"><style>
+/** The plain words for each tracker of the story's link, under the address. */
+function meaningsHtml(idPrefix: string, top: number, left: number, width: number): string {
+  const rows = storyAddressParts.parameters
+    .map((part, partIndex) =>
+      part.isTracker
+        ? `<div class="meaning pop" id="${idPrefix}-meaning-${partIndex}"><code>${escaped(part.text.replace(/&$/, "").split("=")[0] ?? "")}</code>${escaped(meaningOf(part.text))}</div>`
+        : "",
+    )
+    .join("");
+  return `<div class="at meanings" style="left:${left}px;top:${top}px;width:${width}px">${rows}</div>`;
+}
+
+/** The stage, wide or upright: every scene, the corner icon and the pointer. */
+function stageHtmlOf(upright: boolean): string {
+  const size = upright ? uprightStageSize : stageSize;
+  const captionTop = upright ? 150 : 40;
+  const caption = (id: string, text: string, extraStyle = ""): string =>
+    `<div class="at centered caption pop" id="${id}" style="top:${captionTop}px;${extraStyle}">${text}</div>`;
+  const addressBox = upright
+    ? { left: 30, top: 380, width: 660, height: 190 }
+    : { left: 150, top: 150, width: 980, height: 96 };
+  const meanings = upright
+    ? meaningsHtml("problem", 640, 30, 660)
+    : meaningsHtml("problem", 290, 230, 820);
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><style>
   ${familyFontFaceCss(repositoryRoot)}
-  * { box-sizing: border-box; }
-  body { margin: 0; width: 1280px; height: 720px; overflow: hidden; background: ${paperColor};
-    color: ${inkColor}; font-family: "Family Inter", sans-serif; }
-  .scene { position: absolute; inset: 0; opacity: 0; overflow: hidden; background: ${paperColor}; }
-  .at { position: absolute; }
-  .centered { left: 0; right: 0; text-align: center; }
-  .caption { font-size: 52px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; }
+  ${familyStageCss(size.width, size.height)}
+  .caption { font-size: ${upright ? 62 : 56}px; font-weight: 800; letter-spacing: -0.025em; line-height: 1.08; padding: 0 36px; }
   .sub { font-size: 27px; font-weight: 500; color: ${mutedColor}; line-height: 1.35; }
-  .pop { opacity: 0; }
   .window { border-radius: 14px; overflow: hidden; background: #fff;
     box-shadow: 0 24px 60px rgba(40, 36, 28, .22); }
-  .browser { position: absolute; left: 150px; top: 150px; width: 980px; height: 530px; }
+  .browser { position: absolute; left: 150px; top: 130px; width: 980px; height: 560px; }
+  .browser.upright { left: 30px; top: 360px; width: 660px; height: 760px; }
   .toolbar { display: flex; align-items: center; gap: 18px; padding: 14px 18px; background: #eef0f2;
     border-bottom: 1px solid #dadce0; }
   .dots { display: flex; gap: 7px; } .dots i { width: 12px; height: 12px; border-radius: 50%; background: #c9ccd1; }
   .address { position: relative; flex: 1; min-height: 72px; border-radius: 12px; background: #fff;
     padding: 10px 18px; box-shadow: inset 0 0 0 1px #dadce0; }
-  .address-text { font: 400 19px/26px ui-monospace, "SF Mono", Menlo, "DejaVu Sans Mono", monospace;
+  .address-text { font: 400 ${upright ? 27 : 21}px/${upright ? 38 : 29}px ui-monospace, "SF Mono", Menlo, "DejaVu Sans Mono", monospace;
     color: #3c4043; word-break: break-all; }
   .address-text.clean { position: absolute; inset: 10px 18px; opacity: 0; color: ${accentColor}; font-weight: 600; }
   .tracker { display: inline-block; border-radius: 4px; }
-  .page { display: block; width: 980px; }
+  .page { display: block; width: 100%; }
+  .meanings { z-index: 6; display: flex; flex-direction: column; gap: 10px; }
+  .meaning { display: flex; align-items: center; gap: 14px; padding: 12px 18px; border-radius: 12px; background: #fff;
+    box-shadow: 0 10px 28px rgba(40, 36, 28, .2); border-left: 6px solid ${trackerColor};
+    font-size: ${upright ? 26 : 24}px; font-weight: 600; color: #1f2430; }
+  .meaning code { font: 600 ${upright ? 20 : 18}px ui-monospace, "SF Mono", Menlo, monospace; color: ${trackerColor};
+    background: rgba(197,34,31,.1); padding: 3px 8px; border-radius: 6px; }
   .chip { display: inline-flex; align-items: center; gap: 10px; padding: 10px 20px; border-radius: 999px;
-    font-size: 22px; font-weight: 700; color: #fff; box-shadow: 0 10px 24px rgba(40, 36, 28, .18); }
+    font-size: 22px; font-weight: 700; color: #fff; box-shadow: 0 10px 24px rgba(40, 36, 28, .18); z-index: 7; }
   .pointer { position: absolute; left: 0; top: 0; opacity: 0; z-index: 10; }
   .pointer svg { display: block; filter: drop-shadow(0 3px 4px rgba(0,0,0,.35)); }
-  .mail { left: 330px; top: 170px; width: 620px; padding: 30px 36px; }
-  .mail .from { font-size: 17px; color: ${mutedColor}; }
-  .mail h2 { margin: 6px 0 14px; font-size: 30px; }
-  .mail p { margin: 0 0 22px; font-size: 20px; color: #3c4043; line-height: 1.45; }
-  .mail .button { display: inline-block; padding: 14px 26px; border-radius: 10px; background: #1f2430;
-    color: #fff; font-size: 20px; font-weight: 600; }
   .shop { left: 110px; top: 190px; width: 470px; padding: 28px 32px; }
   .shop .label { font-size: 16px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: ${mutedColor}; }
   .shop .swatch { height: 150px; margin: 14px 0 16px; border-radius: 10px; background: linear-gradient(150deg, #dfe8df, #a9bfa9); }
@@ -240,32 +288,26 @@ const stageHtml = `<!doctype html><html lang="en"><head><meta charset="utf-8"><s
     background: ${accentColor}; color: #fff; font-size: 20px; line-height: 1.4; word-break: break-all; }
   .bubble.grey { left: 26px; right: auto; border-radius: 18px 18px 18px 4px; background: #eceef1; color: #202124; word-break: normal; }
 </style></head><body>
-  <div class="scene" id="open">
-    <img class="at pop" id="open-icon" src="${iconAddress}" style="left:550px;top:150px;width:180px;height:180px" alt="">
-    <div class="at centered pop" id="open-name" style="top:350px;font-size:104px;font-weight:800;letter-spacing:-0.03em">Plainlink</div>
-  </div>
+  ${cornerIconHtml(brand)}
 
   <div class="scene" id="problem">
-    <div class="at centered caption pop" id="problem-caption" style="top:52px">Links carry trackers.</div>
-    <div class="at window mail" id="problem-mail">
-      <div class="from">The Harbour Gazette · Weekend reads</div>
-      <h2>This week on the waterfront</h2>
-      <p>The ferry is back, the market moves indoors, and the lighthouse opens for one weekend only.</p>
-      <span class="button">Read: The ferry returns</span>
-    </div>
-    ${browserWindow("problem", false)}
-    <div class="at chip pop" id="problem-chip" style="left:150px;top:640px;background:${trackerColor}">${trackerCount} trackers ride along</div>
+    ${caption("problem-caption", "This link talks about you.")}
+    ${browserWindow("problem", false, upright)}
+    ${meanings}
   </div>
 
   <div class="scene" id="fix">
-    <div class="at centered caption pop" id="fix-caption" style="top:52px">Removed before the page loads.</div>
-    ${browserWindow("fix", true)}
-    <img class="at pop" id="fix-icon" src="${iconAddress}" style="left:1060px;top:104px;width:110px;height:110px" alt="">
-    <div class="at chip pop" id="fix-chip" style="left:150px;top:640px;background:${accentColor}">✓ ${trackerCount} trackers removed. Same story.</div>
+    ${browserWindow("fix", true, upright)}
+    ${subtractStrokeHtml("fix-stroke", brand, addressBox)}
+    ${caption("fix-caption", "Open the link. Leave the tracker.")}
+    <div class="at chip pop" id="fix-chip" style="left:${upright ? 30 : 150}px;top:${upright ? 1150 : 640}px;background:${accentColor}">\u2713 ${trackerCount} trackers removed. Same story.</div>
   </div>
 
-  <div class="scene" id="share">
-    <div class="at centered caption pop" id="share-caption" style="top:52px">Share links without the tail.</div>
+  ${
+    upright
+      ? ""
+      : `<div class="scene" id="share">
+    <div class="at centered caption pop" id="share-caption" style="top:52px">Share the link, not the tail.</div>
     <div class="at window shop" id="share-page">
       <div class="label">Recommended for you</div>
       <div class="swatch"></div>
@@ -289,27 +331,23 @@ const stageHtml = `<!doctype html><html lang="en"><head><meta charset="utf-8"><s
 
   <div class="scene" id="control">
     <div class="at" style="left:110px;top:220px;width:560px">
-      <div class="caption pop" id="control-caption">See what it removed.</div>
-      <div class="caption pop" id="control-caption-2" style="margin-top:10px;color:${accentColor}">Pause any site.</div>
+      <div class="caption pop" id="control-caption" style="padding:0">See what it removed.</div>
+      <div class="caption pop" id="control-caption-2" style="padding:0;margin-top:10px;color:${accentColor}">Pause any site.</div>
       <div class="sub pop" id="control-sub" style="margin-top:26px">Every tracker by name, on every tab. Turn a site off, or back on, in one click.</div>
     </div>
     <div class="at window" style="left:${popupPlace.left}px;top:${popupPlace.top}px;width:${shots.popupSize.width * popupScale}px;height:${shots.popupSize.height * popupScale}px">
       <img class="at" id="control-popup-on" src="${dataAddressOf(shots.popupOn, "image/png")}" style="left:0;top:0;width:100%" alt="">
       <img class="at" id="control-popup-off" src="${dataAddressOf(shots.popupOff, "image/png")}" style="left:0;top:0;width:100%;opacity:0" alt="">
     </div>
-  </div>
+  </div>`
+  }
 
-  <div class="scene" id="close">
-    <img class="at pop" id="close-icon" src="${iconAddress}" style="left:565px;top:70px;width:150px;height:150px" alt="">
-    <div class="at centered pop" id="close-name" style="top:236px;font-size:92px;font-weight:800;letter-spacing:-0.03em">Plainlink</div>
-    <div class="at centered pop" id="close-summary" style="top:370px;font-size:36px;font-weight:600">${summarySentence}</div>
-    <div class="at centered pop" id="close-line" style="top:428px;font-size:36px;font-weight:700;color:${accentColor}">${closingLine}</div>
-    <div class="at centered pop" id="close-store" style="top:528px"><span style="display:inline-block;background:${inkColor};color:${paperColor};border-radius:999px;padding:14px 32px;font-size:28px;font-weight:700">Free on the Chrome Web Store</span></div>
-  </div>
+  ${endCardHtml(brand, upright)}
 
   <div class="pointer" id="pointer"><div id="pointer-press">${pointerSvg}</div></div>
   <div class="at" style="left:0;right:0;bottom:0;height:10px;background:${accentColor};z-index:20"></div>
 </body></html>`;
+}
 
 /** The scenes' own timings, in the trailer's seconds from the scene's start. */
 function animationsOf(cut: Cut): StageAnimation[] {
@@ -318,6 +356,7 @@ function animationsOf(cut: Cut): StageAnimation[] {
     { at: 0, x: 1300, y: 760, shown: false },
   ];
   const pointerPressSeconds: number[] = [];
+  animations.push(cornerIconShown(cut.sceneSeconds.close?.[0] ?? cut.totalSeconds));
   for (const sceneName of sceneNames) {
     const sceneTimes = cut.sceneSeconds[sceneName];
     if (sceneTimes === undefined) continue;
@@ -327,59 +366,13 @@ function animationsOf(cut: Cut): StageAnimation[] {
     const pace = (endSeconds - startSeconds) / (trailerTimes[1] - trailerTimes[0]);
     const at = (trailerOffsetSeconds: number): number => startSeconds + trailerOffsetSeconds * pace;
     animations.push(sceneShown(`#${sceneName}`, startSeconds, endSeconds, cut.totalSeconds));
-    if (sceneName === "open") {
-      animations.push(poppedIn("#open-icon", at(0.1), "scale(.3) rotate(-12deg)"));
-      animations.push(slammedIn("#open-name", at(0.45)));
-    }
     if (sceneName === "problem") {
-      animations.push(poppedIn("#problem-caption", at(0.05)));
-      animations.push({
-        selector: "#problem-mail",
-        keyframes: [
-          { at: at(0), opacity: 0, transform: "translateY(30px)", easing: "ease-out" },
-          { at: at(0.3), opacity: 1, transform: "none" },
-          { at: at(2.0), opacity: 1, transform: "none", easing: "ease-in" },
-          { at: at(2.3), opacity: 0, transform: "scale(.92)" },
-        ],
-      });
-      animations.push(poppedIn("#problem-window", at(2.2), "translateY(40px) scale(.97)"));
-      const pressSeconds = at(1.6);
-      pointerStops.push(
-        {
-          at: at(0.4),
-          x: newsletterButtonPoint.x + 220,
-          y: newsletterButtonPoint.y + 180,
-          shown: false,
-        },
-        {
-          at: at(0.5),
-          x: newsletterButtonPoint.x + 220,
-          y: newsletterButtonPoint.y + 180,
-          shown: true,
-        },
-        {
-          at: at(1.4),
-          x: newsletterButtonPoint.x - 6,
-          y: newsletterButtonPoint.y - 6,
-          shown: true,
-        },
-        {
-          at: at(2.0),
-          x: newsletterButtonPoint.x - 6,
-          y: newsletterButtonPoint.y - 6,
-          shown: true,
-        },
-        {
-          at: at(2.1),
-          x: newsletterButtonPoint.x - 6,
-          y: newsletterButtonPoint.y - 6,
-          shown: false,
-        },
+      animations.push(slammedIn("#problem-caption", at(0.05)));
+      const trackerIndexes = storyAddressParts.parameters.flatMap((part, partIndex) =>
+        part.isTracker ? [partIndex] : [],
       );
-      pointerPressSeconds.push(pressSeconds);
-      storyAddressParts.parameters.forEach((part, partIndex) => {
-        if (!part.isTracker) return;
-        const trackerSeconds = at(3.0 + partIndex * 0.45);
+      trackerIndexes.forEach((partIndex, order) => {
+        const trackerSeconds = at(0.8 + order * 0.9);
         animations.push({
           selector: `#problem-tracker-${partIndex}`,
           keyframes: [
@@ -403,44 +396,23 @@ function animationsOf(cut: Cut): StageAnimation[] {
             },
           ],
         });
+        animations.push(poppedIn(`#problem-meaning-${partIndex}`, trackerSeconds + 0.1));
       });
-      animations.push(poppedIn("#problem-chip", at(3.2 + trackerCount * 0.45)));
     }
     if (sceneName === "fix") {
-      animations.push(poppedIn("#fix-caption", at(0.05)));
-      animations.push(poppedIn("#fix-icon", at(0.5), "scale(.3) rotate(-15deg)"));
-      storyAddressParts.parameters.forEach((part, partIndex) => {
-        if (!part.isTracker) return;
-        const fallSeconds = at(1.1 + partIndex * 0.12);
+      const subtractAt = at(0.4);
+      // The trackers start lit, as the problem scene left them.
+      const trackerSelectors = storyAddressParts.parameters.flatMap((part, partIndex) =>
+        part.isTracker ? [`#fix-tracker-${partIndex}`] : [],
+      );
+      for (const selector of trackerSelectors) {
         animations.push({
-          selector: `#fix-tracker-${partIndex}`,
-          keyframes: [
-            {
-              at: fallSeconds,
-              backgroundColor: "rgba(197,34,31,.14)",
-              color: trackerColor,
-              opacity: 1,
-              transform: "none",
-              easing: "cubic-bezier(.5,0,.9,.6)",
-            },
-            {
-              at: fallSeconds + 0.15,
-              backgroundColor: "rgba(95,211,166,.35)",
-              color: accentColor,
-              opacity: 1,
-              transform: "translateY(-4px)",
-            },
-            {
-              at: fallSeconds + 0.75,
-              backgroundColor: "rgba(95,211,166,.35)",
-              color: accentColor,
-              opacity: 0,
-              transform: `translateY(70px) rotate(${partIndex % 2 === 0 ? 8 : -8}deg)`,
-            },
-          ],
+          selector,
+          keyframes: [{ at: 0, backgroundColor: "rgba(197,34,31,.14)", color: trackerColor }],
         });
-      });
-      const swapSeconds = at(2.1 + trackerCount * 0.12);
+      }
+      animations.push(...subtractAnimations("fix-stroke", subtractAt, trackerSelectors));
+      const swapSeconds = subtractAt + 0.9;
       animations.push({
         selector: "#fix-tracked",
         keyframes: [
@@ -469,7 +441,8 @@ function animationsOf(cut: Cut): StageAnimation[] {
           },
         ],
       });
-      animations.push(poppedIn("#fix-chip", swapSeconds + 0.4));
+      animations.push(slammedIn("#fix-caption", swapSeconds + 0.3));
+      animations.push(poppedIn("#fix-chip", swapSeconds + 0.9));
     }
     if (sceneName === "share") {
       animations.push(poppedIn("#share-caption", at(0.05)));
@@ -566,52 +539,54 @@ function animationsOf(cut: Cut): StageAnimation[] {
       );
     }
     if (sceneName === "close") {
-      animations.push(poppedIn("#close-icon", at(0.05), "scale(.3)"));
-      animations.push(slammedIn("#close-name", at(0.2)));
-      animations.push(poppedIn("#close-summary", at(0.8)));
-      animations.push(poppedIn("#close-line", at(1.4)));
-      animations.push(poppedIn("#close-store", at(2.2)));
+      animations.push(...endCardAnimations(startSeconds, brand.detail !== null));
     }
   }
   animations.push(pointerPath("#pointer", pointerStops));
-  animations.push(pointerPresses("#pointer-press", pointerPressSeconds));
+  if (pointerPressSeconds.length > 0) {
+    animations.push(pointerPresses("#pointer-press", pointerPressSeconds));
+  }
   return animations;
 }
 
-/** The music's plan: D major, its parts on the trailer's cuts. */
-const trailerMusicPlan = {
-  totalSeconds: trailerCut.totalSeconds,
-  problemSeconds: 3,
-  fixSeconds: 10,
-  closeSeconds: 34,
-  // B minor and G under the problem; D, A, B minor, G under the groove; D to close.
-  problemChords: [
-    [59, 62, 66],
-    [55, 59, 62],
-    [59, 62, 66],
-    [54, 58, 61],
-  ],
-  grooveChords: [
-    [62, 66, 69],
-    [57, 61, 64],
-    [59, 62, 66],
-    [55, 59, 62],
-  ],
-  closingChord: [62, 66, 69],
-} as const;
-if (trailerMusicPlan.fixSeconds % beatSeconds !== 0) {
-  throw new Error("make-promo-videos: the fix must fall on a beat");
+/** The music's plan: D major, its parts on a cut's scenes; B minor and G under the trackers. */
+function musicPlanOf(cut: Cut): MusicPlan {
+  const fix = cut.sceneSeconds.fix ?? [0, 0];
+  const close = cut.sceneSeconds.close ?? [cut.totalSeconds, cut.totalSeconds];
+  const pace = (fix[1] - fix[0]) / 7;
+  const subtractAt = fix[0] + 0.4 * pace;
+  return {
+    totalSeconds: cut.totalSeconds,
+    problemSeconds: 0,
+    fixSeconds: Math.ceil((subtractAt + 0.6) / beatSeconds) * beatSeconds,
+    closeSeconds: close[0],
+    subtractSeconds: subtractAt,
+    problemChords: [
+      [59, 62, 66],
+      [55, 59, 62],
+      [59, 62, 66],
+      [54, 58, 61],
+    ],
+    grooveChords: [
+      [62, 66, 69],
+      [57, 61, 64],
+      [59, 62, 66],
+      [55, 59, 62],
+    ],
+    closingChord: [62, 66, 69],
+  };
 }
 
-for (const cut of [trailerCut, shortCut]) {
+for (const cut of [trailerCut, shortCut, uprightCut]) {
   const filming: Filming = {
-    stageHtml,
+    stageHtml: stageHtmlOf(cut.upright),
     animations: animationsOf(cut),
     totalSeconds: cut.totalSeconds,
     framesPerSecond: 30,
     scale: cut.scale,
     outputPath: path.join(storeDirectory, cut.fileName),
-    ...(cut.withMusic ? { musicWav: promoMusicWav(trailerMusicPlan) } : {}),
+    ...(cut.upright ? { stage: uprightStageSize } : {}),
+    ...(stillsDirectory === undefined ? { musicWav: promoMusicWav(musicPlanOf(cut)) } : {}),
   };
   if (stillsDirectory !== undefined) {
     mkdirSync(stillsDirectory, { recursive: true });
