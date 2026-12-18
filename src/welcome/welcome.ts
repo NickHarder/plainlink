@@ -3,6 +3,7 @@
  * and change data on every site, what to do when a site breaks, and the shortcut. All its words
  * come from the translations, in the browser's language.
  */
+import { brandHeader } from "../brand-header.ts";
 import { ExtensionPageError } from "../errors.ts";
 import { type MessageKey, translate } from "../i18n/messages.ts";
 
@@ -43,7 +44,7 @@ function renderWelcomePage(): void {
     void chrome.tabs.create({ url: chrome.runtime.getURL("popup.html?page=settings") });
   });
   root.append(
-    translatedElement("h1", "welcomeTitle"),
+    brandHeader(translate("welcomeTitle")),
     translatedElement("p", "welcomeIntro"),
     translatedElement("h2", "welcomeWhatHeading"),
     whatList,
