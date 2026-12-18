@@ -1,7 +1,8 @@
 /**
  * Renders the store images from the real, built extension into `store/`: four 1280×800
  * screenshots (the popup after cleaning, Test a link, a link before and after, the welcome page)
- * and the 440×280 promo tile. Each frames a real page of the extension with one line of text.
+ * the 440×280 promo tile and the 1400×560 marquee tile. Each screenshot frames a real page of the
+ * extension with one line of text; the marquee shows a real link before and after cleaning.
  * Run after `npm run build`: `npm run store-images` (needs Playwright's Chromium). Offline: every
  * host resolves to a local server.
  */
@@ -38,6 +39,44 @@ function framePage(
   img{max-height:${height - 200}px;max-width:${width - 160}px;border-radius:12px;
     box-shadow:0 18px 50px rgba(0,0,0,.35);background:#fff}
   </style><h1>${headline}</h1><img alt="" src="${pictureDataUrl}"></html>`;
+}
+
+/**
+ * The 1400×560 marquee tile: the icon, the name and the promise on the left; on the right, the
+ * example link as it arrived, its tracking parameters struck through, and as Plainlink leaves it.
+ *
+ * @param iconBase64 - The 128-pixel icon, base64-encoded PNG.
+ * @param cleanedUrl - The example link after cleaning, from the extension's own rules.
+ * @returns The page to capture.
+ */
+function marqueePage(iconBase64: string, cleanedUrl: string): string {
+  const trackedUrl = new URL(exampleTrackedUrl.replace("http:", "https:"));
+  const keptNames = new Set(new URL(cleanedUrl).searchParams.keys());
+  const queryParts = [...trackedUrl.searchParams.entries()].map(([name, value]) => {
+    const pair = `${name}=${value}`;
+    return keptNames.has(name) ? `<span>${pair}</span>` : `<s>${pair}</s>`;
+  });
+  const trackedUrlMarkup = `${trackedUrl.origin}${trackedUrl.pathname}?${queryParts.join("&amp;")}`;
+  return `<!doctype html><html lang="en"><meta charset="utf-8"><style>
+  html,body{margin:0;width:1400px;height:560px;font-family:system-ui,sans-serif}
+  body{display:flex;align-items:center;gap:72px;padding:0 88px;box-sizing:border-box;
+    background:linear-gradient(160deg,#0b6e4f,#0a4f3a);color:#fff}
+  .brand{flex:0 0 430px} .brand img{display:block;margin-bottom:26px}
+  h1{margin:0 0 14px;font-size:76px;font-weight:700;letter-spacing:-1.5px}
+  .brand p{margin:0;font-size:28px;line-height:1.35;opacity:.92}
+  .links{flex:1;display:flex;flex-direction:column;gap:14px}
+  .label{font-size:19px;letter-spacing:.4px;text-transform:uppercase;opacity:.8}
+  code{display:block;padding:20px 24px;border-radius:14px;font-size:24px;line-height:1.4;
+    word-break:break-all;box-shadow:0 18px 50px rgba(0,0,0,.3)}
+  .before{background:#fff;color:#5f6368} .before s{color:#c5221f;text-decoration-thickness:2px}
+  .after{background:#e6f4ee;color:#0b6e4f;font-weight:600;margin-bottom:0}
+  .arrow{font-size:34px;line-height:1;text-align:center;opacity:.85;margin:4px 0}
+  </style>
+  <div class="brand"><img alt="" width="128" height="128" src="data:image/png;base64,${iconBase64}">
+    <h1>Plainlink</h1><p>Tracking removed from every link, before it loads. Nothing leaves your device.</p></div>
+  <div class="links"><div class="label">The link you were sent</div><code class="before">${trackedUrlMarkup}</code>
+    <div class="arrow" aria-hidden="true">↓</div>
+    <div class="label">The link you open</div><code class="after">${cleanedUrl}</code></div></html>`;
 }
 
 /** Capture an element or a page as a PNG data URL. */
@@ -151,8 +190,12 @@ try {
     </style><img alt="" width="96" height="96" src="data:image/png;base64,${iconBytes.toString("base64")}">
     <div><h1>Plainlink</h1><p>Tracking removed from every link. Nothing leaves your device.</p></div></html>`);
   await framingPage.screenshot({ path: path.join(storeDirectory, "promo-tile-440x280.png") });
+
+  await framingPage.setViewportSize({ width: 1400, height: 560 });
+  await framingPage.setContent(marqueePage(iconBytes.toString("base64"), cleanUrl));
+  await framingPage.screenshot({ path: path.join(storeDirectory, "marquee-tile-1400x560.png") });
 } finally {
   await extensionContext.close();
   server.close();
 }
-console.log("store-images: 4 screenshots and the promo tile written to store/");
+console.log("store-images: 4 screenshots, the promo tile and the marquee tile written to store/");
