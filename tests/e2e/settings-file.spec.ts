@@ -98,3 +98,29 @@ test("[DR-03] the popup links to the public support page to report a problem", a
   );
   await popup.close();
 });
+
+test("[DR-03] the popup's foot has the family's links: settings, how it works, privacy, report", async ({
+  extensionContext,
+  backgroundWorker,
+}) => {
+  const popup = await extensionContext.newPage();
+  await popup.goto(`chrome-extension://${extensionIdOf(backgroundWorker)}/popup.html`);
+  const footTestIds = await popup
+    .locator("footer > *")
+    .evaluateAll((footItems) =>
+      footItems.map((footItem) => (footItem as HTMLElement).dataset.testid),
+    );
+  expect(footTestIds).toEqual([
+    "open-settings-page",
+    "how-it-works",
+    "privacy-link",
+    "report-problem",
+  ]);
+  await expect(popup.getByTestId("how-it-works")).toHaveAttribute("href", "welcome.html");
+  await expect(popup.getByTestId("privacy-link")).toHaveAttribute(
+    "href",
+    "https://nickharder.github.io/plot-armor-site/plainlink/privacy.html",
+  );
+  await expect(popup.locator("header.brand img")).toHaveAttribute("src", "icons/icon-32.png");
+  await popup.close();
+});

@@ -38,6 +38,7 @@ import {
   slammedIn,
   stills,
 } from "./promo-stage.ts";
+import { familyFontFaceCss } from "./store-frames.ts";
 
 const repositoryRoot = path.resolve(import.meta.dirname, "..");
 const storeDirectory = path.join(repositoryRoot, "store");
@@ -191,9 +192,10 @@ const menuPlace = { left: sharedLinkPoint.x + 8, top: sharedLinkPoint.y + 10 };
 const cleanLinkMenuItemPoint = { x: menuPlace.left + 120, y: menuPlace.top + 178 };
 
 const stageHtml = `<!doctype html><html lang="en"><head><meta charset="utf-8"><style>
+  ${familyFontFaceCss(repositoryRoot)}
   * { box-sizing: border-box; }
   body { margin: 0; width: 1280px; height: 720px; overflow: hidden; background: ${paperColor};
-    color: ${inkColor}; font-family: Inter, system-ui, sans-serif; }
+    color: ${inkColor}; font-family: "Family Inter", sans-serif; }
   .scene { position: absolute; inset: 0; opacity: 0; overflow: hidden; background: ${paperColor}; }
   .at { position: absolute; }
   .centered { left: 0; right: 0; text-align: center; }
