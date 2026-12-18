@@ -4,6 +4,9 @@ What changed in this project and why, newest first. A commit shows the differenc
 gives the reason. The `handoff` skill adds to it at every checkpoint, and the `write-okf-concept`
 skill has the format.
 
+## 2026-12-18
+* **Store images in the family look, and “browser” for “device”.** After the popup change (PR 9), npm run store-images renders on cream paper with Inter and Plainlink’s green as the accent, as Plot Armor and No Sale do: five screenshots, the fifth a privacy card with the family’s closing line “Nothing leaves your browser.”, and the promo and marquee tiles with an accent band at the foot. The fourth screenshot’s headline moved off the privacy promise to “Works on its own, from the moment you install it”. The listing, the privacy policy and store/privacy.html say “browser” where they said “device”, and name the support page at plot-armor-site/support.html#plainlink, which the popup’s Report a problem opens.
+
 ## 2026-12-17
 * **Update**: "Report a problem" now opens the public support page (`https://nickharder.github.io/plot-armor-site/support.html#plainlink`), whose links open prefilled issues on plot-armor-site: this repository is private, so store users could not open its issue forms. The owner's go-ahead of 2026-12-17 ("fix it if it needs fixing"). The DR-03 test and the no-network allow list name the new address.
 * **The popup is one short screen** (the owner's go on the family review, 2026-12-17: "do it all"). It keeps this tab's list with "Keep here", Copy clean link, Turn off for this site, the running total and Pause everywhere, then a Settings button and the report link. The count-on-button choice, "Also remove everywhere" and Export settings join "Test a link", the lists and Import on the settings page (`popup.html?page=settings`), which now sits on the family's cream ground. The e2e specs that used those controls open the settings page; a new spec holds the split.
