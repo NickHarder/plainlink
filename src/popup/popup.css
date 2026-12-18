@@ -1,36 +1,64 @@
+/*
+ * Plainlink's popup, settings page and welcome page, in the extension family's look (the brand
+ * guide): cream ground, ink text, Plainlink's green as the one accent, mint on the dark ground.
+ * The same tokens, header and foot as Plot Armor's and No Sale's popups.
+ */
 :root {
   color-scheme: light dark;
-  --text: #1d1d1f;
-  --muted: #5f6368;
-  --accent: #0b6e4f;
+  --ground: #f5f1e8;
   --surface: #ffffff;
-  --border: #d9dce1;
+  --text: #1f2430;
+  --muted: #666a76;
+  --border: #e4ded1;
+  --accent: #0b6e4f;
+  --on-accent: #ffffff;
+  --accent-soft: #e3f1ea;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --text: #e8eaed;
-    --muted: #9aa0a6;
+    --ground: #141a28;
+    --surface: #1d2536;
+    --text: #f5f1e8;
+    --muted: #a9adb8;
+    --border: #2a3142;
     --accent: #5fd3a6;
-    --surface: #202124;
-    --border: #3c4043;
+    --on-accent: #141a28;
+    --accent-soft: #17352c;
   }
 }
 body {
   margin: 0;
-  width: 280px;
+  width: 320px;
   font:
-    14px / 1.4 system-ui,
+    13px / 1.45 system-ui,
+    -apple-system,
+    "Segoe UI",
     sans-serif;
   color: var(--text);
-  background: var(--surface);
+  background: var(--ground);
 }
 main {
-  padding: 14px 16px;
+  padding: 0 16px 14px;
 }
-h1 {
-  font-size: 14px;
-  margin: 0 0 8px;
+
+/* The family's header: the icon and the name, over a hairline. */
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 -16px 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
 }
+.brand img {
+  display: block;
+}
+.brand h1 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+
 .count {
   font-size: 28px;
   font-weight: 600;
@@ -47,23 +75,35 @@ ul {
 li {
   display: grid;
   grid-template-columns: 1fr 2.5em auto;
+  align-items: center;
   gap: 8px;
   padding: 4px 0;
   border-bottom: 1px solid var(--border);
 }
 code {
-  font-size: 13px;
+  font:
+    12.5px ui-monospace,
+    "SF Mono",
+    Menlo,
+    monospace;
 }
 li code {
   overflow-wrap: anywhere;
 }
+li [data-testid="removed-name-count"] {
+  text-align: right;
+  color: var(--muted);
+}
+
+/* Buttons: white with a hairline, the family's quiet default. */
 button {
-  margin-top: 10px;
+  margin-top: 8px;
   width: 100%;
-  padding: 7px;
+  padding: 6px 10px;
   font: inherit;
+  font-weight: 600;
   color: var(--text);
-  background: transparent;
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 6px;
   cursor: pointer;
@@ -71,7 +111,6 @@ button {
 button:hover {
   border-color: var(--accent);
 }
-
 button.inline {
   width: auto;
   margin: 0;
@@ -79,12 +118,11 @@ button.inline {
   font-size: 12px;
   white-space: nowrap;
 }
-li {
-  align-items: center;
-}
-li [data-testid="removed-name-count"] {
-  text-align: right;
-  color: var(--muted);
+button:focus-visible,
+input:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 hr {
   border: none;
@@ -110,28 +148,26 @@ label {
   margin-top: 10px;
   font-size: 12px;
 }
-a {
-  display: block;
-  margin-top: 10px;
-  color: var(--accent);
-}
 label input[type="checkbox"] {
   vertical-align: middle;
+  accent-color: var(--accent);
+}
+a {
+  color: var(--accent);
+}
+section > a {
+  display: block;
+  margin-top: 10px;
 }
 [data-testid="paused-notice"] {
-  padding: 6px 8px;
-  border: 1px solid var(--accent);
+  padding: 6px 9px;
   border-radius: 6px;
+  background: var(--accent-soft);
+  font-weight: 600;
 }
 h2 {
   font-size: 13px;
   margin: 14px 0 6px;
-}
-body.settings-page {
-  width: auto;
-  max-width: 640px;
-  margin: 0 auto;
-  padding: 16px;
 }
 ul.plain-list li {
   display: list-item;
@@ -141,42 +177,62 @@ ul.plain-list {
   list-style: disc;
   padding-left: 20px;
 }
-body.settings-page h1 {
-  font-size: 22px;
-  margin-bottom: 12px;
-}
-body.settings-page h2 {
-  font-size: 15px;
-}
-/* The popup's foot: the settings page and the report link, quiet. */
+
+/* The family's foot: quiet links over a hairline, the same order in every popup. */
 footer {
   margin-top: 12px;
-  padding-top: 4px;
+  padding-top: 10px;
   border-top: 1px solid var(--border);
-}
-footer a {
   font-size: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
 }
-/* The settings page sits on the family's cream ground (the brand guide), each part on a card. */
+footer a,
+footer button {
+  color: var(--muted);
+  text-decoration: underline;
+}
+footer button {
+  width: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+}
+
+/* The settings and welcome pages: a tab on the cream ground, each part on a white card. */
 body.settings-page {
-  --ground: #f5f1e8;
-  background: var(--ground);
-  color: #1f2430;
+  width: auto;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 24px 24px 48px;
+  font-size: 15px;
+  line-height: 1.6;
+}
+body.settings-page main {
+  padding: 0;
+}
+body.settings-page .brand {
+  margin: 0 0 16px;
+  padding: 0 0 14px;
+  gap: 12px;
+}
+body.settings-page .brand img {
+  width: 40px;
+  height: 40px;
+}
+body.settings-page .brand h1 {
+  font-size: 24px;
+}
+body.settings-page h2 {
+  font-size: 16px;
 }
 body.settings-page section {
   margin: 12px 0;
   padding: 4px 16px 14px;
-  background: #ffffff;
-  border: 1px solid #e4ded1;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 8px;
-}
-@media (prefers-color-scheme: dark) {
-  body.settings-page {
-    --ground: #141a28;
-    color: var(--text);
-  }
-  body.settings-page section {
-    background: var(--surface);
-    border-color: var(--border);
-  }
 }
