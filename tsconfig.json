@@ -30,6 +30,10 @@
     "scripts/measure.ts",
     "scripts/package.ts",
     "scripts/make-icons.ts",
-    "scripts/make-store-images.ts"
+    "scripts/make-store-images.ts",
+    "scripts/make-promo-videos.ts",
+    "scripts/promo-music.ts",
+    "scripts/promo-shots.ts",
+    "scripts/promo-stage.ts"
   ]
 }
