@@ -1,8 +1,10 @@
 /**
- * Renders the store images from the real, built extension into `store/`: four 1280×800
- * screenshots (the popup after cleaning, Test a link, a link before and after, the welcome page)
- * the 440×280 promo tile and the 1400×560 marquee tile. Each screenshot frames a real page of the
- * extension with one line of text; the marquee shows a real link before and after cleaning.
+ * Renders the store images from the real, built extension into `store/`: five 1280×800
+ * screenshots (the popup after cleaning, Test a link, a link before and after, the welcome page,
+ * the privacy promise), the 440×280 promo tile and the 1400×560 marquee tile. Each of the first
+ * four frames a real page of the extension with one line of text; the marquee shows a real link
+ * before and after cleaning. The look is the family's brand guide, shared with Plot Armor and
+ * No Sale: cream paper, dark ink for words, Inter, and Plainlink's green as the accent.
  * Run after `npm run build`: `npm run store-images` (needs Playwright's Chromium). Offline: every
  * host resolves to a local server.
  */
@@ -24,6 +26,20 @@ const storeDirectory = path.join(repositoryRoot, "store");
 const exampleTrackedUrl =
   "http://www.news.example/2026/11/story?utm_source=newsletter&utm_medium=email&fbclid=IwAR0x&id=42";
 
+/** The family's paper and ink, and Plainlink's green, as in `src/icons/icon.svg`. */
+const paperColor = "#f5f1e8";
+const inkColor = "#1f2430";
+const accentColor = "#0b6e4f";
+
+/** The family's typeface first, then the system's. */
+const fontStack = "Inter, system-ui, sans-serif";
+
+/** The family's closing line, the same on every extension's listing. */
+const closingLine = "Nothing leaves your browser.";
+
+/** The height of the accent band along the foot of the promo tiles, in pixels. */
+const accentBandHeightInPixels = 10;
+
 /** A page that frames a picture with a headline, for one store image. */
 function framePage(
   headline: string,
@@ -32,12 +48,12 @@ function framePage(
   height: number,
 ): string {
   return `<!doctype html><html lang="en"><meta charset="utf-8"><style>
-  html,body{margin:0;width:${width}px;height:${height}px;font-family:system-ui,sans-serif}
-  body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;
-    background:linear-gradient(160deg,#0b6e4f,#0a4f3a);color:#fff}
-  h1{margin:0;font-size:44px;font-weight:650;letter-spacing:-0.5px;text-align:center;max-width:1100px}
-  img{max-height:${height - 200}px;max-width:${width - 160}px;border-radius:12px;
-    box-shadow:0 18px 50px rgba(0,0,0,.35);background:#fff}
+  html,body{margin:0;width:${width}px;height:${height}px;font-family:${fontStack}}
+  body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:32px;
+    background:${paperColor};color:${inkColor}}
+  h1{margin:0;font-size:40px;font-weight:750;letter-spacing:-0.5px;text-align:center;max-width:1100px}
+  img{max-height:${height - 200}px;max-width:${width - 160}px;border-radius:14px;
+    box-shadow:0 18px 50px rgba(60,50,30,.18);background:#fff}
   </style><h1>${headline}</h1><img alt="" src="${pictureDataUrl}"></html>`;
 }
 
@@ -45,11 +61,11 @@ function framePage(
  * The 1400×560 marquee tile: the icon, the name and the promise on the left; on the right, the
  * example link as it arrived, its tracking parameters struck through, and as Plainlink leaves it.
  *
- * @param iconBase64 - The 128-pixel icon, base64-encoded PNG.
+ * @param iconDataUrl - The icon's drawing, as an SVG data URL.
  * @param cleanedUrl - The example link after cleaning, from the extension's own rules.
  * @returns The page to capture.
  */
-function marqueePage(iconBase64: string, cleanedUrl: string): string {
+function marqueePage(iconDataUrl: string, cleanedUrl: string): string {
   const trackedUrl = new URL(exampleTrackedUrl.replace("http:", "https:"));
   const keptNames = new Set(new URL(cleanedUrl).searchParams.keys());
   const queryParts = [...trackedUrl.searchParams.entries()].map(([name, value]) => {
@@ -58,22 +74,23 @@ function marqueePage(iconBase64: string, cleanedUrl: string): string {
   });
   const trackedUrlMarkup = `${trackedUrl.origin}${trackedUrl.pathname}?${queryParts.join("&amp;")}`;
   return `<!doctype html><html lang="en"><meta charset="utf-8"><style>
-  html,body{margin:0;width:1400px;height:560px;font-family:system-ui,sans-serif}
+  html,body{margin:0;width:1400px;height:560px;font-family:${fontStack}}
   body{display:flex;align-items:center;gap:72px;padding:0 88px;box-sizing:border-box;
-    background:linear-gradient(160deg,#0b6e4f,#0a4f3a);color:#fff}
-  .brand{flex:0 0 430px} .brand img{display:block;margin-bottom:26px}
-  h1{margin:0 0 14px;font-size:76px;font-weight:700;letter-spacing:-1.5px}
-  .brand p{margin:0;font-size:28px;line-height:1.35;opacity:.92}
+    background:${paperColor};color:${inkColor};
+    border-bottom:${accentBandHeightInPixels}px solid ${accentColor}}
+  .brand{flex:0 0 430px} .brand img{display:block;margin:0 0 18px -21px}
+  h1{margin:0 0 14px;font-size:68px;font-weight:800;letter-spacing:-1.5px}
+  .brand p{margin:0;font-size:26px;font-weight:500;line-height:1.4}
   .links{flex:1;display:flex;flex-direction:column;gap:14px}
-  .label{font-size:19px;letter-spacing:.4px;text-transform:uppercase;opacity:.8}
+  .label{font-size:18px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;opacity:.6}
   code{display:block;padding:20px 24px;border-radius:14px;font-size:24px;line-height:1.4;
-    word-break:break-all;box-shadow:0 18px 50px rgba(0,0,0,.3)}
+    word-break:break-all;box-shadow:0 18px 50px rgba(60,50,30,.16)}
   .before{background:#fff;color:#5f6368} .before s{color:#c5221f;text-decoration-thickness:2px}
-  .after{background:#e6f4ee;color:#0b6e4f;font-weight:600;margin-bottom:0}
-  .arrow{font-size:34px;line-height:1;text-align:center;opacity:.85;margin:4px 0}
+  .after{background:#e6f4ee;color:${accentColor};font-weight:600;margin-bottom:0}
+  .arrow{font-size:34px;line-height:1;text-align:center;color:${accentColor};margin:4px 0}
   </style>
-  <div class="brand"><img alt="" width="128" height="128" src="data:image/png;base64,${iconBase64}">
-    <h1>Plainlink</h1><p>Tracking removed from every link, before it loads. Nothing leaves your device.</p></div>
+  <div class="brand"><img alt="" width="170" height="170" src="${iconDataUrl}">
+    <h1>Plainlink</h1><p>Tracking removed from every link, before it loads. ${closingLine}</p></div>
   <div class="links"><div class="label">The link you were sent</div><code class="before">${trackedUrlMarkup}</code>
     <div class="arrow" aria-hidden="true">↓</div>
     <div class="label">The link you open</div><code class="after">${cleanedUrl}</code></div></html>`;
@@ -176,26 +193,41 @@ try {
   await writeFramedImage(
     framingPage,
     "screenshot-4-welcome.png",
-    "Nothing leaves your device: no account, no analytics",
+    "Works on its own, from the moment you install it",
     await pictureOf(welcomePage),
   );
 
-  const iconBytes = await readFile(path.join(repositoryRoot, "src/icons/icon-128.png"));
+  const iconSvgText = await readFile(path.join(repositoryRoot, "src/icons/icon.svg"), "utf8");
+  const iconDataUrl = `data:image/svg+xml;base64,${Buffer.from(iconSvgText).toString("base64")}`;
+
+  await framingPage.setContent(`<!doctype html><html lang="en"><meta charset="utf-8"><style>
+    html,body{margin:0;width:1280px;height:800px;font-family:${fontStack}}
+    body{display:flex;flex-direction:column;align-items:center;justify-content:center;
+      background:${paperColor};color:${inkColor};text-align:center}
+    h1{margin:28px 0 22px;font-size:60px;font-weight:800;letter-spacing:-1px}
+    p{margin:0;max-width:760px;font-size:23px;font-weight:500;line-height:1.5;opacity:.8}
+    </style><img alt="" width="160" height="160" src="${iconDataUrl}">
+    <h1>${closingLine}</h1>
+    <p>No account, no analytics, no server. Plainlink cleans each link inside your browser and
+      keeps your settings and its counts on your computer.</p></html>`);
+  await framingPage.screenshot({ path: path.join(storeDirectory, "screenshot-5-privacy.png") });
+
   await framingPage.setViewportSize({ width: 440, height: 280 });
-  await framingPage.setContent(`<!doctype html><html lang="en"><style>
-    html,body{margin:0;width:440px;height:280px;font-family:system-ui,sans-serif}
-    body{display:flex;align-items:center;gap:22px;padding:0 34px;box-sizing:border-box;
-      background:linear-gradient(160deg,#0b6e4f,#0a4f3a);color:#fff}
-    h1{margin:0 0 6px;font-size:34px} p{margin:0;font-size:17px;line-height:1.35;opacity:.92}
-    </style><img alt="" width="96" height="96" src="data:image/png;base64,${iconBytes.toString("base64")}">
-    <div><h1>Plainlink</h1><p>Tracking removed from every link. Nothing leaves your device.</p></div></html>`);
+  await framingPage.setContent(`<!doctype html><html lang="en"><meta charset="utf-8"><style>
+    html,body{margin:0;width:440px;height:280px;font-family:${fontStack}}
+    body{display:flex;align-items:center;gap:18px;padding:0 30px 0 18px;box-sizing:border-box;
+      background:${paperColor};color:${inkColor};border-bottom:6px solid ${accentColor}}
+    h1{margin:0 0 6px;font-size:36px;font-weight:800;letter-spacing:-0.5px}
+    p{margin:0;font-size:17px;font-weight:500;line-height:1.4}
+    </style><img alt="" width="128" height="128" src="${iconDataUrl}">
+    <div><h1>Plainlink</h1><p>Tracking removed from every link. ${closingLine}</p></div></html>`);
   await framingPage.screenshot({ path: path.join(storeDirectory, "promo-tile-440x280.png") });
 
   await framingPage.setViewportSize({ width: 1400, height: 560 });
-  await framingPage.setContent(marqueePage(iconBytes.toString("base64"), cleanUrl));
+  await framingPage.setContent(marqueePage(iconDataUrl, cleanUrl));
   await framingPage.screenshot({ path: path.join(storeDirectory, "marquee-tile-1400x560.png") });
 } finally {
   await extensionContext.close();
   server.close();
 }
-console.log("store-images: 4 screenshots, the promo tile and the marquee tile written to store/");
+console.log("store-images: 5 screenshots, the promo tile and the marquee tile written to store/");
