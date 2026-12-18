@@ -33,3 +33,42 @@ test("[DR-02] the popup says Plainlink does not run on a page that is not a web 
   await expect(popup.getByTestId("not-a-web-page")).toBeVisible();
   await popup.close();
 });
+
+test("[DR-02] the popup is one short screen: the settings that hold everywhere are on the settings page", async ({
+  extensionContext,
+  backgroundWorker,
+}) => {
+  const page = await extensionContext.newPage();
+  await page.goto("https://shop.example/p?utm_source=news");
+  const tabId = await tabIdShowing(backgroundWorker, "https://shop.example/p");
+  const popup = await extensionContext.newPage();
+  await popup.goto(`chrome-extension://${extensionIdOf(backgroundWorker)}/popup.html?tab=${tabId}`);
+  await expect(popup.getByTestId("cleaned-link-count")).toHaveText("1");
+  await expect(popup.getByTestId("pause-switch")).toBeVisible();
+  await expect(popup.getByTestId("open-settings-page")).toBeVisible();
+  await expect(popup.getByTestId("report-problem")).toBeVisible();
+  for (const settingsOnlyControl of [
+    "count-on-button",
+    "custom-name-input",
+    "export-settings",
+    "test-link-input",
+  ]) {
+    await expect(popup.getByTestId(settingsOnlyControl)).toHaveCount(0);
+  }
+  const settingsPage = await extensionContext.newPage();
+  await settingsPage.goto(
+    `chrome-extension://${extensionIdOf(backgroundWorker)}/popup.html?page=settings`,
+  );
+  for (const settingsOnlyControl of [
+    "count-on-button",
+    "custom-name-input",
+    "export-settings",
+    "test-link-input",
+    "pause-switch",
+  ]) {
+    await expect(settingsPage.getByTestId(settingsOnlyControl)).toHaveCount(1);
+  }
+  await settingsPage.close();
+  await popup.close();
+  await page.close();
+});

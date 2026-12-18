@@ -18,9 +18,15 @@ test("[DR-03] settings export to a file and import back after the user confirms"
   });
   const popup = await extensionContext.newPage();
   await popup.goto(`chrome-extension://${extensionIdOf(backgroundWorker)}/popup.html`);
+  const [settingsPage] = await Promise.all([
+    extensionContext.waitForEvent("page"),
+    popup.getByTestId("open-settings-page").click(),
+  ]);
+  await settingsPage.waitForLoadState();
+  expect(settingsPage.url()).toContain("popup.html?page=settings");
   const [download] = await Promise.all([
-    popup.waitForEvent("download"),
-    popup.getByTestId("export-settings").click(),
+    settingsPage.waitForEvent("download"),
+    settingsPage.getByTestId("export-settings").click(),
   ]);
   const exportedPath = testInfo.outputPath("exported-settings.json");
   await download.saveAs(exportedPath);
@@ -32,12 +38,6 @@ test("[DR-03] settings export to a file and import back after the user confirms"
       siteSettings: { disabledHosts: [], keptParameters: {}, customParameters: [] },
     });
   });
-  const [settingsPage] = await Promise.all([
-    extensionContext.waitForEvent("page"),
-    popup.getByTestId("open-settings-page").click(),
-  ]);
-  await settingsPage.waitForLoadState();
-  expect(settingsPage.url()).toContain("popup.html?page=settings");
   await settingsPage.getByTestId("import-settings-file").setInputFiles(exportedPath);
   await expect(settingsPage.getByTestId("import-summary")).toContainText(
     "turned off on breaks.example; no parameter kept; newtracker removed everywhere",
@@ -86,7 +86,7 @@ test("[GR-01] a file that is not settings is refused and changes nothing", async
   await popup.close();
 });
 
-test("[DR-03] the popup links to the project's issue forms to report a problem", async ({
+test("[DR-03] the popup links to the public support page to report a problem", async ({
   extensionContext,
   backgroundWorker,
 }) => {
@@ -94,7 +94,7 @@ test("[DR-03] the popup links to the project's issue forms to report a problem",
   await popup.goto(`chrome-extension://${extensionIdOf(backgroundWorker)}/popup.html`);
   await expect(popup.getByTestId("report-problem")).toHaveAttribute(
     "href",
-    "https://github.com/NickHarder/link-cleaner/issues/new/choose",
+    "https://nickharder.github.io/plot-armor-site/support.html#plainlink",
   );
   await popup.close();
 });

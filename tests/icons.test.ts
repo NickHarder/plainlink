@@ -44,4 +44,18 @@ describe("the icons", () => {
     );
     expect(pngDimensionsOf(iconBytes)).toEqual({ width: size, height: size });
   });
+
+  it("[GR-03] follow the family's template: a 96 px tile with 16 px clear on every side", () => {
+    const iconSource = readFileSync(path.join(repositoryRoot, "src/icons/icon.svg"), "utf8");
+    expect(iconSource).toMatch(
+      /<rect x="16" y="16" width="96" height="96" rx="22" fill="#0b6e4f"\/>/,
+    );
+    const smallIconSource = readFileSync(
+      path.join(repositoryRoot, "src/icons/icon-small.svg"),
+      "utf8",
+    );
+    expect(smallIconSource).toMatch(
+      /<rect x="2" y="2" width="12" height="12" rx="2.75" fill="#0b6e4f"\/>/,
+    );
+  });
 });
