@@ -1,10 +1,10 @@
 ---
 type: Store Listing
-title: Plainlink store listing and permission justifications
-description: The draft listing text for the Chrome Web Store, and why each permission is needed, in the words the review forms ask for.
+title: Plainlink store listing and privacy practices
+description: The draft listing text for the Chrome Web Store, and the privacy practices tab field by field, each permission justified in the words the form asks for.
 tags: [store]
 status: draft
-generated: { by: claude-code/2.1.318, at: 2026-11-04T16:53:40Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-17T19:57:10Z }
 sources:
   - id: reviews
     resource: ../research/url-cleaner-reviews.md
@@ -46,23 +46,56 @@ share stay clean. It is not a copy button you have to remember: it works on its 
 # Stores
 
 The Chrome zip goes to the Chrome Web Store. Firefox Add-ons and Microsoft Edge Add-ons wait until
-after the Chrome release, on the branch `browsers/firefox-edge` (DV-20). Screenshots and the promo tile are in `store/`
-(`npm run store-images`).
+after the Chrome release, on the branch `browsers/firefox-edge` (DV-20). The screenshots, the
+440×280 promo tile and the 1400×560 marquee tile are in `store/` (`npm run store-images`).
 
-# Permission justifications
+**Privacy policy URL:** `https://nickharder.github.io/plot-armor-site/plainlink/privacy.html`, once
+`store/privacy.html` is published there beside Plot Armor's (the same page, by hand; its facts are
+this bundle's [privacy policy](privacy-policy.md)).
 
-| Permission | Why Plainlink needs it |
-|---|---|
-| Access to all sites (`<all_urls>`) | Tracking parameters and redirect wrappers appear on links to any site; the rules must apply to every navigation, and the content script must see wrapped links on any page. The narrowest set that does the job: no narrower list of sites can know where a link leads[^compliance] |
-| `declarativeNetRequestWithHostAccess` | Removes the parameters inside the browser's network stack, before the request is sent, without reading page content |
-| `webRequest` | Observes, without blocking or changing anything, the browser's own redirect, so the popup can list what was removed on the tab |
-| `contextMenus` | Adds "Copy clean link" to the link menu |
-| `storage` | Keeps the sites turned off and the parameters kept, on the device, and the per-tab list for the session |
-| `offscreen` | The one way an extension writes the clipboard from its background: a hidden document holding the copy |
-| `clipboardWrite` | Puts the clean link on the clipboard when the user asks for it |
+# Privacy practices tab
 
-**Remote code:** none. **Data collected:** none sent; web addresses handled on the device only, as
-the privacy policy says.
+Each block below is the text for one field of the Chrome Web Store dashboard's "Privacy practices"
+tab, ready to paste. Chrome shows no field for content scripts; the host permission's answer covers
+the script that runs in every frame[^compliance].
+
+**Single purpose:** Plainlink removes tracking from links: it strips tracking parameters from web
+addresses before they load, skips redirect wrappers, and copies clean links on request.
+
+**Host permission justification (`<all_urls>`, and the content script in all frames):** Tracking
+parameters and redirect wrappers appear on links to any site, so the cleaning rules must apply to
+every navigation; no shorter list of sites can know where a link will lead. The content script runs
+on every page, including inside frames such as embedded posts and comment sections, because links
+in those frames carry the same tracking. It reads only the links themselves: it replaces a redirect
+wrapper with its real destination, removes the link's ping beacon, and limits the referrer to the
+site's origin. It reads no page text and sends nothing anywhere. The user can turn Plainlink off for
+any site from the popup.
+
+**`declarativeNetRequestWithHostAccess`:** Removes tracking parameters inside Chrome's network
+stack, before the request is sent, by redirecting to the same address without them. The rules ship
+inside the extension; it never reads page content to do this.
+
+**`webRequest`:** Observes, without blocking or changing anything, the redirect Chrome makes when a
+rule removes a parameter, so the popup can show which parameters were removed on the current tab. It
+is read-only: Plainlink uses no blocking listener, and nothing observed leaves the device.
+
+**`contextMenus`:** Adds "Copy clean link" to the right-click menu for links, the page and selected
+text.
+
+**`storage`:** Keeps the user's settings (sites turned off, parameters kept or added, pause) and a
+count of cleaned links on the device, and the per-tab list of removed parameters for the session.
+
+**`offscreen`:** Chrome lets an extension write the clipboard from its background only through an
+offscreen document; Plainlink opens one for a moment to copy a clean link the user asked for.
+
+**`clipboardWrite`:** Puts the clean link, or the selected text with clean links, on the clipboard
+when the user chooses "Copy clean link" or presses its shortcut.
+
+**Are you using remote code?** No. All code and rules ship inside the extension package.
+
+**Data usage:** tick "Web browsing activity" only (Chrome counts addresses handled on the device as
+this)[^compliance]. Then certify all three: not sold to third parties, not used for purposes
+unrelated to the single purpose, not used for creditworthiness or lending.
 
 [^reviews]: [URL Cleaner's reviews](../research/url-cleaner-reviews.md), 2024-04-04.
 [^compliance]: [Audit, compliance](../audit/compliance.md), CMP-03 and CMP-04.
