@@ -4,7 +4,7 @@ title: Plainlink store listing and privacy practices
 description: The draft listing text for the Chrome Web Store, and the privacy practices tab field by field, each permission justified in the words the form asks for.
 tags: [store]
 status: draft
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-18T04:39:29Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-18T05:34:24Z }
 sources:
   - id: reviews
     resource: ../research/url-cleaner-reviews.md
@@ -20,35 +20,37 @@ sources:
 
 **Name:** Plainlink
 
-**Summary (132 characters at most):** Removes tracking from links before they load: clean address
-bar, skips redirect wrappers, copy clean links. Nothing leaves your browser.
+**Summary (132 characters at most):** Removes tracking from every link before it loads. Nothing
+leaves your browser. (78 characters: the brand guide's Voice table, word for word, and the
+manifest's `description`.)
 
 **Description:**
 
-Plainlink removes tracking parameters (utm_source, fbclid, gclid and others) from every link
-you open, before the request leaves your browser, so the address bar, your history and what you
-share stay clean. It is not a copy button you have to remember: it works on its own[^reviews].
+Removes tracking from every link before it loads, so the address bar, your history and what you
+share stay clean.
 
-- Skips redirect wrappers (Google, Facebook, Instagram, YouTube) and takes you straight to the
-  real page.
-- Right-click any link, or the page, or press Alt+Shift+C: "Copy clean link". Amazon product
-  links come out as short `/dp/<id>` links, and AMP pages as the publisher's own.
-- Stops link click beacons (`ping`), and tells other sites only which site you came from, never
-  the full address.
-- The popup shows what was removed on this tab, so you can see it working.
-- A site broke? Turn Plainlink off for that site, or keep just the one parameter it needs.
-- Add your own parameters to remove, and take your settings to another machine as a file.
-- Test any link to see what would be removed, keep a running total, or pause everywhere.
-- Copy selected text with every link in it cleaned.
-- In English, Spanish, German and French.
-- Nothing leaves your browser: no account, no analytics, no remote rules.
+- Strips tracking parameters such as utm_source, fbclid and gclid before the request is sent.
+- Skips redirect wrappers from Google, Facebook, Instagram and YouTube, straight to the real page.
+- Copies clean links from the right-click menu or with Alt+Shift+C, Amazon and AMP links included.
+- Shows what it removed on each tab, so you can see it working.
+- Turns off for any site that breaks, or keeps just the one parameter that site needs.
+- Works in English, Spanish, German and French.
+
+Plainlink reads only the links you open and the links on the page, inside your browser. It has no
+account, no analytics and no remote rules, and keeps its settings and counts in your browser's own
+storage. Nothing leaves your browser.
 
 # Stores
 
 The Chrome zip goes to the Chrome Web Store. Firefox Add-ons and Microsoft Edge Add-ons wait until
 after the Chrome release, on the branch `browsers/firefox-edge` (DV-20). The five screenshots,
 the 440×280 promo tile and the 1400×560 marquee tile are in `store/` (`npm run store-images`),
-in the family's look: cream paper, Inter, Plainlink's green.
+in the family's shared frames (`scripts/store-frames.ts`, the same file in Plot Armor and No Sale)
+and the brand guide's order: `screenshot-1-effect.png`, `screenshot-2-before-after.png`,
+`screenshot-3-popup.png`, `screenshot-4-control.png`, `screenshot-5-privacy.png`. Text is set in
+Inter from `store/fonts/` (SIL Open Font License). The promo videos are `store/promo-trailer.mp4`
+(40 seconds, 1920x1080, music, for the listing's YouTube link) and `store/promo-video.mp4`
+(19 seconds, silent, for social posts), `node scripts/make-promo-videos.ts`.
 
 **Support URL:** `https://nickharder.github.io/plot-armor-site/support.html#plainlink`, the page the
 popup's "Report a problem" opens.

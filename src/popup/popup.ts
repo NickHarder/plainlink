@@ -9,6 +9,7 @@
  * it for a given tab, as the e2e specs do; otherwise it is for the active tab.
  */
 
+import { brandHeader } from "../brand-header.ts";
 import { cleanForSite } from "../core/clean-url.ts";
 import { explainLink, type LinkExplanation } from "../core/explain-link.ts";
 import { buildPopupView, type PopupView } from "../core/popup-view.ts";
@@ -96,6 +97,9 @@ interface PopupActions {
  */
 const reportProblemAddress = "https://nickharder.github.io/plot-armor-site/support.html#plainlink";
 
+/** The privacy policy, published beside the support page (store/privacy.html, docs/store). */
+const privacyPolicyAddress = "https://nickharder.github.io/plot-armor-site/plainlink/privacy.html";
+
 /** The parameters the user added, each with a button to stop removing it, and a field to add one. */
 function customNamesSection(
   customNames: readonly string[],
@@ -153,10 +157,19 @@ function reportProblemLink(): HTMLElement {
   return reportLink;
 }
 
+/** A link in the family's foot that opens one of the extension's own pages in a tab. */
+function footerPageLink(text: string, pageFile: string, testId: string): HTMLElement {
+  const pageLink = elementWithText("a", text, testId);
+  pageLink.setAttribute("href", pageFile);
+  pageLink.setAttribute("target", "_blank");
+  return pageLink;
+}
+
 /**
- * The popup's foot: the settings page, where everything that holds everywhere is set, and the link
- * to report a problem. The settings page opens in a tab: a file picker opened from Firefox's
- * toolbar popup closes the popup, and the chosen file would be lost with it.
+ * The popup's foot, in the family's order: the settings page, how it works (the welcome page), the
+ * privacy policy and the link to report a problem. The settings page opens in a tab: a file
+ * picker opened from Firefox's toolbar popup closes the popup, and the chosen file would be lost
+ * with it.
  */
 function popupFooter(): HTMLElement {
   const footer = document.createElement("footer");
@@ -168,7 +181,16 @@ function popupFooter(): HTMLElement {
   openSettingsButton.addEventListener("click", () => {
     void chrome.tabs.create({ url: chrome.runtime.getURL("popup.html?page=settings") });
   });
-  footer.append(openSettingsButton, reportProblemLink());
+  const privacyLink = elementWithText("a", translate("privacy"), "privacy-link");
+  privacyLink.setAttribute("href", privacyPolicyAddress);
+  privacyLink.setAttribute("target", "_blank");
+  privacyLink.setAttribute("rel", "noreferrer");
+  footer.append(
+    openSettingsButton,
+    footerPageLink(translate("howItWorks"), "welcome.html", "how-it-works"),
+    privacyLink,
+    reportProblemLink(),
+  );
   return footer;
 }
 
@@ -371,7 +393,7 @@ function renderPopup(
     throw new ExtensionPageError("popup.html has no #popup-root; rebuild the extension.");
   }
   root.replaceChildren(
-    elementWithText("h1", isSettingsPage ? translate("settingsTitle") : translate("popupTitle")),
+    brandHeader(isSettingsPage ? translate("settingsTitle") : translate("popupTitle")),
   );
   if (preferences.isPaused) {
     root.append(elementWithText("p", translate("pausedNotice"), "paused-notice"));
