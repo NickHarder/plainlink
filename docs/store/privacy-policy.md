@@ -4,7 +4,7 @@ title: Plainlink privacy policy
 description: The privacy policy both stores link to, saying what Plainlink handles, where, for how long, and that nothing is sent anywhere.
 tags: [store, privacy]
 status: draft
-generated: { by: claude-code/2.1.318, at: 2026-11-04T13:21:21Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-17T19:57:10Z }
 sources:
   - id: compliance
     resource: ../audit/compliance.md
@@ -42,7 +42,13 @@ purpose above, never transmitted, never sold, never used for anything else.
 
 ## Who to contact
 
-The owner's contact goes here before submission.
+The developer contact on Plainlink's Chrome Web Store page.
+
+## Where it is published
+
+As `store/privacy.html`, the same facts in a page with no network loads, served beside Plot Armor's
+at `https://nickharder.github.io/plot-armor-site/plainlink/privacy.html`; the listing links there.
+Change the page and this policy together.
 
 [^no-network]: [tests/no-network.test.ts](../../tests/no-network.test.ts), run by `make gate`.
 [^compliance]: [Audit, compliance](../audit/compliance.md), CMP-03.
