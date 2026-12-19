@@ -5,6 +5,7 @@ gives the reason. The `handoff` skill adds to it at every checkpoint, and the `w
 skill has the format.
 
 ## 2026-12-19
+* **Frame-exact timing** (the owner on the third preview, 2026-12-19: "make sure the cuts are clean and the text and images show at the same time unless its intentional to have it pop in"). The promo stage now moves every keyframe to a whole frame and films each frame at its middle, so no change is caught half-way, and it refuses to film when two things start to appear one to five frames apart, a near miss that reads as a glitch: things meant together land on the same frame, and a pop-in meant to follow comes at least six frames (0.2 s) later. Captions and pictures that opened a scene 0.05 to 0.1 s after its cut now arrive on the cut, and the end card's icon arrives with the card.
 * **Promo rework after the owner's preview** (2026-12-19). The family's subtract is now a blade that cuts each tracker in two, its halves falling, while the clean address flies in. The endorser line is "An extension by Nick Harder" (the owner's pick over "Small Print", which read as untrustworthy).
 
 ## 2026-12-18
