@@ -26,6 +26,7 @@ waits on the branch `browsers/firefox-edge`.
 | Phase 8, ping and referrer | Done: the content script drops `ping` and caps the referrer at the origin (AD-10) | `make gate` |
 | Phases 9 to 12 | Done: maintenance setup, own parameters, settings file, Amazon and AMP links, current page's link by Alt+Shift+C; Firefox for Android on `browsers/firefox-edge` | `make gate` |
 | Phases 13 to 17 | Done: more trackers and wrappers, total, pause, count on button, settings page with Test a link, copy selection, welcome page, es/de/fr, axe in CI, store images; Edge notes on `browsers/firefox-edge` | `make gate` |
+| Phase 18, Paid Link | Done: a Paid mark after commission links, the popup's count of who pays, a settings switch; store screenshot 3 shows it | `make gate` |
 | Phase 7, stores | Chrome Web Store ready to submit but for the owner's part: `npm run package` writes the zip; listing and privacy drafts in `docs/store/`; icons and store images done | `npm run package` |
 
 ## Open, for the owner
@@ -35,6 +36,7 @@ waits on the branch `browsers/firefox-edge`.
 - `docs/DELIVERABLES.md` and the metric cards NS-01, DR-01 to DR-04, GR-01, GR-02 changed after your approval (measured values) and wait for it again.
 - **Other browsers, after the Chrome release:** merge `main` into `browsers/firefox-edge`, then that branch back into `main` (DV-20); confirm the add-on id `plainlink@nickharder.github.io` before the first Firefox Add-ons submission.
 - **Chrome Web Store submission:** a trademark search for "Plainlink"; a native speaker's read of es/de/fr; the listing's and the privacy policy's words and contact line (`docs/store/`), the developer accounts, the Chrome Web Store fee, then the submissions.
+- A native speaker's read of Paid Link's new Spanish, German and French lines (Phase 18).
 - The popup's wording and look are placeholders: your creative call (`src/popup/`).
 - On your machine: `npm ci`, `npm run build`, then load `dist/` unpacked once.
 

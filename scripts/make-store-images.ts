@@ -117,8 +117,12 @@ function browserWindowHtml(
   </div>`;
 }
 
-const server = http.createServer((_request, response) => {
-  void readFile(path.join(storeDirectory, "demo-story.html"), "utf8").then((storyHtml) => {
+// The review page for Paid Link's picture is served under /best-kettles; every other path is the story.
+const server = http.createServer((request, response) => {
+  const pageFile = (request.url ?? "").startsWith("/best-kettles")
+    ? "demo-review.html"
+    : "demo-story.html";
+  void readFile(path.join(storeDirectory, pageFile), "utf8").then((storyHtml) => {
     response.setHeader("content-type", "text/html; charset=utf-8");
     response.end(storyHtml);
   });
@@ -159,6 +163,24 @@ try {
   await popup.goto(`${extensionOrigin}/popup.html?tab=${tabId}`);
   await popup.getByTestId("cleaned-link-count").waitFor();
   const popupPicture = await pictureOf(popup, "main");
+
+  // Paid Link: a review whose commission links carry the Paid mark, and the popup saying who pays.
+  const reviewPage = await extensionContext.newPage();
+  await reviewPage.setViewportSize({ width: 1060, height: 470 });
+  await reviewPage.goto("http://www.reviews.example/best-kettles?utm_source=newsletter");
+  await reviewPage.locator("plainlink-paid-mark").nth(2).waitFor();
+  const reviewTabId = await backgroundWorker.evaluate(async () => {
+    const [reviewTab] = await chrome.tabs.query({ url: "*://www.reviews.example/*" });
+    return reviewTab?.id ?? -1;
+  });
+  const reviewPicture = await pictureOf(reviewPage);
+  const shownReviewAddress = new URL(reviewPage.url());
+  const reviewAddressBarText = `${shownReviewAddress.host}${shownReviewAddress.pathname}${shownReviewAddress.search}`;
+  const reviewPopup = await extensionContext.newPage();
+  await reviewPopup.setViewportSize({ width: popupWidthInPixels, height: 640 });
+  await reviewPopup.goto(`${extensionOrigin}/popup.html?tab=${reviewTabId}`);
+  await reviewPopup.getByTestId("paid-links").waitFor();
+  const reviewPopupPicture = await pictureOf(reviewPopup, "main");
 
   const settingsPage = await extensionContext.newPage();
   await settingsPage.setViewportSize({ width: 640, height: 470 });
@@ -224,9 +246,9 @@ try {
     screenshotSizeInPixels,
     screenshotPage(
       fontFaceCss,
-      "See what it removed on this tab.",
-      null,
-      cardPicture(popupPicture, popupWidthInPixels * 1.5, pictureAreaHeightInPixels.headlineOnly),
+      "See who gets paid for a pick.",
+      "Links that earn the writer a commission get a small Paid mark.",
+      browserWindowHtml(reviewAddressBarText, reviewPicture, reviewPopupPicture, iconDataUrl),
     ),
   );
   await writeFrame(

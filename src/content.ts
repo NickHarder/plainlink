@@ -10,12 +10,16 @@
  * the user copies selected text with clean links, it hands the background the selection as the
  * page holds it, line breaks included. When a page adds to what the user copies (a "Read more at"
  * trailer, invisible tracing characters), it puts the selection back on the clipboard
- * (src/core/copy-additions.ts). It sends nothing anywhere and reads
- * nothing but the links themselves and the extension's settings.
+ * (src/core/copy-additions.ts). Paid Link: it puts a small "Paid" mark after each link that
+ * earns the writer a commission (src/core/paid-link.ts, src/paid-link-mark.ts), on load and as the
+ * page adds links, and tells the popup how many there are per program. It never changes those
+ * links' commission. It sends nothing anywhere and reads nothing but the links themselves and the
+ * extension's settings.
  */
 
 import { textWithoutCopyAdditions } from "./core/copy-additions.ts";
 import { trimmedReferrerPolicy } from "./core/link-privacy.ts";
+import { type PaidLinkCounts, paidProgramOfLink, withPaidLinkCounted } from "./core/paid-link.ts";
 import { parsePreferences, preferencesStorageKey } from "./core/preferences.ts";
 import { rewriteLink } from "./core/rewrite.ts";
 import {
@@ -25,6 +29,8 @@ import {
   type SiteSettings,
   siteSettingsStorageKey,
 } from "./core/settings.ts";
+import { translate } from "./i18n/messages.ts";
+import { createPaidMark, isPaidMark, paidMarkTagName } from "./paid-link-mark.ts";
 import { trackingRuleData } from "./rules/data.ts";
 
 /** Whether this page's site is turned off; links are left alone until the settings say not. */
@@ -33,11 +39,146 @@ let isThisSiteOff = true;
 /** The settings, whose kept names stay in an unwrapped link. */
 let currentSiteSettings: SiteSettings = defaultSiteSettings;
 
+/** Whether Paid Link's marks are wanted here: the preference on and the site on. */
+let isMarkingPaidLinks = false;
+
+/** The program each paid link found on this page pays through, from its address as written. */
+const programOfPaidLink = new WeakMap<HTMLAnchorElement, string>();
+
+/** Each marked link's mark, so a link is marked once and its mark can be taken away. */
+const markOfLink = new WeakMap<HTMLAnchorElement, HTMLElement>();
+
+/**
+ * The program a link pays through, judged once from the address the page wrote, before Plainlink
+ * rewrites it, and remembered.
+ */
+function paidProgramOf(link: HTMLAnchorElement): string | undefined {
+  if (programOfPaidLink.has(link)) {
+    return programOfPaidLink.get(link);
+  }
+  const programName = paidProgramOfLink(
+    {
+      url: link.href,
+      relTokens: [...link.relList].map((relToken) => relToken.toLowerCase()),
+      pageHostname: location.hostname,
+    },
+    translate("sponsoredBySite"),
+  );
+  if (programName !== undefined) {
+    programOfPaidLink.set(link, programName);
+  }
+  return programName;
+}
+
+/**
+ * Whether a mark may go after this link: it has text to sit beside (an image-only link is often a
+ * card whose layout a pill would break), and it is not in something the user is editing, where an
+ * inserted element would end up in what they write.
+ */
+function canTakeMark(link: HTMLAnchorElement): boolean {
+  return (link.textContent ?? "").trim() !== "" && !link.isContentEditable;
+}
+
+/** Mark one link if it is paid and marks are wanted; put its mark back if the page moved it. */
+function markLinkIfPaid(link: HTMLAnchorElement): void {
+  if (!isMarkingPaidLinks) {
+    return;
+  }
+  const programName = paidProgramOf(link);
+  if (programName === undefined || !canTakeMark(link)) {
+    return;
+  }
+  const existingMark = markOfLink.get(link);
+  if (existingMark?.isConnected && link.nextElementSibling === existingMark) {
+    return;
+  }
+  const paidMark = existingMark ?? createPaidMark(programName);
+  markOfLink.set(link, paidMark);
+  link.after(paidMark);
+}
+
+/** Mark every paid link inside a part of the page. */
+function markPaidLinksIn(container: ParentNode): void {
+  if (container instanceof HTMLAnchorElement && container.hasAttribute("href")) {
+    markLinkIfPaid(container);
+  }
+  for (const link of container.querySelectorAll("a[href]")) {
+    if (link instanceof HTMLAnchorElement) {
+      markLinkIfPaid(link);
+    }
+  }
+}
+
+/** Take every mark off the page, when the marks are turned off, the site off or Plainlink paused. */
+function removeEveryPaidMark(): void {
+  for (const paidMark of document.querySelectorAll(paidMarkTagName)) {
+    paidMark.remove();
+  }
+}
+
+/** Parts of the page added since the last batch, marked together once per frame. */
+const addedContainers = new Set<ParentNode>();
+
+/** Whether a batch is waiting for the next frame. */
+let isBatchScheduled = false;
+
+/** Mark the paid links in everything added since the last frame. */
+function markAddedContainers(): void {
+  isBatchScheduled = false;
+  for (const addedContainer of addedContainers) {
+    markPaidLinksIn(addedContainer);
+  }
+  addedContainers.clear();
+}
+
+/** Lists that load as the reader scrolls get their marks too: watch what the page adds. */
+const addedLinksObserver = new MutationObserver((mutationRecords) => {
+  if (!isMarkingPaidLinks) {
+    return;
+  }
+  for (const mutationRecord of mutationRecords) {
+    for (const addedNode of mutationRecord.addedNodes) {
+      if (addedNode instanceof Element && !isPaidMark(addedNode)) {
+        addedContainers.add(addedNode);
+      }
+    }
+  }
+  if (addedContainers.size > 0 && !isBatchScheduled) {
+    isBatchScheduled = true;
+    requestAnimationFrame(markAddedContainers);
+  }
+});
+
+/** How many paid links this page holds, per program, whether or not they carry a mark. */
+function countPaidLinks(): PaidLinkCounts {
+  let paidLinkCounts: PaidLinkCounts = {};
+  for (const link of document.querySelectorAll("a[href]")) {
+    const programName = link instanceof HTMLAnchorElement ? paidProgramOf(link) : undefined;
+    if (programName !== undefined) {
+      paidLinkCounts = withPaidLinkCounted(paidLinkCounts, programName);
+    }
+  }
+  return paidLinkCounts;
+}
+
+/** Put the marks on, or take them off, to match the settings. */
+function applyPaidMarks(): void {
+  if (!isMarkingPaidLinks) {
+    addedLinksObserver.disconnect();
+    removeEveryPaidMark();
+    return;
+  }
+  markPaidLinksIn(document);
+  addedLinksObserver.observe(document.documentElement, { childList: true, subtree: true });
+}
+
 /** Clean one link: unwrap it, drop its ping, cap its referrer policy; nothing on a site off. */
 function cleanLinkElement(link: HTMLAnchorElement): void {
   if (isThisSiteOff) {
     return;
   }
+  // Judge the commission from the address the page wrote, before it is rewritten.
+  paidProgramOf(link);
   const rewrittenTarget = rewriteLink(link.href, trackingRuleData, currentSiteSettings, {
     honourSitesOff: true,
   });
@@ -89,15 +230,21 @@ async function readWhetherThisSiteIsOff(): Promise<void> {
   currentSiteSettings = siteSettings;
   // Paused everywhere is off here too: the page's links are left as they are.
   isThisSiteOff = preferences.isPaused || isSiteOff(siteSettings, location.hostname);
+  isMarkingPaidLinks = !isThisSiteOff && preferences.marksPaidLinks;
 }
 
 /** Read the settings, then clean the page's links once it has them, if the site is on. */
 async function startCleaningLinks(): Promise<void> {
   await readWhetherThisSiteIsOff();
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", cleanEveryLink, { once: true });
-  } else {
+  // Marks first: they judge each link from the address the page wrote.
+  const markThenClean = (): void => {
+    applyPaidMarks();
     cleanEveryLink();
+  };
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", markThenClean, { once: true });
+  } else {
+    markThenClean();
   }
 }
 
@@ -108,7 +255,11 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
     areaName === "local" &&
     (siteSettingsStorageKey in changes || preferencesStorageKey in changes)
   ) {
-    void readWhetherThisSiteIsOff();
+    void readWhetherThisSiteIsOff().then(() => {
+      if (document.readyState !== "loading") {
+        applyPaidMarks();
+      }
+    });
   }
 });
 
@@ -153,6 +304,17 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) =>
     message.type === "read-selection"
   ) {
     sendResponse(window.getSelection()?.toString() ?? "");
+  }
+  // The popup asks the top frame how many paid links this page holds.
+  if (
+    sender.id === chrome.runtime.id &&
+    typeof message === "object" &&
+    message !== null &&
+    "type" in message &&
+    message.type === "read-paid-links" &&
+    window === window.top
+  ) {
+    sendResponse(isThisSiteOff ? {} : countPaidLinks());
   }
   return false;
 });

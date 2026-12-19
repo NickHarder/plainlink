@@ -38,6 +38,7 @@ function renderWelcomePage(): void {
   whatList.append(
     translatedElement("li", "welcomeWhatClean"),
     translatedElement("li", "welcomeWhatSkip"),
+    translatedElement("li", "welcomeWhatPaid", "what-paid"),
     translatedElement("li", "welcomeWhatCopy", "shortcut", suggestedShortcut),
   );
   const settingsButton = translatedElement("button", "welcomeOpenSettings", "open-settings");
