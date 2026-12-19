@@ -408,6 +408,29 @@ third store for the Chrome build ([the maintenance guide](guides/maintenance.md)
 - **You act:** approve the store images (creative)
 - **You act:** register a Microsoft Partner Center account for Edge Add-ons, if you want Edge (account)
 
+## Phase 18: Paid Link
+
+A small "Paid" mark after each link that earns the writer a commission (Amazon Associates, eBay
+Partner Network, Apple, Skimlinks, Sovrn, Impact, CJ, Rakuten, ShareASale, Awin, Partnerize,
+Pepperjam, FlexOffers, Geniuslink, LTK, Howl, and any link the page labels `rel="sponsored"`), on
+load and on links added later; the popup says how many paid links the page holds and who pays; a
+settings switch, on by default. It never removes a commission: Plainlink tells, the writer is still
+paid. Not marked: links to the page's own site, image-only links (counted, not marked, since a pill
+breaks card layouts), links inside something being edited. The owner's go of 2026-12-19; the
+plan is the Claude Doc "Plan: Paid Link in Plainlink".
+
+- **Tests and eval cases (written first):** `tests/core/paid-link.test.ts`,
+  `tests/e2e/paid-link.spec.ts` (marks, later links, pause and the switch, the popup, axe),
+  `tests/core/preferences.test.ts` (older stored preferences keep their values)
+- **Files:** `src/rules/affiliate-programs.ts`, `src/core/paid-link.ts`, `src/paid-link-mark.ts`,
+  `src/content.ts`, `src/core/preferences.ts`, `src/popup/`, `src/welcome/welcome.ts`,
+  `src/i18n/messages.ts`, `scripts/make-store-images.ts`, `store/demo-review.html`,
+  `docs/store/listing.md`
+- **Verify:** `make gate`; `npm run build && npm run store-images`
+- **Effort:** about 3 hours
+- **Cost:** no cost, no model calls
+- **You act:** a native speaker's read of the new Spanish, German and French lines (creative)
+
 # Cut order
 
 First to go if time runs short:

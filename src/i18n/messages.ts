@@ -72,6 +72,30 @@ export const englishMessages = {
     message: "Show this tab's count on the button",
     description: "Checkbox: the number on the toolbar button",
   },
+  markPaidLinks: {
+    message: "Mark links that pay the writer a commission",
+    description: "Checkbox on the settings page: Paid Link's marks on pages",
+  },
+  paidMark: {
+    message: "Paid",
+    description: "The small mark shown after an affiliate link on a page; one short word",
+  },
+  paidMarkHover: {
+    message: "The writer earns a commission if you buy through this link ($1).",
+    description: "Shown when hovering the Paid mark; $1 is a program such as Amazon Associates",
+  },
+  paidMarkSpoken: {
+    message: "Paid link, $1",
+    description: "What a screen reader says after an affiliate link; $1 is a program",
+  },
+  paidLinksOnPage: {
+    message: "Paid links on this page: $1",
+    description: "Popup line; $1 is a number",
+  },
+  sponsoredBySite: {
+    message: "Marked sponsored by this site",
+    description: "The program named for a link the page itself labels sponsored",
+  },
   alsoRemoveEverywhere: {
     message: "Also remove everywhere:",
     description: "Heading of the user's own parameter names",
@@ -142,6 +166,11 @@ export const englishMessages = {
   welcomeWhatCopy: {
     message: "Right-click a link, the page or selected text to copy it clean. Shortcut: $1.",
     description: "Welcome page; $1 is a key combination such as Alt+Shift+C",
+  },
+  welcomeWhatPaid: {
+    message:
+      "Marks links that pay the writer a commission, so you know who is paid for a pick. The link still works and the writer is still paid.",
+    description: "Welcome page",
   },
   welcomeWhyHeading: {
     message: "Why it asks to read and change data on all sites",
@@ -253,6 +282,12 @@ const spanishMessages: Translation = {
   pauseEverywhere: "Pausar en todas partes",
   resumeCleaning: "Reanudar la limpieza",
   showCountOnButton: "Mostrar el recuento de esta pestaña en el botón",
+  markPaidLinks: "Marcar los enlaces que pagan una comisión a quien escribe",
+  paidMark: "Comisión",
+  paidMarkHover: "Quien escribe gana una comisión si compras con este enlace ($1).",
+  paidMarkSpoken: "Enlace con comisión, $1",
+  paidLinksOnPage: "Enlaces con comisión en esta página: $1",
+  sponsoredBySite: "Marcado como patrocinado por este sitio",
   alsoRemoveEverywhere: "Quitar también en todas partes:",
   remove: "Quitar",
   parameterNamePlaceholder: "nombre del parámetro",
@@ -290,6 +325,8 @@ const spanishMessages: Translation = {
     "Se salta los envoltorios de redirección y las páginas AMP, y acorta los enlaces de productos de Amazon.",
   welcomeWhatCopy:
     "Haz clic derecho en un enlace, en la página o en un texto seleccionado para copiarlo limpio. Atajo: $1.",
+  welcomeWhatPaid:
+    "Marca los enlaces que pagan una comisión a quien escribe, para que sepas quién cobra por una recomendación. El enlace sigue funcionando y quien escribe sigue cobrando.",
   welcomeWhyHeading: "Por qué pide leer y cambiar datos en todos los sitios",
   welcomeWhy:
     "El rastreo puede ir en un enlace a cualquier sitio, así que las reglas de limpieza tienen que aplicarse a cada página que abras. Plainlink solo mira los enlaces de una página y no envía nada a ninguna parte: sin cuenta, sin analítica, sin reglas remotas.",
@@ -348,6 +385,12 @@ const germanMessages: Translation = {
   pauseEverywhere: "Überall pausieren",
   resumeCleaning: "Bereinigen fortsetzen",
   showCountOnButton: "Anzahl dieses Tabs auf der Schaltfläche zeigen",
+  markPaidLinks: "Links markieren, die dem Autor eine Provision zahlen",
+  paidMark: "Provision",
+  paidMarkHover: "Der Autor erhält eine Provision, wenn du über diesen Link kaufst ($1).",
+  paidMarkSpoken: "Provisionslink, $1",
+  paidLinksOnPage: "Provisionslinks auf dieser Seite: $1",
+  sponsoredBySite: "Von dieser Website als gesponsert markiert",
   alsoRemoveEverywhere: "Außerdem überall entfernen:",
   remove: "Entfernen",
   parameterNamePlaceholder: "Parametername",
@@ -384,6 +427,8 @@ const germanMessages: Translation = {
   welcomeWhatSkip: "Überspringt Weiterleitungen und AMP-Seiten und kürzt Amazon-Produktlinks.",
   welcomeWhatCopy:
     "Klicke mit der rechten Maustaste auf einen Link, die Seite oder markierten Text, um ihn bereinigt zu kopieren. Tastenkürzel: $1.",
+  welcomeWhatPaid:
+    "Markiert Links, die dem Autor eine Provision zahlen, damit du weißt, wer an einer Empfehlung verdient. Der Link funktioniert weiter, und der Autor wird weiter bezahlt.",
   welcomeWhyHeading: "Warum es Daten auf allen Websites lesen und ändern möchte",
   welcomeWhy:
     "Tracking kann in einem Link zu jeder Website stecken, daher müssen die Bereinigungsregeln für jede Seite gelten, die du öffnest. Plainlink sieht sich auf einer Seite nur die Links an und sendet nichts irgendwohin: kein Konto, keine Analyse, keine Regeln aus dem Netz.",
@@ -442,6 +487,12 @@ const frenchMessages: Translation = {
   pauseEverywhere: "Mettre en pause partout",
   resumeCleaning: "Reprendre le nettoyage",
   showCountOnButton: "Afficher le nombre de cet onglet sur le bouton",
+  markPaidLinks: "Signaler les liens qui rapportent une commission à l'auteur",
+  paidMark: "Commission",
+  paidMarkHover: "L'auteur touche une commission si vous achetez via ce lien ($1).",
+  paidMarkSpoken: "Lien commissionné, $1",
+  paidLinksOnPage: "Liens commissionnés sur cette page : $1",
+  sponsoredBySite: "Signalé comme sponsorisé par ce site",
   alsoRemoveEverywhere: "Retirer aussi partout :",
   remove: "Retirer",
   parameterNamePlaceholder: "nom du paramètre",
@@ -479,6 +530,8 @@ const frenchMessages: Translation = {
     "Évite les redirections et les pages AMP, et raccourcit les liens de produits Amazon.",
   welcomeWhatCopy:
     "Faites un clic droit sur un lien, la page ou un texte sélectionné pour le copier propre. Raccourci : $1.",
+  welcomeWhatPaid:
+    "Signale les liens qui rapportent une commission à l'auteur, pour savoir qui est payé pour une recommandation. Le lien fonctionne toujours et l'auteur est toujours payé.",
   welcomeWhyHeading: "Pourquoi il demande à lire et modifier les données sur tous les sites",
   welcomeWhy:
     "Le pistage peut se trouver dans un lien vers n'importe quel site, donc les règles de nettoyage doivent s'appliquer à chaque page que vous ouvrez. Plainlink ne regarde rien d'autre que les liens d'une page et n'envoie rien nulle part : pas de compte, pas de statistiques, pas de règles à distance.",
