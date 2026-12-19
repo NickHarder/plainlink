@@ -45,12 +45,17 @@ storage. Nothing leaves your browser.
 The Chrome zip goes to the Chrome Web Store. Firefox Add-ons and Microsoft Edge Add-ons wait until
 after the Chrome release, on the branch `browsers/firefox-edge` (DV-20). The five screenshots,
 the 440×280 promo tile and the 1400×560 marquee tile are in `store/` (`npm run store-images`),
-in the family's shared frames (`scripts/store-frames.ts`, the same file in Plot Armor and No Sale)
+in the family's shared frames (`scripts/store-frames.ts`, the same file in Plot Armor, No Sale and Stand-In)
 and the brand guide's order: `screenshot-1-effect.png`, `screenshot-2-before-after.png`,
 `screenshot-3-popup.png`, `screenshot-4-control.png`, `screenshot-5-privacy.png`. Text is set in
-Inter from `store/fonts/` (SIL Open Font License). The promo videos are `store/promo-trailer.mp4`
-(40 seconds, 1920x1080, music, for the listing's YouTube link) and `store/promo-video.mp4`
-(19 seconds, silent, for social posts), `node scripts/make-promo-videos.ts`.
+Inter from `store/fonts/` (SIL Open Font License). The tiles are full bleed in Plainlink's deep green; the marquee
+adds "An extension by Nick Harder", the family's endorser line. The promo videos, from
+`node scripts/make-promo-videos.ts`, open on the problem with the icon in the corner, cut the
+tracker in two with the family's subtract blade and sting while the clean address flies in, and end on the family's end card ("Add to
+Chrome. It's free."): `store/promo-trailer.mp4` (40 seconds, 1920x1080, music, for the listing's
+YouTube link), `store/promo-video.mp4` (15 seconds, 1280x720, music, for X and LinkedIn) and
+`store/promo-short.mp4` (15 seconds, 1080x1920, for Shorts, Reels and TikTok). Sound is optional:
+every point is on screen as a caption.
 
 **Support URL:** `https://nickharder.github.io/plot-armor-site/support.html#plainlink`, the page the
 popup's "Report a problem" opens.
