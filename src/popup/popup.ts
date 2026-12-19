@@ -9,9 +9,11 @@
  * it for a given tab, as the e2e specs do; otherwise it is for the active tab.
  */
 
+import * as z from "zod/mini";
 import { brandHeader } from "../brand-header.ts";
 import { cleanForSite } from "../core/clean-url.ts";
 import { explainLink, type LinkExplanation } from "../core/explain-link.ts";
+import { type PaidLinkSummary, summarizePaidLinks } from "../core/paid-link.ts";
 import { buildPopupView, type PopupView } from "../core/popup-view.ts";
 import {
   lifetimeCleanedCountStorageKey,
@@ -89,6 +91,7 @@ interface PopupActions {
   readonly dropKeptNameOnSite: (host: string, parameterName: string) => void;
   readonly explain: (pastedText: string) => LinkExplanation;
   readonly setCountOnButton: (showsCountOnButton: boolean) => void;
+  readonly setMarksPaidLinks: (marksPaidLinks: boolean) => void;
   readonly importSettingsFrom: (fileText: string) => void;
 }
 
@@ -365,9 +368,18 @@ function preferencesSection(
   );
   const countLabel = document.createElement("label");
   countLabel.append(countCheckbox, document.createTextNode(` ${translate("showCountOnButton")}`));
+  const paidCheckbox = document.createElement("input");
+  paidCheckbox.type = "checkbox";
+  paidCheckbox.checked = preferences.marksPaidLinks;
+  paidCheckbox.dataset.testid = "mark-paid-links";
+  paidCheckbox.addEventListener("change", () =>
+    popupActions.setMarksPaidLinks(paidCheckbox.checked),
+  );
+  const paidLabel = document.createElement("label");
+  paidLabel.append(paidCheckbox, document.createTextNode(` ${translate("markPaidLinks")}`));
   section.append(totalLine, pauseSwitch);
   if (isSettingsPage) {
-    section.append(countLabel);
+    section.append(countLabel, paidLabel);
   }
   return section;
 }
@@ -378,6 +390,7 @@ function renderPopup(
   siteSettings: SiteSettings,
   preferences: Preferences,
   lifetimeCount: number,
+  paidLinkSummary: PaidLinkSummary,
   popupActions: PopupActions,
 ): void {
   const root = document.getElementById("popup-root");
@@ -396,6 +409,11 @@ function renderPopup(
     const tabSection = document.createElement("section");
     root.append(tabSection);
     renderTabSection(tabSection, popupView, popupActions);
+    if (popupView.kind === "cleaning" && paidLinkSummary.totalCount > 0) {
+      // Under what was cleaned, above the buttons: it is news about this page, not a control.
+      const copyPageButton = tabSection.querySelector('[data-testid="copy-page-link"]');
+      tabSection.insertBefore(paidLinksLine(paidLinkSummary), copyPageButton);
+    }
     root.append(
       document.createElement("hr"),
       preferencesSection(preferences, lifetimeCount, popupActions),
@@ -440,6 +458,64 @@ function restoreFocus(root: HTMLElement, focusMark: FocusMark | undefined): void
       : controls.find((control) => control.dataset.testid === focusMark.testId);
   const target = sameControl ?? controls[Math.min(focusMark.index, controls.length - 1)];
   target?.focus();
+}
+
+/**
+ * Paid Link's line in the popup: the page's mark, how many paid links this page holds, and who
+ * pays, most links first: "Amazon Associates 3 · Skimlinks 1".
+ */
+function paidLinksLine(paidLinkSummary: PaidLinkSummary): HTMLElement {
+  const line = document.createElement("div");
+  line.classList.add("paid-links");
+  line.dataset.testid = "paid-links";
+  const pill = elementWithText("span", translate("paidMark"));
+  pill.classList.add("paid-pill");
+  pill.setAttribute("aria-hidden", "true");
+  const countText = elementWithText(
+    "p",
+    translate("paidLinksOnPage", String(paidLinkSummary.totalCount)),
+    "paid-links-count",
+  );
+  // Each program and its count stay on one line; the list wraps between programs.
+  const programsText = elementWithText("p", "", "paid-links-programs");
+  paidLinkSummary.programs.forEach((program, programIndex) => {
+    if (programIndex > 0) {
+      programsText.append(" · ");
+    }
+    const programEntry = elementWithText("span", `${program.name} ${program.count}`);
+    programEntry.classList.add("nowrap");
+    programsText.append(programEntry);
+  });
+  programsText.classList.add("muted");
+  const textColumn = document.createElement("div");
+  textColumn.append(countText, programsText);
+  line.append(pill, textColumn);
+  return line;
+}
+
+/** What a page's content script may answer about its paid links: program names and counts. */
+const paidLinkCountsSchema = z.record(z.string(), z.number());
+
+/** Ask the tab's top frame how many paid links it holds; none when it cannot answer. */
+async function paidLinkSummaryOfTab(tabId: number): Promise<PaidLinkSummary> {
+  const emptySummary: PaidLinkSummary = { totalCount: 0, programs: [] };
+  if (tabId < 0) {
+    return emptySummary;
+  }
+  try {
+    const answer: unknown = await chrome.tabs.sendMessage(
+      tabId,
+      { type: "read-paid-links" },
+      { frameId: 0 },
+    );
+    const parseResult = paidLinkCountsSchema.safeParse(answer);
+    return parseResult.success ? summarizePaidLinks(parseResult.data) : emptySummary;
+  } catch (messageError: unknown) {
+    // A page the content script is not in (a browser page, one opened before install) has no
+    // answer: the popup shows no paid-links line.
+    console.info("Plainlink: no paid-link count from this tab", messageError);
+    return emptySummary;
+  }
 }
 
 /** Render what concerns this tab, with its controls wired to the settings. */
@@ -537,7 +613,10 @@ async function showPopup(): Promise<void> {
   const savePreferencesAndShow = (updatedPreferences: Preferences): void => {
     void chrome.storage.local.set({ [preferencesStorageKey]: updatedPreferences }).then(showPopup);
   };
-  renderPopup(popupView, siteSettings, preferences, lifetimeCount, {
+  const paidLinkSummary = isSettingsPage
+    ? { totalCount: 0, programs: [] }
+    : await paidLinkSummaryOfTab(tabId);
+  renderPopup(popupView, siteSettings, preferences, lifetimeCount, paidLinkSummary, {
     turnSiteOn: (host) => saveAndShow(withSiteOn(siteSettings, host)),
     dropKeptNameOnSite: (host, parameterName) =>
       saveAndShow(withParameterDropped(siteSettings, host, parameterName)),
@@ -545,6 +624,8 @@ async function showPopup(): Promise<void> {
     togglePause: () => savePreferencesAndShow({ ...preferences, isPaused: !preferences.isPaused }),
     setCountOnButton: (showsCountOnButton) =>
       savePreferencesAndShow({ ...preferences, showsCountOnButton }),
+    setMarksPaidLinks: (marksPaidLinks) =>
+      savePreferencesAndShow({ ...preferences, marksPaidLinks }),
     toggleSite: () =>
       saveAndShow(
         popupView.kind === "site-off"

@@ -8,9 +8,20 @@ import { trackingRuleData } from "../../src/rules/data.ts";
 
 describe("parsePreferences", () => {
   it("[DR-03] reads stored preferences back", () => {
+    expect(
+      parsePreferences({ isPaused: true, showsCountOnButton: true, marksPaidLinks: false }),
+    ).toEqual({
+      isPaused: true,
+      showsCountOnButton: true,
+      marksPaidLinks: false,
+    });
+  });
+
+  it("[paid-link] keeps preferences stored before Paid Link, with the marks on", () => {
     expect(parsePreferences({ isPaused: true, showsCountOnButton: true })).toEqual({
       isPaused: true,
       showsCountOnButton: true,
+      marksPaidLinks: true,
     });
   });
 
@@ -21,8 +32,12 @@ describe("parsePreferences", () => {
     },
   );
 
-  it("[DR-03] has everything off by default", () => {
-    expect(defaultPreferences).toEqual({ isPaused: false, showsCountOnButton: false });
+  it("[DR-03] has cleaning on, no count on the button and paid links marked by default", () => {
+    expect(defaultPreferences).toEqual({
+      isPaused: false,
+      showsCountOnButton: false,
+      marksPaidLinks: true,
+    });
   });
 });
 

@@ -1,7 +1,8 @@
 /**
- * The user's preferences, kept apart from the per-site settings: pause cleaning everywhere, and
- * show this tab's count on the toolbar button. Both are off by default. Read back from
- * `storage.local` through a schema, as every boundary is.
+ * The user's preferences, kept apart from the per-site settings: pause cleaning everywhere, show
+ * this tab's count on the toolbar button, and mark paid links on pages (Paid Link). The first two
+ * are off by default, the marks on. Read back from `storage.local` through a schema, as every
+ * boundary is.
  */
 import * as z from "zod/mini";
 
@@ -15,13 +16,23 @@ export const lifetimeCleanedCountStorageKey = "lifetimeCleanedCount";
 const storedPreferencesSchema = z.strictObject({
   isPaused: z.boolean(),
   showsCountOnButton: z.boolean(),
+  // Optional: preferences stored before Paid Link lack it, and must keep their other values.
+  marksPaidLinks: z.optional(z.boolean()),
 });
 
 /** The preferences, as the background, the content script and the popup use them. */
-export type Preferences = z.infer<typeof storedPreferencesSchema>;
+export interface Preferences {
+  readonly isPaused: boolean;
+  readonly showsCountOnButton: boolean;
+  readonly marksPaidLinks: boolean;
+}
 
-/** Cleaning on, no count on the button. */
-export const defaultPreferences: Preferences = { isPaused: false, showsCountOnButton: false };
+/** Cleaning on, no count on the button, paid links marked. */
+export const defaultPreferences: Preferences = {
+  isPaused: false,
+  showsCountOnButton: false,
+  marksPaidLinks: true,
+};
 
 /**
  * Parse preferences read back from storage.
@@ -31,7 +42,14 @@ export const defaultPreferences: Preferences = { isPaused: false, showsCountOnBu
  */
 export function parsePreferences(storedValue: unknown): Preferences {
   const parseResult = storedPreferencesSchema.safeParse(storedValue);
-  return parseResult.success ? parseResult.data : defaultPreferences;
+  if (!parseResult.success) {
+    return defaultPreferences;
+  }
+  return {
+    isPaused: parseResult.data.isPaused,
+    showsCountOnButton: parseResult.data.showsCountOnButton,
+    marksPaidLinks: parseResult.data.marksPaidLinks ?? defaultPreferences.marksPaidLinks,
+  };
 }
 
 /** A stored running total read back: a whole number of zero or more, else zero. */
