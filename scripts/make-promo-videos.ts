@@ -38,6 +38,7 @@ import {
   type Filming,
   familyStageCss,
   film,
+  flownIn,
   pointerPath,
   pointerPresses,
   pointerSvg,
@@ -416,17 +417,12 @@ function animationsOf(cut: Cut): StageAnimation[] {
       animations.push({
         selector: "#fix-tracked",
         keyframes: [
-          { at: swapSeconds, opacity: 1 },
-          { at: swapSeconds + 0.2, opacity: 0 },
-        ],
-      });
-      animations.push({
-        selector: "#fix-clean",
-        keyframes: [
+          { at: swapSeconds - 0.001, opacity: 1 },
           { at: swapSeconds, opacity: 0 },
-          { at: swapSeconds + 0.25, opacity: 1 },
         ],
       });
+      // The clean address flies in where the cut one was.
+      animations.push(flownIn("#fix-clean", swapSeconds, "translateX(-120px) scale(1.08)"));
       animations.push({
         selector: "#fix-address",
         keyframes: [
