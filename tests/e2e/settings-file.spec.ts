@@ -105,6 +105,8 @@ test("[DR-03] the popup's foot has the family's links: settings, how it works, p
 }) => {
   const popup = await extensionContext.newPage();
   await popup.goto(`chrome-extension://${extensionIdOf(backgroundWorker)}/popup.html`);
+  // The popup draws itself after it reads storage: read the foot only once it is there.
+  await expect(popup.getByTestId("report-problem")).toBeVisible();
   const footTestIds = await popup
     .locator("footer > *")
     .evaluateAll((footItems) =>
