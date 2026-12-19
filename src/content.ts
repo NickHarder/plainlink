@@ -8,10 +8,13 @@
  * Links a page adds later are handled the moment they are pressed, focused or touched, before the
  * click. It does nothing on a site the user turned off, or anywhere while cleaning is paused. When
  * the user copies selected text with clean links, it hands the background the selection as the
- * page holds it, line breaks included. It sends nothing anywhere and reads
+ * page holds it, line breaks included. When a page adds to what the user copies (a "Read more at"
+ * trailer, invisible tracing characters), it puts the selection back on the clipboard
+ * (src/core/copy-additions.ts). It sends nothing anywhere and reads
  * nothing but the links themselves and the extension's settings.
  */
 
+import { textWithoutCopyAdditions } from "./core/copy-additions.ts";
 import { trimmedReferrerPolicy } from "./core/link-privacy.ts";
 import { parsePreferences, preferencesStorageKey } from "./core/preferences.ts";
 import { rewriteLink } from "./core/rewrite.ts";
@@ -108,6 +111,36 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
     void readWhetherThisSiteIsOff();
   }
 });
+
+/**
+ * Undo what the page added to a copy, once every handler of the page has run. Only a page that
+ * took the copy over (it prevented the browser's own) can have added anything; the browser's own
+ * copy is the selection. The rich copy goes too, since it carries the same addition: the paste is
+ * the selection as plain text.
+ */
+function undoCopyAdditions(event: ClipboardEvent): void {
+  const clipboardData = event.clipboardData;
+  if (isThisSiteOff || !event.defaultPrevented || clipboardData === null) {
+    return;
+  }
+  const selectedText = window.getSelection()?.toString() ?? "";
+  const restoredText = textWithoutCopyAdditions(clipboardData.getData("text/plain"), selectedText);
+  if (restoredText === undefined) {
+    return;
+  }
+  clipboardData.clearData();
+  clipboardData.setData("text/plain", restoredText);
+}
+
+// A listener added to the window while the copy is on its way down runs after every listener the
+// page put on the window, so it sees what the page's handlers left on the clipboard.
+window.addEventListener(
+  "copy",
+  () => {
+    window.addEventListener("copy", undoCopyAdditions, { once: true });
+  },
+  { capture: true },
+);
 
 // "Copy with clean links" asks the page for its selection: the menu's own copy of it has its line
 // breaks turned into spaces (DV-19). Only the extension itself may ask, and only for this.
