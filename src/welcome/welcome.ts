@@ -5,6 +5,7 @@
  */
 import { brandHeader } from "../brand-header.ts";
 import { ExtensionPageError } from "../errors.ts";
+import { privacyPolicyAddress, reportProblemAddress } from "../family-links.ts";
 import { type MessageKey, translate } from "../i18n/messages.ts";
 
 /** The suggested shortcut, shown to the user (src/manifest.ts `commands`). */
@@ -53,7 +54,24 @@ function renderWelcomePage(): void {
     translatedElement("h2", "welcomeBrokeHeading"),
     translatedElement("p", "welcomeBroke"),
     settingsButton,
+    welcomeFooter(),
   );
+}
+
+/** The family's foot on the welcome page: the privacy policy and where to report a problem. */
+function welcomeFooter(): HTMLElement {
+  const footer = document.createElement("footer");
+  for (const [messageKey, address, testId] of [
+    ["privacy", privacyPolicyAddress, "privacy-link"],
+    ["reportProblem", reportProblemAddress, "report-problem"],
+  ] as const) {
+    const link = translatedElement("a", messageKey, testId);
+    link.setAttribute("href", address);
+    link.setAttribute("target", "_blank");
+    link.setAttribute("rel", "noreferrer");
+    footer.append(link);
+  }
+  return footer;
 }
 
 renderWelcomePage();
