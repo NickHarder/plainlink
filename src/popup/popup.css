@@ -236,3 +236,40 @@ body.settings-page section {
   border: 1px solid var(--border);
   border-radius: 8px;
 }
+
+/* Paid Link: the page's mark, then how many paid links this page holds and who pays. */
+.paid-links {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 10px 0 4px;
+  padding: 8px 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.paid-links p {
+  margin: 0;
+}
+.paid-links [data-testid="paid-links-programs"] {
+  font-size: 12px;
+}
+.paid-pill {
+  flex: none;
+  margin-top: 1px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 14px;
+}
+@media (forced-colors: active) {
+  .paid-pill {
+    border: 1px solid CanvasText;
+  }
+}
+.nowrap {
+  white-space: nowrap;
+}

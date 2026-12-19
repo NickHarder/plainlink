@@ -33,6 +33,8 @@ share stay clean.
 - Skips redirect wrappers from Google, Facebook, Instagram and YouTube, straight to the real page.
 - Copies clean links from the right-click menu or with Alt+Shift+C, Amazon and AMP links included.
 - Shows what it removed on each tab, so you can see it working.
+- Marks links in reviews and "best of" lists that pay the writer a commission, so you know who
+  is paid for a pick. The link still works and the writer is still paid.
 - Turns off for any site that breaks, or keeps just the one parameter that site needs.
 - Works in English, Spanish, German and French.
 
@@ -47,7 +49,8 @@ after the Chrome release, on the branch `browsers/firefox-edge` (DV-20). The fiv
 the 440×280 promo tile and the 1400×560 marquee tile are in `store/` (`npm run store-images`),
 in the family's shared frames (`scripts/store-frames.ts`, the same file in Plot Armor, No Sale and Stand-In)
 and the brand guide's order: `screenshot-1-effect.png`, `screenshot-2-before-after.png`,
-`screenshot-3-popup.png`, `screenshot-4-control.png`, `screenshot-5-privacy.png`. Text is set in
+`screenshot-3-popup.png` (Paid Link: an invented review, `store/demo-review.html`, with its
+commission links marked and the popup naming who pays), `screenshot-4-control.png`, `screenshot-5-privacy.png`. Text is set in
 Inter from `store/fonts/` (SIL Open Font License). The tiles are full bleed in Plainlink's deep green; the marquee
 adds "An extension by Nick Harder", the family's endorser line. The promo videos, from
 `node scripts/make-promo-videos.ts`, open on the problem with the icon in the corner, cut the
@@ -70,8 +73,9 @@ Each block below is the text for one field of the Chrome Web Store dashboard's "
 tab, ready to paste. Chrome shows no field for content scripts; the host permission's answer covers
 the script that runs in every frame[^compliance].
 
-**Single purpose:** Plainlink removes tracking from links: it strips tracking parameters from web
-addresses before they load, skips redirect wrappers, and copies clean links on request.
+**Single purpose:** Plainlink shows and removes what links carry about you: it strips tracking
+parameters from web addresses before they load, skips redirect wrappers, copies clean links on
+request, and marks links that pay the writer a commission (affiliate links), without changing them.
 
 **Host permission justification (`<all_urls>`, and the content script in all frames):** Tracking
 parameters and redirect wrappers appear on links to any site, so the cleaning rules must apply to
@@ -79,7 +83,8 @@ every navigation; no shorter list of sites can know where a link will lead. The 
 on every page, including inside frames such as embedded posts and comment sections, because links
 in those frames carry the same tracking. It reads only the links themselves: it replaces a redirect
 wrapper with its real destination, removes the link's ping beacon, and limits the referrer to the
-site's origin. It reads no page text and sends nothing anywhere. The user can turn Plainlink off for
+site's origin, and puts a small "Paid" mark after a link whose address shows it pays the writer a
+commission. It reads no page text and sends nothing anywhere. The user can turn Plainlink off for
 any site from the popup.
 
 **`declarativeNetRequestWithHostAccess`:** Removes tracking parameters inside Chrome's network

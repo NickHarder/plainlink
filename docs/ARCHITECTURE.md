@@ -111,7 +111,7 @@ The owner locked these at kickoff[^plan]. None is reopened: the audit's evidence
 | Tally | `src/core/tally.ts` | Pure function | Adds a cleaning to a tab's record; trims it |
 | Background | `src/background.ts` | Service worker (Chrome), event page (Firefox) | Writes the ruleset; listens to `onBeforeRedirect`; the menu; the clipboard |
 | Offscreen document | `src/offscreen.html`, `src/offscreen.ts` | Chrome only | `execCommand("copy")` |
-| Content script | `src/content.ts` | Isolated world, every page | Rewrites wrapper `href`s |
+| Content script | `src/content.ts` | Isolated world, every page | Rewrites wrapper `href`s; puts Paid Link's marks after commission links (Phase 18), never changing them |
 | Popup | `src/popup/` | Extension page | The count, the list, the site's access, the off switch, kept parameters |
 | Manifest | `src/manifest.ts` | Build time | The Chrome manifest |
 | Build | `scripts/build.ts` | Build time | esbuild → `dist/`; `scripts/package.ts` → the Chrome Web Store zip |
@@ -284,10 +284,11 @@ copy they paste, shows the change first. `th` and `psc` stay: they choose a prod
 
 ### AD-12: Preferences are kept apart from the site settings; pausing writes no rule
 
-**Claim:** pause everywhere and the count on the button live under their own key in
+**Claim:** pause everywhere, the count on the button and Paid Link's marks live under their own key in
 `storage.local` (`src/core/preferences.ts`), parsed by their own schema. While paused the
 background writes an empty dynamic ruleset and the content script touches nothing, so nothing is
-cleaned anywhere and nothing needs undoing. The running total is one number beside them, counted
+cleaned anywhere and nothing needs undoing; Paid Link's marks are taken off open pages. A stored
+value from before Paid Link, without `marksPaidLinks`, keeps its other values and has the marks on. The running total is one number beside them, counted
 only for cleanings the core agrees with (AD-05). The count on the button is set again when a page
 finishes loading, since the browser resets a tab's button text when a navigation commits.
 **Evidence:** `tests/e2e/preferences.spec.ts`; the button spec failed 2 runs in 8 before the
