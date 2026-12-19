@@ -204,7 +204,7 @@ try {
     screenshotSizeInPixels,
     screenshotPage(
       fontFaceCss,
-      "Open every link without the tracking.",
+      "Open the link. Leave the tracker.",
       null,
       browserWindowHtml(addressBarText, storyPicture, popupPicture, iconDataUrl),
     ),
@@ -214,7 +214,7 @@ try {
     screenshotSizeInPixels,
     screenshotPage(
       fontFaceCss,
-      "Strip trackers before the page loads.",
+      "Your links stop talking about you.",
       "utm_source, fbclid, gclid and more, gone from the address bar.",
       linksBeforeAfterHtml(cleanUrl, 1000),
     ),
@@ -257,7 +257,11 @@ try {
   await writeFrame(
     "marquee-tile-1400x560.png",
     marqueeTileSizeInPixels,
-    marqueeTilePage(fontFaceCss, plainlink, linksBeforeAfterHtml(cleanUrl, 700)),
+    marqueeTilePage(
+      fontFaceCss,
+      plainlink,
+      `<div style="background:#fff;padding:30px 34px;border-radius:24px;box-shadow:0 24px 60px rgba(0,0,0,.28)">${linksBeforeAfterHtml(cleanUrl, 680)}</div>`,
+    ),
   );
 } finally {
   await framingBrowser.close();
