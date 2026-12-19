@@ -62,3 +62,33 @@ for (const colourScheme of ["light", "dark"] as const) {
     await welcomePage.close();
   });
 }
+
+test("[GR-01] a keyboard user keeps focus on the pause switch after pressing it", async ({
+  extensionContext,
+  backgroundWorker,
+}) => {
+  const popup = await extensionContext.newPage();
+  await popup.goto(`chrome-extension://${extensionIdOf(backgroundWorker)}/popup.html`);
+  await popup.getByTestId("pause-switch").focus();
+  await popup.keyboard.press("Enter");
+  await expect(popup.getByTestId("paused-notice")).toBeVisible();
+  await expect(popup.getByTestId("pause-switch")).toBeFocused();
+  await popup.keyboard.press("Enter");
+  await expect(popup.getByTestId("paused-notice")).toHaveCount(0);
+  await expect(popup.getByTestId("pause-switch")).toBeFocused();
+  await popup.close();
+});
+
+test("[GR-01] the welcome page ends with the privacy policy and a way to report a problem", async ({
+  extensionContext,
+  backgroundWorker,
+}) => {
+  const welcomePage = await extensionContext.newPage();
+  await welcomePage.goto(`chrome-extension://${extensionIdOf(backgroundWorker)}/welcome.html`);
+  await expect(welcomePage.getByTestId("privacy-link")).toHaveAttribute(
+    "href",
+    /plainlink\/privacy\.html$/,
+  );
+  await expect(welcomePage.getByTestId("report-problem")).toHaveAttribute("href", /#plainlink$/);
+  await welcomePage.close();
+});
