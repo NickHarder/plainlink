@@ -46,6 +46,7 @@ import {
   type StageAnimation,
   sceneShown,
   shownBetween,
+  shownOnCut,
   slammedIn,
   stageSize,
   stills,
@@ -368,7 +369,7 @@ function animationsOf(cut: Cut): StageAnimation[] {
     const at = (trailerOffsetSeconds: number): number => startSeconds + trailerOffsetSeconds * pace;
     animations.push(sceneShown(`#${sceneName}`, startSeconds, endSeconds, cut.totalSeconds));
     if (sceneName === "problem") {
-      animations.push(slammedIn("#problem-caption", at(0.05)));
+      animations.push(shownOnCut("#problem-caption", at(0)));
       const trackerIndexes = storyAddressParts.parameters.flatMap((part, partIndex) =>
         part.isTracker ? [partIndex] : [],
       );
@@ -441,8 +442,8 @@ function animationsOf(cut: Cut): StageAnimation[] {
       animations.push(poppedIn("#fix-chip", swapSeconds + 0.9));
     }
     if (sceneName === "share") {
-      animations.push(poppedIn("#share-caption", at(0.05)));
-      animations.push(poppedIn("#share-page", at(0.1), "translateX(-40px)"));
+      animations.push(shownOnCut("#share-caption", at(0)));
+      animations.push(shownOnCut("#share-page", at(0)));
       animations.push(poppedIn("#share-chat", at(0.2), "translateX(40px)"));
       const menuOpenSeconds = at(1.5);
       const clickSeconds = at(2.7);
@@ -496,7 +497,7 @@ function animationsOf(cut: Cut): StageAnimation[] {
       animations.push(poppedIn("#share-note", clickSeconds + 1.3));
     }
     if (sceneName === "control") {
-      animations.push(poppedIn("#control-caption", at(0.05)));
+      animations.push(shownOnCut("#control-caption", at(0)));
       animations.push(poppedIn("#control-caption-2", at(0.4)));
       animations.push(poppedIn("#control-sub", at(0.9)));
       const clickSeconds = at(3.2);
