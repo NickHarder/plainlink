@@ -42,6 +42,7 @@ import {
 } from "../core/settings-file.ts";
 import { parseTabTally, tallyStorageKey } from "../core/tally.ts";
 import { ExtensionPageError } from "../errors.ts";
+import { privacyPolicyAddress, reportProblemAddress } from "../family-links.ts";
 import { translate } from "../i18n/messages.ts";
 import { trackingRuleData } from "../rules/data.ts";
 
@@ -90,15 +91,6 @@ interface PopupActions {
   readonly setCountOnButton: (showsCountOnButton: boolean) => void;
   readonly importSettingsFrom: (fileText: string) => void;
 }
-
-/**
- * Where users report a link not cleaned or a site that broke: the public support page, since this
- * repository is private (docs/guides/maintenance.md).
- */
-const reportProblemAddress = "https://nickharder.github.io/plot-armor-site/support.html#plainlink";
-
-/** The privacy policy, published beside the support page (store/privacy.html, docs/store). */
-const privacyPolicyAddress = "https://nickharder.github.io/plot-armor-site/plainlink/privacy.html";
 
 /** The parameters the user added, each with a button to stop removing it, and a field to add one. */
 function customNamesSection(
@@ -392,6 +384,7 @@ function renderPopup(
   if (root === null) {
     throw new ExtensionPageError("popup.html has no #popup-root; rebuild the extension.");
   }
+  const focusedBefore = focusMarkOf(root);
   root.replaceChildren(
     brandHeader(isSettingsPage ? translate("settingsTitle") : translate("popupTitle")),
   );
@@ -408,6 +401,7 @@ function renderPopup(
       preferencesSection(preferences, lifetimeCount, popupActions),
       popupFooter(),
     );
+    restoreFocus(root, focusedBefore);
     return;
   }
   root.append(
@@ -417,6 +411,35 @@ function renderPopup(
     customNamesSection(siteSettings.customParameters, popupActions),
     settingsFileSection(popupActions),
   );
+  restoreFocus(root, focusedBefore);
+}
+
+/** Where focus sat before a re-render: the control's test id, else its place among the controls. */
+interface FocusMark {
+  readonly testId: string | undefined;
+  readonly index: number;
+}
+
+const focusableSelector = "button, a[href], input, select, textarea";
+
+/** Note which control has focus, so a re-render after a click does not drop it to the page. */
+function focusMarkOf(root: HTMLElement): FocusMark | undefined {
+  const focused = document.activeElement;
+  if (!(focused instanceof HTMLElement) || !root.contains(focused)) return undefined;
+  const controls = [...root.querySelectorAll<HTMLElement>(focusableSelector)];
+  return { testId: focused.dataset.testid, index: controls.indexOf(focused) };
+}
+
+/** Put focus back on the same control (or the one now in its place) after a re-render. */
+function restoreFocus(root: HTMLElement, focusMark: FocusMark | undefined): void {
+  if (focusMark === undefined) return;
+  const controls = [...root.querySelectorAll<HTMLElement>(focusableSelector)];
+  const sameControl =
+    focusMark.testId === undefined
+      ? undefined
+      : controls.find((control) => control.dataset.testid === focusMark.testId);
+  const target = sameControl ?? controls[Math.min(focusMark.index, controls.length - 1)];
+  target?.focus();
 }
 
 /** Render what concerns this tab, with its controls wired to the settings. */
