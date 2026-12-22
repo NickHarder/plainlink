@@ -1,5 +1,5 @@
 /**
- * The build: bundles the background, the content script, the popup, the offscreen document and
+ * The build: bundles the background, the content scripts, the popup, the offscreen document and
  * the welcome page with esbuild, copies their HTML and CSS and the icons, writes the translations
  * into `_locales/`, and writes the Chrome manifest, all into `dist/`. Run with `npm run build`.
  * Other browsers' builds live on the branch `browsers/firefox-edge` until after the Chrome release. It reads nothing from the
@@ -69,7 +69,7 @@ async function buildChromeExtension(extensionVersion: string): Promise<void> {
   await rm(outputDirectory, { recursive: true, force: true });
   await mkdir(outputDirectory, { recursive: true });
   await bundleScript("background", outputDirectory, "esm");
-  const pageScripts = ["content", "popup/popup", "welcome/welcome", "offscreen"];
+  const pageScripts = ["content", "scanner-guard", "popup/popup", "welcome/welcome", "offscreen"];
   for (const pageScript of pageScripts) {
     await bundleScript(pageScript, outputDirectory, "iife");
   }

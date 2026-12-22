@@ -203,3 +203,39 @@ test("[paid-link] the marks pass axe on the review page", async ({ extensionCont
   expect(axeResults.violations).toEqual([]);
   await page.close();
 });
+
+/** A video page's description laid out as YouTube's: every link goes through its own redirect. */
+const videoUrl = "https://www.youtube.com/watch?v=dQw4w9WgXcQ";
+const redirectTo = (target: string): string =>
+  `https://www.youtube.com/redirect?event=video_description&redir_token=abc&q=${encodeURIComponent(target)}&v=dQw4w9WgXcQ`.replaceAll(
+    "&",
+    "&amp;",
+  );
+const videoPage = `<!doctype html><html lang="en"><title>My desk setup</title>
+<div id="description"><span id="text">Everything on my desk:
+<a id="lamp" href="${redirectTo("https://amzn.to/3xYzAbC")}">https://amzn.to/3xYzAbC</a>
+<a id="chair" href="${redirectTo("https://www.amazon.com/dp/B0ABCDEFGH?tag=desk-20")}">https://www.amazon.com/dp/B0ABC...</a>
+<a id="site" href="${redirectTo("https://maker.example/about")}">https://maker.example/about</a>
+<a id="chapter" href="/watch?v=dQw4w9WgXcQ&amp;t=62s">1:02</a></span></div>`;
+
+test("[paid-link] a YouTube description's paid links are marked, and its marks go with them", async ({
+  extensionContext,
+}) => {
+  const page = await extensionContext.newPage();
+  await page.route("https://www.youtube.com/**", (route) =>
+    route.fulfill({ contentType: "text/html", body: videoPage }),
+  );
+  await page.goto(videoUrl);
+  await expect
+    .poll(() => marksByLink(page))
+    .toEqual({ lamp: "Amazon Associates", chair: "Amazon Associates" });
+  await expect(page.locator("#lamp")).toHaveAttribute("href", "https://amzn.to/3xYzAbC");
+  // The next video opens in the same page: the old links go, and a mark must not outlive its own.
+  await page.evaluate(() => {
+    for (const oldLink of document.querySelectorAll("#text a")) {
+      oldLink.remove();
+    }
+  });
+  await expect.poll(() => page.locator("plainlink-paid-mark").count()).toBe(0);
+  await page.close();
+});

@@ -18,6 +18,12 @@ import {
   withCleaningNoted,
 } from "./core/insistence.ts";
 import {
+  parseTrimmedFor,
+  productOfTrimmedReport,
+  reportResourceTypes,
+  trimmedForStorageKey,
+} from "./core/page-address.ts";
+import {
   lifetimeCleanedCountStorageKey,
   type Preferences,
   parseLifetimeCount,
@@ -40,6 +46,7 @@ import {
 } from "./core/tally.ts";
 import { ClipboardRefusedError } from "./errors.ts";
 import { translate } from "./i18n/messages.ts";
+import { addressCollectors } from "./rules/address-collectors.ts";
 import { trackingRuleData } from "./rules/data.ts";
 
 /** The menu item's id. */
@@ -60,13 +67,41 @@ async function readPreferences(): Promise<Preferences> {
   return parsePreferences(storedItems[preferencesStorageKey]);
 }
 
+/**
+ * Leave out any rule whose pattern this browser refuses, as too large for its memory limit: it
+ * would refuse every other rule with it, and nothing would be cleaned.
+ */
+async function withoutRefusedPatterns(
+  dynamicRules: readonly chrome.declarativeNetRequest.Rule[],
+): Promise<chrome.declarativeNetRequest.Rule[]> {
+  const checkedRules = await Promise.all(
+    dynamicRules.map(async (dynamicRule) => {
+      const { regexFilter } = dynamicRule.condition;
+      if (regexFilter === undefined) {
+        return dynamicRule;
+      }
+      const { isSupported, reason } = await chrome.declarativeNetRequest.isRegexSupported({
+        regex: regexFilter,
+        requireCapturing: dynamicRule.action.redirect?.regexSubstitution !== undefined,
+      });
+      if (!isSupported) {
+        console.error(`Plainlink: rule ${dynamicRule.id} was refused: ${reason}`);
+      }
+      return isSupported ? dynamicRule : undefined;
+    }),
+  );
+  return checkedRules.filter((checkedRule) => checkedRule !== undefined);
+}
+
 /** Replace every dynamic rule with the ones the bundled data and the stored settings describe. */
 async function writeDynamicRules(): Promise<void> {
   const siteSettings = await readSiteSettings();
   const preferences = await readPreferences();
   const existingRules = await chrome.declarativeNetRequest.getDynamicRules();
   const existingRuleIds = existingRules.map((existingRule) => existingRule.id);
-  const dynamicRules = buildDynamicRules(trackingRuleData, siteSettings, preferences);
+  const dynamicRules = await withoutRefusedPatterns(
+    buildDynamicRules(trackingRuleData, siteSettings, preferences),
+  );
   await chrome.declarativeNetRequest.updateDynamicRules({
     removeRuleIds: existingRuleIds,
     addRules: dynamicRules,
@@ -210,10 +245,27 @@ async function takeBackCleanings(tabId: number, cleaningCount: number): Promise<
   await refreshCountBadge(tabId);
 }
 
-/** Forget a closed tab: its tally, and any site let through in it. */
+/** Note, for the popup, whose report had the page's address trimmed in a tab (AD-16). */
+async function recordTrimmedReport(tabId: number, url: string, redirectUrl: string): Promise<void> {
+  const product = productOfTrimmedReport(url, redirectUrl);
+  if (product === undefined) {
+    return;
+  }
+  const storageKey = trimmedForStorageKey(tabId);
+  const storedItems = await chrome.storage.session.get(storageKey);
+  const products = parseTrimmedFor(storedItems[storageKey]);
+  if (!products.includes(product)) {
+    await chrome.storage.session.set({ [storageKey]: [...products, product] });
+  }
+}
+
+/** Forget a closed tab: its tally, the products in it, and any site let through in it. */
 async function forgetTab(closedTabId: number): Promise<void> {
   repeatedCleaningByTab.delete(closedTabId);
-  await chrome.storage.session.remove(tallyStorageKey(closedTabId));
+  await chrome.storage.session.remove([
+    tallyStorageKey(closedTabId),
+    trimmedForStorageKey(closedTabId),
+  ]);
   const removeRuleIds = ruleIdsOfTab(
     await chrome.declarativeNetRequest.getSessionRules(),
     closedTabId,
@@ -612,6 +664,24 @@ chrome.webRequest.onBeforeRedirect.addListener(
       });
   },
   { urls: ["<all_urls>"], types: ["main_frame", "sub_frame"] },
+);
+
+// Only the reports the trimming rules can redirect, so nothing else wakes this worker.
+chrome.webRequest.onBeforeRedirect.addListener(
+  ({ tabId, url, redirectUrl }) => {
+    if (tabId < 0) {
+      return;
+    }
+    pendingTallyWrite = pendingTallyWrite
+      .then(() => recordTrimmedReport(tabId, url, redirectUrl))
+      .catch((tallyError: unknown) => {
+        console.error("Plainlink: noting a trimmed report failed", tallyError);
+      });
+  },
+  {
+    urls: addressCollectors.flatMap(({ hosts }) => hosts.map((host) => `*://*.${host}/*`)),
+    types: [...reportResourceTypes],
+  },
 );
 
 // The browser resets a tab's button text when a navigation commits, after the count was set from

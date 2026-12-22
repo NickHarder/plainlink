@@ -6,6 +6,7 @@
  * removes a commission (docs/PLAN.md, Phase 18).
  */
 import { type AffiliateProgram, affiliatePrograms } from "../rules/affiliate-programs.ts";
+import { isHostOrSubdomainOf } from "./link-hosts.ts";
 import { wrapperTargetOf } from "./unwrap.ts";
 
 /** An absolute http(s) URL, parsed, or `undefined`. */
@@ -15,18 +16,6 @@ function parsedWebUrl(candidateUrl: string): URL | undefined {
   }
   const parsedUrl = new URL(candidateUrl);
   return parsedUrl.protocol === "http:" || parsedUrl.protocol === "https:" ? parsedUrl : undefined;
-}
-
-/**
- * Whether a hostname is a listed host or a subdomain of it, at a label boundary.
- *
- * @param hostname - The link's hostname, lower case as `URL` gives it.
- * @param listedHosts - The program's hosts.
- */
-export function isHostOrSubdomainOf(hostname: string, listedHosts: readonly string[]): boolean {
-  return listedHosts.some(
-    (listedHost) => hostname === listedHost || hostname.endsWith(`.${listedHost}`),
-  );
 }
 
 /** The program a parsed link belongs to, or `undefined`. */
@@ -85,7 +74,8 @@ export function paidProgramOfLink(
   linkFacts: LinkFacts,
   sponsoredLabel: string,
 ): string | undefined {
-  const destination = parsedWebUrl(linkFacts.url);
+  // Some sites send links to other sites through a redirect of their own, as YouTube does.
+  const destination = parsedWebUrl(wrapperTargetOf(linkFacts.url, false) ?? linkFacts.url);
   if (destination === undefined) {
     return undefined;
   }
