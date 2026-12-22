@@ -17,7 +17,12 @@ import {
   preferencesStorageKey,
 } from "./core/preferences.ts";
 import { rewriteLink } from "./core/rewrite.ts";
-import { parseSiteSettings, type SiteSettings, siteSettingsStorageKey } from "./core/settings.ts";
+import {
+  isSiteOff,
+  parseSiteSettings,
+  type SiteSettings,
+  siteSettingsStorageKey,
+} from "./core/settings.ts";
 import {
   parseTabTally,
   recordRedirect,
@@ -86,6 +91,54 @@ async function recordRedirectForTab(
     await chrome.storage.local.set({ [lifetimeCleanedCountStorageKey]: lifetimeCount + 1 });
     await refreshCountBadge(tabId);
   }
+}
+
+/** The last cleaning counted after a server's redirect, in case the browser reports it as well. */
+let countedAfterRedirect = "";
+
+/**
+ * Count the cleaning of an address a server redirected to. The browser removes its trackers before
+ * asking for it, as from any address, but reports only the server's redirect: that is how nearly
+ * every link in a newsletter or an ad arrives. What it removed is what the core would, on a site
+ * Plainlink may run on that is not turned off, nor framed in one that is.
+ */
+async function recordCleaningAfterRedirect(
+  redirectDetails: chrome.webRequest.OnBeforeRedirectDetails,
+): Promise<void> {
+  const { redirectUrl, requestId, tabId } = redirectDetails;
+  if (!URL.canParse(redirectUrl)) {
+    return;
+  }
+  const siteSettings = await readSiteSettings();
+  const cleanedTarget = cleanForSite(redirectUrl, trackingRuleData, siteSettings);
+  if (cleanedTarget.removed.length === 0) {
+    return;
+  }
+  const { hostname, origin } = new URL(redirectUrl);
+  const framingHostname =
+    redirectDetails.type === "sub_frame" && URL.canParse(redirectDetails.initiator ?? "")
+      ? new URL(redirectDetails.initiator ?? "").hostname
+      : hostname;
+  const isLeftAlone =
+    (await readPreferences()).isPaused ||
+    isSiteOff(siteSettings, hostname) ||
+    isSiteOff(siteSettings, framingHostname) ||
+    !(await chrome.permissions.contains({ origins: [`${origin}/*`] }));
+  if (!isLeftAlone) {
+    countedAfterRedirect = `${requestId} ${redirectUrl}`;
+    await recordRedirectForTab(tabId, redirectUrl, cleanedTarget.url);
+  }
+}
+
+/** Count what one redirect says was cleaned: by the browser's own redirect, or after a server's. */
+async function recordRedirectEvent(
+  redirectDetails: chrome.webRequest.OnBeforeRedirectDetails,
+): Promise<void> {
+  const { redirectUrl, requestId, tabId, url } = redirectDetails;
+  if (`${requestId} ${url}` !== countedAfterRedirect) {
+    await recordRedirectForTab(tabId, url, redirectUrl);
+  }
+  await recordCleaningAfterRedirect(redirectDetails);
 }
 
 /**
@@ -457,13 +510,7 @@ chrome.webRequest.onBeforeRedirect.addListener(
       return;
     }
     pendingTallyWrite = pendingTallyWrite
-      .then(() =>
-        recordRedirectForTab(
-          redirectDetails.tabId,
-          redirectDetails.url,
-          redirectDetails.redirectUrl,
-        ),
-      )
+      .then(() => recordRedirectEvent(redirectDetails))
       .catch((tallyError: unknown) => {
         console.error("Plainlink: a tally write failed", tallyError);
       });

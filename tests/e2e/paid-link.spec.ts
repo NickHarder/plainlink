@@ -109,6 +109,33 @@ test("[paid-link] a link the page adds later is marked too", async ({ extensionC
   await page.close();
 });
 
+test("[paid-link] a page that draws itself again at every mark is soon left without marks", async ({
+  extensionContext,
+}) => {
+  const page = await openBestOfPage(extensionContext);
+  await page.evaluate(() => {
+    const list = document.querySelector("ol");
+    if (list === null) {
+      return;
+    }
+    const listHtml = `<li><a href="https://www.amazon.com/dp/B0ABCDEFGH?tag=bestpicks-20">Buy</a></li>`;
+    list.innerHTML = listHtml;
+    new MutationObserver(() => {
+      if (list.querySelector("plainlink-paid-mark") !== null) {
+        list.dataset.redrawCount = String(Number(list.dataset.redrawCount ?? "0") + 1);
+        list.innerHTML = listHtml;
+      }
+    }).observe(list, { childList: true, subtree: true });
+  });
+  const redrawCount = () =>
+    page.evaluate(() => Number(document.querySelector("ol")?.dataset.redrawCount ?? "0"));
+  await expect.poll(redrawCount).toBeGreaterThanOrEqual(3);
+  // A few refused marks, then it lets the page be: without the limit, one every 50 ms.
+  await page.waitForTimeout(1_500);
+  expect(await redrawCount()).toBeLessThanOrEqual(5);
+  await page.close();
+});
+
 test("[paid-link] pausing or turning the marks off takes them off open pages", async ({
   extensionContext,
   backgroundWorker,
