@@ -28,7 +28,7 @@ test("[DR-02] installing opens the welcome page, which explains the access it as
   const examplePagePromise = extensionContext.waitForEvent("page");
   await welcomePage.getByTestId("try-link").click();
   const examplePage = await examplePagePromise;
-  await examplePage.waitForURL("https://nickharder.github.io/plot-armor-site/");
+  await examplePage.waitForURL("https://nickharder.github.io/Nick-s-extensions/");
   await examplePage.close();
 });
 
