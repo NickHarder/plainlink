@@ -31,7 +31,7 @@ const allowedAddresses: ReadonlySet<string> = new Set([
   "https://",
   "http://*/*",
   "https://*/*",
-  "https://nickharder.github.io/plot-armor-site/",
+  "https://nickharder.github.io/Nick-s-extensions/",
   "https://nickharder.github.io/plot-armor-site/support.html#plainlink",
   "https://nickharder.github.io/plot-armor-site/plainlink/privacy.html",
 ]);
