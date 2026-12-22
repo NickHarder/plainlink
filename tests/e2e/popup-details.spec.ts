@@ -78,6 +78,31 @@ test("[DR-04] the copy button says how it went, keeps the focus, and copies agai
   await page.close();
 });
 
+test("[DR-04] with the popup open, the copy button follows the tab to its next page", async ({
+  extensionContext,
+  backgroundWorker,
+}) => {
+  await extensionContext.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const page = await extensionContext.newPage();
+  await page.goto("https://copy-next.example/a?id=1");
+  const popup = await popupFor(
+    extensionContext,
+    backgroundWorker,
+    "https://copy-next.example/a?id=1",
+  );
+  const copyButton = popup.getByTestId("copy-page-link");
+  await expect(copyButton).toBeVisible();
+  await page.goto("https://copy-next.example/b?id=2");
+  await expect(async () => {
+    await copyButton.click();
+    expect(await popup.evaluate(() => navigator.clipboard.readText())).toBe(
+      "https://copy-next.example/b?id=2",
+    );
+  }).toPass({ timeout: 5_000 });
+  await popup.close();
+  await page.close();
+});
+
 test("[DR-03] turning off www.shop.example turns off the whole site, and says to reopen the link", async ({
   extensionContext,
   backgroundWorker,
@@ -171,6 +196,39 @@ test("[DR-03] nothing in the popup runs past its edge, with a name kept on a sit
     ),
   );
   expect(isWiderThanItself).toBe(false);
+  await popup.close();
+  await page.close();
+});
+
+test("[DR-03] a site that redirects without end can be turned off from the browser's error page", async ({
+  extensionContext,
+  backgroundWorker,
+}) => {
+  const page = await extensionContext.newPage();
+  // The site adds its tracker to every address without one, so removing it never ends.
+  await expect(page.goto("https://loop.example/p")).rejects.toThrow("ERR_TOO_MANY_REDIRECTS");
+  // The error page takes the tab over a moment after the load fails.
+  await expect
+    .poll(() =>
+      backgroundWorker.evaluate(
+        async () => (await chrome.tabs.query({ url: "*://loop.example/*" })).length,
+      ),
+    )
+    .toBe(1);
+  const popup = await popupFor(
+    extensionContext,
+    backgroundWorker,
+    "https://loop.example/p?utm_source=loop",
+  );
+  await expect(popup.getByTestId("stuck")).toContainText("loop.example puts its tracker back");
+  await popup.getByRole("button", { name: "Turn off for loop.example" }).click();
+  await expect(popup.getByTestId("site-off")).toBeVisible();
+  await expect
+    .poll(async () => {
+      await page.goto("https://loop.example/p").catch(() => undefined);
+      return page.url();
+    })
+    .toBe("https://loop.example/p?utm_source=loop");
   await popup.close();
   await page.close();
 });

@@ -1,7 +1,12 @@
 /** EC-07: the per-tab tally counts a cleaning only when the browser's redirect agrees with the core. */
 import { describe, expect, it } from "vitest";
 
-import { emptyTabTally, maximumCleaningsKept, recordRedirect } from "../../src/core/tally.ts";
+import {
+  emptyTabTally,
+  isCircling,
+  maximumCleaningsKept,
+  recordRedirect,
+} from "../../src/core/tally.ts";
 import { trackingRuleData } from "../../src/rules/data.ts";
 
 const atMilliseconds = 1_000;
@@ -56,5 +61,29 @@ describe("recordRedirect", () => {
     // The count keeps growing past the list's cap: the button shows every cleaning on the tab.
     expect(fullTally.cleanedLinkCount).toBe(maximumCleaningsKept + 5);
     expect(fullTally.cleanings.at(-1)?.atMilliseconds).toBe(maximumCleaningsKept + 4);
+  });
+});
+
+describe("isCircling", () => {
+  /** A tally of cleanings on these hosts, each so long after the one before. */
+  const tallyOf = (hosts: readonly string[], millisecondsApart: number) => ({
+    cleanings: hosts.map((host, index) => ({
+      host,
+      removed: ["utm_source"],
+      atMilliseconds: index * millisecondsApart,
+    })),
+    cleanedLinkCount: hosts.length,
+  });
+  const loopHosts = Array.from({ length: 10 }, () => "loop.example");
+
+  it("[DR-03] sees a site that puts its tracker back each time", () => {
+    expect(isCircling(tallyOf(loopHosts, 20), "loop.example")).toBe(true);
+  });
+
+  it("[DR-03] does not take a person opening links for one", () => {
+    expect(isCircling(tallyOf(loopHosts, 3_000), "loop.example")).toBe(false);
+    expect(isCircling(tallyOf(loopHosts.slice(0, 7), 20), "loop.example")).toBe(false);
+    expect(isCircling(tallyOf([...loopHosts, "next.example"], 20), "next.example")).toBe(false);
+    expect(isCircling(emptyTabTally, "loop.example")).toBe(false);
   });
 });

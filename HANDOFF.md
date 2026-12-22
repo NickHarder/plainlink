@@ -3,7 +3,7 @@
 If you are picking this work up, human or model: read this file top to bottom first. The `handoff` skill
 refreshes it; it describes the current state.
 
-Last updated: 2026-12-22, after round 2 of the refinement before the store (`docs/log.md`). Chrome
+Last updated: 2026-12-22, after round 3 of the refinement before the store (`docs/log.md`). Chrome
 only until the release (DV-20): every other browser waits on the branch `browsers/firefox-edge`.
 
 ## Where things stand
@@ -27,7 +27,7 @@ only until the release (DV-20): every other browser waits on the branch `browser
 | Phases 9 to 12 | Done: maintenance setup, own parameters, settings file, Amazon and AMP links, current page's link by Alt+Shift+L; Firefox for Android on `browsers/firefox-edge` | `make gate` |
 | Phases 13 to 17 | Done: more trackers and wrappers, total, pause, count on button, settings page with Test a link, copy selection, welcome page, es/de/fr, axe in CI, store images; Edge notes on `browsers/firefox-edge` | `make gate` |
 | Phase 18, Paid Link | Done: a Paid mark after commission links, the popup's count of who pays, a settings switch; store screenshot 3 shows it | `make gate` |
-| Refinement before the store | Rounds 1 (links, privacy, speed) and 2 (popup, settings, welcome) done; round 3 (fresh review) and the store material follow | `docs/log.md`, 2026-12-22 |
+| Refinement before the store | Rounds 1 (links, privacy, speed), 2 (popup, settings, welcome) and 3 (fresh review) done; store images, videos and listing match | `docs/log.md`, 2026-12-22 |
 | Phase 7, stores | Chrome Web Store ready to submit but for the owner's part: `npm run package` writes the zip; listing and privacy drafts in `docs/store/`; icons and store images done | `npm run package` |
 
 ## Open, for the owner

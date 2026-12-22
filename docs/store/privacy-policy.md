@@ -32,12 +32,14 @@ holds any way to reach the network[^no-network].
 | The sites you turned off, and the parameters you chose to keep on a site | To honour your choice | The browser's local storage, on this computer; not synced to an account | Until you change them or remove the extension |
 | The parameter names you add to remove everywhere | To remove them | The browser's local storage, on this computer; not synced | Until you remove them or the extension |
 | How many links were cleaned since you installed it, a single number | To show you the total in the popup | The browser's local storage, on this computer | Until you remove the extension |
-| Whether cleaning is paused, and whether the toolbar button shows a count | To honour your choice | The browser's local storage, on this computer | Until you change them |
+| Whether cleaning is paused, whether the toolbar button shows a count and whether paid links are marked | To honour your choice | The browser's local storage, on this computer | Until you change them |
 | A settings file you export | To move your settings to another machine | Wherever you save it; the extension never reads it again unless you import it | As long as you keep it |
+| The links on a page you open | To skip redirect wrappers, drop click beacons and mark links that pay a commission | In the browser, as the page is shown | Not kept |
+| Text you copy, on a page that adds its own line or link to it | To put back what you selected | Your clipboard | Until you copy something else |
 | A link, the page, or text you select, that you choose to copy clean | To put the clean link on your clipboard | Your clipboard | Until you copy something else |
 
 The Chrome Web Store counts web addresses as "web browsing activity" even when they are handled
-only on the device[^compliance], so Plainlink declares it: handled locally, for the single
+only on the device[^compliance], so Plainlink declares it, with "website content" for the links and copied text: handled in the browser, for the single
 purpose above, never transmitted, never sold, never used for anything else.
 
 ## Who to contact

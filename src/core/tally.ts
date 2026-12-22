@@ -73,6 +73,31 @@ export function recordRedirect(
   };
 }
 
+/** This many cleanings on one site, this close together, are one address going round in circles. */
+const circlingCleaningCount = 8;
+const circlingMilliseconds = 10_000;
+
+/**
+ * Say whether a site puts its tracker back each time it is removed: the browser then gives up with
+ * "redirected you too many times", and the page loads only with the site turned off.
+ *
+ * @param tabTally - The tab's tally.
+ * @param siteHost - The host of the address the tab is on.
+ * @returns True when the tab's newest cleanings are that site's, one straight after another.
+ */
+export function isCircling(tabTally: TabTally, siteHost: string): boolean {
+  const newestCleanings = tabTally.cleanings.slice(-circlingCleaningCount);
+  const [firstCleaning] = newestCleanings;
+  const lastCleaning = newestCleanings.at(-1);
+  return (
+    newestCleanings.length === circlingCleaningCount &&
+    firstCleaning !== undefined &&
+    lastCleaning !== undefined &&
+    newestCleanings.every((cleaning) => cleaning.host === siteHost) &&
+    lastCleaning.atMilliseconds - firstCleaning.atMilliseconds < circlingMilliseconds
+  );
+}
+
 /** Read a stored tally back, keeping only well-formed cleanings. */
 export function parseTabTally(storedValue: unknown): TabTally {
   if (typeof storedValue !== "object" || storedValue === null || !("cleanings" in storedValue)) {

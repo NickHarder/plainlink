@@ -41,6 +41,9 @@ test("[DR-03] a site turned off in the popup is left alone, another site is stil
   await page.goto(otherSiteTrackedUrl);
   expect(receivedFor(recordingServer, otherSiteTrackedUrl)).toEqual(["/story?id=7"]);
 
+  // The popup follows its tab, so the tab goes back to the site before it is turned on again.
+  await page.goto("https://breaks.example/app?id=7");
+  await expect(popup.getByTestId("site-off")).toBeVisible();
   await popup.getByTestId("site-switch").click();
   await waitForSiteOffRule(backgroundWorker, "breaks.example", false);
   recordingServer.receivedRequests.length = 0;
