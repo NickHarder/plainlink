@@ -2,8 +2,8 @@
  * Takes the pictures the promo videos show, from the real, built extension (`dist/`), in
  * Playwright's Chromium: an invented news story opened from a tracked link, with and without
  * Plainlink (the address each browser ends on is read from the browser, not written here), and
- * the popup on that story's tab before and after "Turn off for" is pressed. Every host resolves to
- * a local server, so nothing reaches the network. `scripts/make-promo-videos.ts` frames them.
+ * the popup on that story's tab, with where each removed name is on it. Every host resolves to a
+ * local server, so nothing reaches the network. `scripts/make-promo-videos.ts` frames them.
  */
 import http from "node:http";
 import type { AddressInfo } from "node:net";
@@ -48,19 +48,20 @@ export interface PromoShots {
   readonly addressWithoutPlainlink: string;
   /** Where a browser with Plainlink ends up. */
   readonly addressWithPlainlink: string;
-  /** The popup on the story's tab, and the same popup once "Turn off for" was pressed. */
-  readonly popupOn: Buffer;
-  readonly popupOff: Buffer;
-  /** The middle of the "Turn off for" button, in the popup picture's CSS pixels. */
-  readonly siteSwitchCentre: { readonly x: number; readonly y: number };
-  /** The middle of the list of removed names, down the popup picture, in CSS pixels. */
-  readonly removedNamesMiddle: number;
+  /** The popup on the story's tab. */
+  readonly popup: Buffer;
+  /** Each removed name's row on the popup picture, top to bottom, in its CSS pixels. */
+  readonly removedNameRows: readonly { readonly top: number; readonly height: number }[];
   /** The popup's width and height, in CSS pixels. */
   readonly popupSize: { readonly width: number; readonly height: number };
 }
 
 /** Opens Chromium with every host on the local story server, with or without Plainlink. */
-async function openBrowser(serverPort: number, withExtension: boolean): Promise<BrowserContext> {
+async function openBrowser(
+  serverPort: number,
+  withExtension: boolean,
+  deviceScaleFactor: number,
+): Promise<BrowserContext> {
   const extensionArguments = withExtension
     ? [
         `--disable-extensions-except=${builtExtensionDirectory}`,
@@ -70,7 +71,7 @@ async function openBrowser(serverPort: number, withExtension: boolean): Promise<
   return chromium.launchPersistentContext("", {
     channel: "chromium",
     headless: true,
-    deviceScaleFactor: 2,
+    deviceScaleFactor,
     ignoreHTTPSErrors: true,
     args: [
       ...extensionArguments,
@@ -96,14 +97,15 @@ export async function takePromoShots(): Promise<PromoShots> {
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   const serverPort = (server.address() as AddressInfo).port;
   try {
-    const plainBrowser = await openBrowser(serverPort, false);
+    const plainBrowser = await openBrowser(serverPort, false, 2);
     const plainPage = await plainBrowser.newPage();
     await plainPage.setViewportSize({ width: 1000, height: 520 });
     const addressWithoutPlainlink = await openAndReadAddress(plainPage, promoTrackedUrl);
     const storyPage = await plainPage.screenshot();
     await plainBrowser.close();
 
-    const extensionBrowser = await openBrowser(serverPort, true);
+    // The popup is shown close up, so its picture is taken larger.
+    const extensionBrowser = await openBrowser(serverPort, true, 4);
     try {
       const [runningWorker] = extensionBrowser.serviceWorkers();
       const backgroundWorker =
@@ -121,28 +123,21 @@ export async function takePromoShots(): Promise<PromoShots> {
       await popup.goto(`${extensionOrigin}/popup.html?tab=${tabId}`);
       await popup.getByTestId("cleaned-link-count").waitFor();
       const popupBox = await popup.locator("main").boundingBox();
-      const switchBox = await popup.getByTestId("site-switch").boundingBox();
-      const namesBox = await popup.locator("ul").first().boundingBox();
-      if (popupBox === null || switchBox === null || namesBox === null) {
-        throw new Error("promo-shots: the popup has no main, no site switch or no removed names");
+      const rowBoxes = await Promise.all(
+        (await popup.locator("ul").first().locator("li").all()).map((row) => row.boundingBox()),
+      );
+      if (popupBox === null || rowBoxes.length === 0) {
+        throw new Error("promo-shots: the popup has no main or no removed names");
       }
-      const popupOn = await popup.locator("main").screenshot();
-      await popup.getByTestId("site-switch").click();
-      await popup.getByTestId("site-off").waitFor();
-      await popup.mouse.move(0, 0);
-      await popup.waitForTimeout(200);
-      const popupOff = await popup.locator("main").screenshot();
+      const popupPicture = await popup.locator("main").screenshot();
       return {
         storyPage,
         addressWithoutPlainlink,
         addressWithPlainlink,
-        popupOn,
-        popupOff,
-        siteSwitchCentre: {
-          x: switchBox.x - popupBox.x + switchBox.width / 2,
-          y: switchBox.y - popupBox.y + switchBox.height / 2,
-        },
-        removedNamesMiddle: namesBox.y - popupBox.y + namesBox.height / 2,
+        popup: popupPicture,
+        removedNameRows: rowBoxes.flatMap((rowBox) =>
+          rowBox === null ? [] : [{ top: rowBox.y - popupBox.y, height: rowBox.height }],
+        ),
         popupSize: { width: popupBox.width, height: popupBox.height },
       };
     } finally {

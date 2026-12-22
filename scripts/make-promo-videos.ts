@@ -5,18 +5,18 @@
  * first frame, the subtract stroke and its sting, the shared end card):
  *
  * - `promo-trailer.mp4`: 30 seconds, 1920x1080, with music (`scripts/promo-music.ts`), for the
- *   listing's YouTube video: a newsletter link in the address bar, each tracker lit and said in
- *   plain words ("This link talks about you."); the subtract, which sweeps the trackers away and
- *   leaves the clean address; "Copy clean link" from the right-click menu; the popup listing what
- *   it removed, and the site turned off; the end card.
+ *   listing's YouTube video: a newsletter link's address alone, large, each tracker lit and said in
+ *   plain words ("This link talks about you."); the subtract, which leaves the short address at the
+ *   same size in the same place; "Copy clean link" from the right-click menu and the message it is
+ *   pasted into, both close up; the popup's list of what it removed and whose each was; the end card.
  * - `promo-video.mp4`: 15 seconds, 1280x720, with music, for X and LinkedIn: the trackers, the
  *   subtract, the end card.
  * - `promo-short.mp4`: the same 15 seconds upright, 1080x1920, for Shorts, Reels and TikTok.
  *
  * Every picture of the extension is the real extension, built from this repository, in
  * Playwright's Chromium (`scripts/promo-shots.ts`), on an invented news story; the address each
- * browser ends on is read from the browser. The address bar, the menu and the chat around them
- * are drawn. Run after `npm run build`:
+ * browser ends on is read from the browser, and shown as Chrome shows it, without `https://www.`.
+ * The address field, the menu and the chat are drawn. Run after `npm run build`:
  *
  *     node scripts/make-promo-videos.ts [--stills <directory>]
  *
@@ -46,7 +46,6 @@ import {
   poppedIn,
   type StageAnimation,
   sceneShown,
-  shownBetween,
   shownOnCut,
   slammedIn,
   stageSize,
@@ -92,8 +91,8 @@ const trailerCut: Cut = {
   sceneSeconds: {
     problem: [0, 6],
     fix: [6, 11],
-    share: [11, 18],
-    control: [18, 25],
+    share: [11, 19],
+    control: [19, 25],
     close: [25, 30],
   },
 };
@@ -124,13 +123,18 @@ interface AddressParts {
   readonly parameters: readonly { readonly text: string; readonly isTracker: boolean }[];
 }
 
+/** An address as Chrome's address bar shows it: without its scheme and `www.`. */
+function asShownInAddressBar(address: string): string {
+  return address.replace(/^https:\/\/(www\.)?/, "");
+}
+
 /** Splits the tracked address by what the cleaned one kept, so the trackers can be shown apart. */
 function addressPartsOf(trackedAddress: string, cleanedAddress: string): AddressParts {
   const trackedUrl = new URL(trackedAddress);
   const keptNames = new Set(new URL(cleanedAddress).searchParams.keys());
   const parameterPairs = [...trackedUrl.searchParams.entries()];
   return {
-    base: `${trackedUrl.origin}${trackedUrl.pathname}?`,
+    base: asShownInAddressBar(`${trackedUrl.origin}${trackedUrl.pathname}?`),
     parameters: parameterPairs.map(([name, value], pairIndex) => ({
       text: `${name}=${value}${pairIndex < parameterPairs.length - 1 ? "&" : ""}`,
       isTracker: !keptNames.has(name),
@@ -192,39 +196,66 @@ function trackedAddressMarkup(parts: AddressParts, idPrefix: string): string {
   return `${escaped(parts.base)}${parameterMarkup}`;
 }
 
-/** The browser window around the story: its address field, drawn, and the real page below. */
-function browserWindow(idPrefix: string, withCleanAddress: boolean, upright: boolean): string {
+/** The address alone, large: the tracked one, and in the fix scene the clean one over it. */
+function addressField(idPrefix: string, withCleanAddress: boolean): string {
   const cleanLayer = withCleanAddress
-    ? `<div class="address-text clean" id="${idPrefix}-clean">${escaped(shots.addressWithPlainlink)}</div>`
+    ? `<div class="address-text clean" id="${idPrefix}-clean">${escaped(asShownInAddressBar(shots.addressWithPlainlink))}</div>`
     : "";
-  return `<div class="window browser${upright ? " upright" : ""}" id="${idPrefix}-window">
-    <div class="toolbar"><span class="dots"><i></i><i></i><i></i></span>
-      <div class="address" id="${idPrefix}-address">
-        <div class="address-text" id="${idPrefix}-tracked">${trackedAddressMarkup(storyAddressParts, idPrefix)}</div>
-        ${cleanLayer}
-      </div></div>
-    <img class="page" src="${dataAddressOf(shots.storyPage, "image/png")}" alt="">
+  return `<div class="address" id="${idPrefix}-address">
+    <div class="address-text" id="${idPrefix}-tracked">${trackedAddressMarkup(storyAddressParts, idPrefix)}</div>
+    ${cleanLayer}
   </div>`;
 }
 
-/** The popup's picture height, in CSS pixels, and the scale it is shown at. */
-const popupScale = Math.min(600 / shots.popupSize.height, 1.15);
-const popupPlace = {
-  left: 1280 - 150 - shots.popupSize.width * popupScale,
-  top: 380 - (shots.popupSize.height * popupScale) / 2,
-};
-const siteSwitchOnStage = {
-  x: popupPlace.left + shots.siteSwitchCentre.x * popupScale,
-  y: popupPlace.top + shots.siteSwitchCentre.y * popupScale,
+/** The address field on each stage: its place, its type, and its height long and clean. */
+const addressPlaces = {
+  wide: {
+    left: 70,
+    top: 140,
+    width: 1140,
+    fontSize: 36,
+    lineHeight: 58,
+    longLines: 3,
+    cleanLines: 1,
+  },
+  upright: {
+    left: 30,
+    top: 310,
+    width: 660,
+    fontSize: 36,
+    lineHeight: 52,
+    longLines: 6,
+    cleanLines: 2,
+  },
+} as const;
+const addressPadding = { block: 24, inline: 20 };
+
+/** The address field's height with some lines of text in it. */
+function addressHeight(place: { readonly lineHeight: number }, lineCount: number): number {
+  return place.lineHeight * lineCount + addressPadding.block * 2;
+}
+
+/** The part of the popup the control scene shows: from its top to just under the last name. */
+const popupPartScale = 2.25;
+const lastNameRow = shots.removedNameRows.at(-1) ?? { top: 0, height: 0 };
+const firstNameRow = shots.removedNameRows[0] ?? lastNameRow;
+const popupPartTop = firstNameRow.top - 56;
+const popupPart = {
+  left: (1280 - shots.popupSize.width * popupPartScale) / 2,
+  top: 146,
+  height: (lastNameRow.top + lastNameRow.height + 6 - popupPartTop) * popupPartScale,
 };
 
-/** The middle of the popup's list of removed names, in percent of its height. */
-const namesMiddlePercent = (shots.removedNamesMiddle / shots.popupSize.height) * 100;
-
-/** Where the shared link and the menu's last item are, on the stage. */
-const sharedLinkPoint = { x: 300, y: 362 };
+/** The share scene's view, under its caption, and the world the camera moves over inside it. */
+const shareView = { top: 136, height: 574 };
+const sharedLinkPoint = { x: 300, y: 262 };
 const menuPlace = { left: sharedLinkPoint.x + 8, top: sharedLinkPoint.y + 10 };
-const cleanLinkMenuItemPoint = { x: menuPlace.left + 120, y: menuPlace.top + 178 };
+const cleanLinkMenuItemPoint = { x: menuPlace.left + 240, y: menuPlace.top + 160 };
+
+/** The camera looking at a point of the share scene's world, at a scale. */
+function shareCameraAt(x: number, y: number, scale: number): string {
+  return `translate(${640 - x * scale}px, ${shareView.height / 2 - y * scale}px) scale(${scale})`;
+}
 
 /** The plain words for each tracker of the story's link, under the address. */
 function meaningsHtml(idPrefix: string, top: number, left: number, width: number): string {
@@ -244,39 +275,44 @@ function stageHtmlOf(upright: boolean): string {
   const captionTop = upright ? 150 : 40;
   const caption = (id: string, text: string, extraStyle = ""): string =>
     `<div class="at centered caption pop" id="${id}" style="top:${captionTop}px;${extraStyle}">${text}</div>`;
-  const addressBox = upright
-    ? { left: 30, top: 380, width: 660, height: 190 }
-    : { left: 150, top: 150, width: 980, height: 96 };
+  const place = upright ? addressPlaces.upright : addressPlaces.wide;
+  const addressBox = { ...place, height: addressHeight(place, place.longLines) };
+  const belowLong = place.top + addressBox.height + 26;
+  const belowClean = place.top + addressHeight(place, place.cleanLines) + 28;
   const meanings = upright
-    ? meaningsHtml("problem", 640, 30, 660)
-    : meaningsHtml("problem", 290, 230, 820);
+    ? meaningsHtml("problem", belowLong, 30, 660)
+    : meaningsHtml("problem", belowLong, 200, 880);
+  // The page under the clean address: small, only to say it is the same story.
+  const pageBox = upright
+    ? { left: 30, top: belowClean + 90, width: 660, height: 343, pictureWidth: 660 }
+    : { left: 260, top: belowClean + 86, width: 760, height: 420, pictureWidth: 760 };
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><style>
   ${familyFontFaceCss(repositoryRoot)}
   ${familyStageCss(size.width, size.height)}
   .window { background: #fff; }
-  .browser { position: absolute; left: 150px; top: 130px; width: 980px; height: 560px; }
-  .browser.upright { left: 30px; top: 360px; width: 660px; height: 760px; }
-  .toolbar { display: flex; align-items: center; gap: 18px; padding: 14px 18px; background: #eef0f2;
-    border-bottom: 1px solid #dadce0; }
-  .dots { display: flex; gap: 7px; } .dots i { width: 12px; height: 12px; border-radius: 50%; background: #c9ccd1; }
-  .address { position: relative; flex: 1; min-height: 72px; border-radius: 12px; background: #fff;
-    padding: 10px 18px; box-shadow: inset 0 0 0 1px #dadce0; }
-  .address-text { font: 400 ${upright ? 27 : 21}px/${upright ? 38 : 29}px ui-monospace, "SF Mono", Menlo, "DejaVu Sans Mono", monospace;
+  .address { position: absolute; left: ${place.left}px; top: ${place.top}px; width: ${place.width}px;
+    height: ${addressBox.height}px; border-radius: 18px; background: #fff;
+    padding: ${addressPadding.block}px ${addressPadding.inline}px; box-shadow: inset 0 0 0 1px #dadce0;
+    font: 500 ${place.fontSize}px/${place.lineHeight}px ui-monospace, "SF Mono", Menlo, "DejaVu Sans Mono", monospace;
     color: #3c4043; word-break: break-all; }
-  .address-text.clean { position: absolute; inset: 10px 18px; opacity: 0; color: ${accentColor}; font-weight: 600; }
-  .tracker { display: inline-block; border-radius: 4px; }
-  .page { display: block; width: 100%; }
+  .address-text.clean { position: absolute; inset: ${addressPadding.block}px ${addressPadding.inline}px; opacity: 0;
+    color: ${accentColor}; font-weight: 700; }
+  .tracker { display: inline-block; border-radius: 6px; }
+  /* The fix scene's trackers are lit from its start, as the problem scene left them, both halves. */
+  #fix .tracker { background: rgba(197,34,31,.14); color: ${trackerColor}; }
   .meanings { z-index: 6; display: flex; flex-direction: column; gap: 10px; }
-  .meaning { display: flex; align-items: center; gap: 14px; padding: 12px 18px; border-radius: 12px; background: #fff;
-    box-shadow: 0 10px 28px rgba(40, 36, 28, .2); border-left: 6px solid ${trackerColor};
-    font-size: ${upright ? 26 : 24}px; font-weight: 600; color: #1f2430; }
-  .meaning code { font: 600 ${upright ? 20 : 18}px ui-monospace, "SF Mono", Menlo, monospace; color: ${trackerColor};
+  .meaning { display: flex; align-items: center; gap: ${upright ? "4px" : "16px"}; ${upright ? "flex-direction: column; align-items: flex-start;" : ""} padding: ${upright ? "14px 20px" : "13px 20px"}; border-radius: 12px; background: #fff;
+    box-shadow: 0 6px 18px rgba(40, 36, 28, .12); border-left: 6px solid ${trackerColor};
+    font-size: ${upright ? 32 : 30}px; line-height: 1.2; font-weight: 600; color: #1f2430; }
+  .meaning code { font: 600 ${upright ? 24 : 23}px ui-monospace, "SF Mono", Menlo, monospace; color: ${trackerColor};
     background: rgba(197,34,31,.1); padding: 3px 8px; border-radius: 6px; }
   .chip { display: inline-flex; align-items: center; gap: 10px; padding: 10px 20px; border-radius: 999px;
-    font-size: 22px; font-weight: 700; color: #fff; box-shadow: 0 10px 24px rgba(40, 36, 28, .18); z-index: 7; }
+    font-size: 28px; font-weight: 700; color: #fff; box-shadow: 0 10px 24px rgba(40, 36, 28, .18); z-index: 7; }
   .pointer { position: absolute; left: 0; top: 0; opacity: 0; z-index: 10; }
   .pointer svg { display: block; filter: drop-shadow(0 3px 4px rgba(0,0,0,.35)); }
-  .shop { left: 110px; top: 190px; width: 470px; padding: 28px 32px; }
+  .share-view { left: 0; top: ${shareView.top}px; width: 1280px; height: ${shareView.height}px; overflow: hidden;
+    mask-image: linear-gradient(transparent, #000 28px); }
+  .shop { left: 110px; top: 20px; background: #fff; width: 470px; padding: 28px 32px; }
   .shop .label { font-size: 16px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: ${mutedColor}; }
   .shop .swatch { height: 150px; margin: 14px 0 16px; border-radius: 10px; background: linear-gradient(150deg, #dfe8df, #a9bfa9); }
   .shop a { font-size: 24px; color: #1a56c4; text-decoration: underline; }
@@ -285,7 +321,8 @@ function stageHtmlOf(upright: boolean): string {
   .menu div { display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 18px; }
   .menu hr { border: 0; border-top: 1px solid #e3e3e3; margin: 6px 0; }
   .menu img { width: 24px; height: 24px; margin-left: -6px; }
-  .chat { left: 660px; top: 180px; width: 510px; height: 430px; padding: 24px 26px; background: #fff; }
+  .name-light { left: 0; width: 100%; background: ${brightAccentColor}; mix-blend-mode: multiply; }
+  .chat { left: 1400px; top: 0; width: 510px; height: 430px; padding: 24px 26px; background: #fff; }
   .chat .who { font-size: 20px; font-weight: 700; padding-bottom: 14px; border-bottom: 1px solid #eee; }
   .bubble { position: absolute; right: 26px; max-width: 420px; padding: 14px 18px; border-radius: 18px 18px 4px 18px;
     background: ${accentColor}; color: #fff; font-size: 20px; line-height: 1.4; word-break: break-all; }
@@ -295,22 +332,25 @@ function stageHtmlOf(upright: boolean): string {
 
   <div class="scene" id="problem">
     ${caption("problem-caption", "This link talks about you.")}
-    ${browserWindow("problem", false, upright)}
+    ${addressField("problem", false)}
     ${meanings}
   </div>
 
   <div class="scene" id="fix">
-    ${browserWindow("fix", true, upright)}
+    <div class="at window pop" id="fix-page" style="left:${pageBox.left}px;top:${pageBox.top}px;width:${pageBox.width}px;height:${pageBox.height}px">
+      <img class="at" src="${dataAddressOf(shots.storyPage, "image/png")}" alt="" style="width:${pageBox.pictureWidth}px;left:${(pageBox.width - pageBox.pictureWidth) / 2}px;top:0"></div>
+    ${addressField("fix", true)}
     ${subtractStrokeHtml("fix-stroke", brand, addressBox)}
     ${caption("fix-caption", "Open the link. Leave the tracker.")}
-    <div class="at chip pop" id="fix-chip" style="left:${upright ? 30 : 150}px;top:${upright ? 1150 : 640}px;background:${accentColor}">\u2713 ${trackerCount} trackers removed. Same story.</div>
+    <div class="at centered pop" id="fix-chip" style="top:${belowClean}px"><span class="chip" style="background:${accentColor}">\u2713 ${trackerCount} trackers removed. Same story.</span></div>
   </div>
 
   ${
     upright
       ? ""
       : `<div class="scene" id="share">
-    <div class="at centered caption pop" id="share-caption" style="top:52px">Share the link, not the tail.</div>
+    <div class="at centered caption pop" id="share-caption" style="top:${captionTop}px">Share the link, not the tail.</div>
+    <div class="at share-view"><div class="at" id="share-camera" style="left:0;top:0;transform-origin:0 0">
     <div class="at window shop" id="share-page">
       <div class="label">Recommended for you</div>
       <div class="swatch"></div>
@@ -324,32 +364,27 @@ function stageHtmlOf(upright: boolean): string {
       <div class="who">Sam</div>
       <div class="bubble grey" style="top:84px">Which kettle did you get?</div>
       <div class="bubble pop" id="share-bubble" style="top:160px">${escaped(sharedLinkCleaned)}</div>
-      <div class="at sub pop" id="share-note" style="left:26px;right:26px;top:${sharedAddressParts.parameters.length > 3 ? 290 : 270}px;padding:0;font-size:20px">
+      <div class="at sub pop" id="share-note" style="left:26px;right:26px;top:${sharedAddressParts.parameters.length > 3 ? 276 : 256}px;padding:0;font-size:20px">
         Copied without <span style="color:${trackerColor}">${sharedAddressParts.parameters
           .filter((part) => part.isTracker)
           .map((part) => escaped(part.text.split("=")[0] ?? ""))
           .join(", ")}</span>.</div>
     </div>
+    <div class="pointer" id="pointer"><div id="pointer-press">${pointerSvg}</div></div>
+    </div></div>
   </div>
 
   <div class="scene" id="control">
-    <div class="at" style="left:110px;top:220px;width:560px">
-      <div class="caption pop" id="control-caption" style="padding:0">See whose tracker it was.</div>
-      <div class="caption pop" id="control-caption-2" style="padding:0;margin-top:10px;color:${accentColor}">Turn off any site.</div>
-      <div class="sub pop" id="control-sub" style="padding:0;margin-top:26px">Every tracker, on every tab. One click turns a site off, or back on.</div>
-    </div>
-    <div class="at window" style="left:${popupPlace.left}px;top:${popupPlace.top}px;width:${shots.popupSize.width * popupScale}px;height:${shots.popupSize.height * popupScale}px">
-      <div class="at" id="control-camera" style="inset:0">
-        <img class="at" id="control-popup-on" src="${dataAddressOf(shots.popupOn, "image/png")}" style="left:0;top:0;width:100%" alt="">
-        <img class="at" id="control-popup-off" src="${dataAddressOf(shots.popupOff, "image/png")}" style="left:0;top:0;width:100%;opacity:0" alt="">
-      </div>
+    ${caption("control-caption", "See whose tracker it was.")}
+    <div class="at window" id="control-popup" style="left:${popupPart.left}px;top:${popupPart.top}px;width:${shots.popupSize.width * popupPartScale}px;height:${popupPart.height}px">
+      <img class="at" src="${dataAddressOf(shots.popup, "image/png")}" style="left:0;top:${-popupPartTop * popupPartScale}px;width:100%" alt="">
+      <div class="at name-light" id="control-light" style="top:0;height:${firstNameRow.height * popupPartScale}px"></div>
     </div>
   </div>`
   }
 
   ${endCardHtml(brand, upright)}
 
-  <div class="pointer" id="pointer"><div id="pointer-press">${pointerSvg}</div></div>
   <div class="at" style="left:0;right:0;bottom:0;height:10px;background:${accentColor};z-index:20"></div>
 </body></html>`;
 }
@@ -357,10 +392,7 @@ function stageHtmlOf(upright: boolean): string {
 /** The scenes' own timings, in the trailer's seconds from the scene's start. */
 function animationsOf(cut: Cut): StageAnimation[] {
   const animations: StageAnimation[] = [];
-  const pointerStops: { at: number; x: number; y: number; shown: boolean }[] = [
-    { at: 0, x: 1300, y: 760, shown: false },
-  ];
-  const pointerPressSeconds: number[] = [];
+  const place = cut.upright ? addressPlaces.upright : addressPlaces.wide;
   animations.push(cornerIconShown(cut.sceneSeconds.close?.[0] ?? cut.totalSeconds));
   for (const sceneName of sceneNames) {
     const sceneTimes = cut.sceneSeconds[sceneName];
@@ -406,16 +438,9 @@ function animationsOf(cut: Cut): StageAnimation[] {
     }
     if (sceneName === "fix") {
       const subtractAt = at(0.4);
-      // The trackers start lit, as the problem scene left them.
       const trackerSelectors = storyAddressParts.parameters.flatMap((part, partIndex) =>
         part.isTracker ? [`#fix-tracker-${partIndex}`] : [],
       );
-      for (const selector of trackerSelectors) {
-        animations.push({
-          selector,
-          keyframes: [{ at: 0, backgroundColor: "rgba(197,34,31,.14)", color: trackerColor }],
-        });
-      }
       animations.push(...subtractAnimations("fix-stroke", subtractAt, trackerSelectors));
       const swapSeconds = subtractAt + 0.9;
       animations.push({
@@ -427,6 +452,17 @@ function animationsOf(cut: Cut): StageAnimation[] {
       });
       // The clean address flies in where the cut one was.
       animations.push(flownIn("#fix-clean", swapSeconds, "translateX(-120px) scale(1.08)"));
+      animations.push({
+        selector: "#fix-address",
+        keyframes: [
+          {
+            at: swapSeconds,
+            height: `${addressHeight(place, place.longLines)}px`,
+            easing: easings.glide,
+          },
+          { at: swapSeconds + 0.4, height: `${addressHeight(place, place.cleanLines)}px` },
+        ],
+      });
       animations.push({
         selector: "#fix-address",
         keyframes: [
@@ -442,124 +478,90 @@ function animationsOf(cut: Cut): StageAnimation[] {
         ],
       });
       animations.push(slammedIn("#fix-caption", swapSeconds + 0.3));
-      animations.push(poppedIn("#fix-chip", at(3)));
+      animations.push(poppedIn("#fix-chip", at(3.2)));
+      animations.push(poppedIn("#fix-page", at(2.4), "translateY(60px)"));
     }
     if (sceneName === "share") {
       animations.push(shownOnCut("#share-caption", at(0)));
       animations.push(shownOnCut("#share-page", at(0)));
-      animations.push(poppedIn("#share-chat", at(0.2), "translateX(40px)"));
-      const menuOpenSeconds = at(1.5);
-      const clickSeconds = at(2.7);
-      pointerStops.push(
-        { at: at(0.3), x: sharedLinkPoint.x + 160, y: sharedLinkPoint.y + 200, shown: false },
-        { at: at(0.4), x: sharedLinkPoint.x + 160, y: sharedLinkPoint.y + 200, shown: true },
-        { at: at(1.2), x: sharedLinkPoint.x, y: sharedLinkPoint.y, shown: true },
-        { at: menuOpenSeconds + 0.3, x: sharedLinkPoint.x, y: sharedLinkPoint.y, shown: true },
-        {
-          at: clickSeconds - 0.2,
-          x: cleanLinkMenuItemPoint.x,
-          y: cleanLinkMenuItemPoint.y,
-          shown: true,
-        },
-        {
-          at: clickSeconds + 0.5,
-          x: cleanLinkMenuItemPoint.x,
-          y: cleanLinkMenuItemPoint.y,
-          shown: true,
-        },
-        {
-          at: clickSeconds + 0.6,
-          x: cleanLinkMenuItemPoint.x,
-          y: cleanLinkMenuItemPoint.y,
-          shown: false,
-        },
+      const menuOpenSeconds = at(1.1);
+      const clickSeconds = at(3);
+      const bubbleSeconds = at(4.4);
+      // From the link, in on the menu's last item, then across to the message it is pasted into.
+      const linkView = shareCameraAt(380, 262, 1.2);
+      const menuView = shareCameraAt(menuPlace.left + 150, menuPlace.top + 98, 2.3);
+      const chatView = shareCameraAt(1655, 178, 1.75);
+      animations.push({
+        selector: "#share-camera",
+        keyframes: [
+          { at: menuOpenSeconds + 0.3, transform: linkView, easing: easings.glide },
+          { at: menuOpenSeconds + 1, transform: menuView },
+          { at: clickSeconds + 0.5, transform: menuView, easing: easings.glide },
+          { at: clickSeconds + 1.2, transform: chatView },
+        ],
+      });
+      const { x: itemX, y: itemY } = cleanLinkMenuItemPoint;
+      const { x: linkX, y: linkY } = sharedLinkPoint;
+      animations.push(
+        pointerPath("#pointer", [
+          { at: at(0), x: linkX + 200, y: linkY + 160, shown: true },
+          { at: at(0.9), x: linkX, y: linkY, shown: true },
+          { at: menuOpenSeconds + 0.9, x: linkX, y: linkY, shown: true },
+          { at: clickSeconds - 0.3, x: itemX, y: itemY, shown: true },
+          { at: clickSeconds + 0.5, x: itemX, y: itemY, shown: true },
+          { at: clickSeconds + 0.6, x: itemX, y: itemY, shown: false },
+        ]),
+        pointerPresses("#pointer-press", [menuOpenSeconds, clickSeconds]),
       );
-      pointerPressSeconds.push(menuOpenSeconds, clickSeconds);
+      const menuOrigin = { transformOrigin: "top left" };
       animations.push({
         selector: "#share-menu",
         keyframes: [
-          { at: menuOpenSeconds, opacity: 0, transform: "scale(.96)", transformOrigin: "top left" },
-          {
-            at: menuOpenSeconds + 0.08,
-            opacity: 1,
-            transform: "none",
-            transformOrigin: "top left",
-          },
-          { at: clickSeconds + 0.12, opacity: 1, transform: "none", transformOrigin: "top left" },
-          { at: clickSeconds + 0.2, opacity: 0, transform: "none", transformOrigin: "top left" },
+          { at: menuOpenSeconds, opacity: 0, transform: "scale(.96)", ...menuOrigin },
+          { at: menuOpenSeconds + 0.08, opacity: 1, transform: "none", ...menuOrigin },
         ],
       });
       animations.push({
         selector: "#share-menu-item",
         keyframes: [
-          { at: clickSeconds - 0.25, backgroundColor: "rgba(0,0,0,0)" },
-          { at: clickSeconds - 0.2, backgroundColor: "#e8f0fe" },
+          { at: clickSeconds - 0.45, backgroundColor: "rgba(0,0,0,0)" },
+          { at: clickSeconds - 0.4, backgroundColor: "#e8f0fe" },
+          { at: clickSeconds, backgroundColor: "#e8f0fe" },
+          { at: clickSeconds + 0.08, backgroundColor: "#bfe6d5" },
         ],
       });
-      animations.push(poppedIn("#share-bubble", clickSeconds + 0.9, "translateY(20px) scale(.9)"));
-      animations.push(poppedIn("#share-note", clickSeconds + 1.9));
+      animations.push(poppedIn("#share-bubble", bubbleSeconds, "translateY(20px) scale(.9)"));
+      animations.push(poppedIn("#share-note", bubbleSeconds + 1));
     }
     if (sceneName === "control") {
       animations.push(shownOnCut("#control-caption", at(0)));
-      animations.push(poppedIn("#control-caption-2", at(0.4)));
-      animations.push(poppedIn("#control-sub", at(0.9)));
-      // In close on the removed names, so they can be read on a phone, then back for the switch.
-      const namesInView = {
-        transform: "scale(1.7)",
-        transformOrigin: `0% ${namesMiddlePercent}%`,
-      };
-      const wholePopup = { ...namesInView, transform: "scale(1)" };
+      // A light goes down the list, name by name, and rests on the last.
+      const lightAt = (row: { readonly top: number }): string =>
+        `translateY(${(row.top - popupPartTop) * popupPartScale}px)`;
       animations.push({
-        selector: "#control-camera",
+        selector: "#control-light",
         keyframes: [
-          { at: at(0.3), ...wholePopup, easing: easings.glide },
-          { at: at(1.2), ...namesInView },
-          { at: at(3), ...namesInView, easing: easings.glide },
-          { at: at(3.8), ...wholePopup },
+          { at: at(0.6), opacity: 0, transform: lightAt(firstNameRow) },
+          ...shots.removedNameRows.flatMap((row, rowIndex) => [
+            {
+              at: at(0.8 + rowIndex),
+              opacity: 0.45,
+              transform: lightAt(row),
+              easing: "linear",
+            },
+            {
+              at: at(1.5 + rowIndex),
+              opacity: 0.45,
+              transform: lightAt(row),
+              easing: easings.glide,
+            },
+          ]),
         ],
       });
-      const clickSeconds = at(4.6);
-      pointerStops.push(
-        { at: at(3.7), x: siteSwitchOnStage.x + 120, y: siteSwitchOnStage.y + 220, shown: false },
-        { at: at(3.8), x: siteSwitchOnStage.x + 120, y: siteSwitchOnStage.y + 220, shown: true },
-        {
-          at: clickSeconds - 0.3,
-          x: siteSwitchOnStage.x - 10,
-          y: siteSwitchOnStage.y - 6,
-          shown: true,
-        },
-        // Once pressed, the pointer moves off: the popup grows a line, and the switch moves down.
-        {
-          at: clickSeconds + 0.25,
-          x: siteSwitchOnStage.x - 10,
-          y: siteSwitchOnStage.y - 6,
-          shown: true,
-        },
-        {
-          at: clickSeconds + 1.0,
-          x: siteSwitchOnStage.x + 140,
-          y: siteSwitchOnStage.y + 330,
-          shown: true,
-        },
-        {
-          at: clickSeconds + 1.05,
-          x: siteSwitchOnStage.x + 140,
-          y: siteSwitchOnStage.y + 330,
-          shown: false,
-        },
-      );
-      pointerPressSeconds.push(clickSeconds);
-      animations.push(
-        shownBetween("#control-popup-off", clickSeconds + 0.05, endSeconds + 1, 0.12),
-      );
     }
     if (sceneName === "close") {
       animations.push(...endCardAnimations(startSeconds, brand.detail !== null));
     }
-  }
-  animations.push(pointerPath("#pointer", pointerStops));
-  if (pointerPressSeconds.length > 0) {
-    animations.push(pointerPresses("#pointer-press", pointerPressSeconds));
   }
   return animations;
 }
