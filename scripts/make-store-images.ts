@@ -76,18 +76,24 @@ function escapedHtml(text: string): string {
 
 /**
  * The tracked link with each removed pair struck through, and the clean link under it: the
- * before-and-after picture, also the marquee's.
+ * before-and-after picture, also the marquee's. A long address breaks only before an "&" or the
+ * "?", so no name is cut in two.
  */
-function linksBeforeAfterHtml(cleanedUrl: string, widthInPixels: number): string {
+function linksBeforeAfterHtml(
+  cleanedUrl: string,
+  widthInPixels: number,
+  linkSizeInPixels: number,
+): string {
   const trackedUrl = new URL(exampleTrackedUrl.replace("http:", "https:"));
   const keptNames = new Set(new URL(cleanedUrl).searchParams.keys());
-  const queryParts = [...trackedUrl.searchParams.entries()].map(([name, value]) => {
+  const queryParts = [...trackedUrl.searchParams.entries()].map(([name, value], pairIndex) => {
     const pair = escapedHtml(`${name}=${value}`);
-    return keptNames.has(name) ? `<span>${pair}</span>` : `<s>${pair}</s>`;
+    const pairMarkup = keptNames.has(name) ? pair : `<s>${pair}</s>`;
+    return `<wbr><span style="white-space:nowrap">${pairIndex === 0 ? "?" : "&amp;"}${pairMarkup}</span>`;
   });
-  const trackedUrlMarkup = `${trackedUrl.origin}${trackedUrl.pathname}?${queryParts.join("&amp;")}`;
-  const labelStyle = `font-size:17px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:${familyColors.muted}`;
-  const codeStyle = `display:block;padding:20px 24px;border-radius:12px;font:500 23px/1.45 ${monospaceStack};word-break:break-all`;
+  const trackedUrlMarkup = `${trackedUrl.origin}${trackedUrl.pathname}${queryParts.join("")}`;
+  const labelStyle = `font-size:${Math.max(17, Math.round(linkSizeInPixels * 0.6))}px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:${familyColors.muted}`;
+  const codeStyle = `display:block;padding:20px 24px;border-radius:12px;font:500 ${linkSizeInPixels}px/1.45 ${monospaceStack}`;
   return `<div style="width:${widthInPixels}px;display:flex;flex-direction:column;gap:12px">
     <div style="${labelStyle}">The link you were sent</div>
     <code class="card" style="${codeStyle};color:${familyColors.muted}">${trackedUrlMarkup}</code>
@@ -284,7 +290,7 @@ try {
       fontFaceCss,
       "Your links stop talking about you.",
       "utm_source, fbclid, gclid and more, gone from the address bar.",
-      linksBeforeAfterHtml(cleanUrl, 1000),
+      linksBeforeAfterHtml(cleanUrl, 1100, 36),
     ),
   );
   await writeFrame(
@@ -346,7 +352,7 @@ try {
     marqueeTilePage(
       fontFaceCss,
       plainlink,
-      `<div style="background:#fff;padding:30px 34px;border-radius:24px;box-shadow:0 24px 60px rgba(0,0,0,.28)">${linksBeforeAfterHtml(cleanUrl, 680)}</div>`,
+      `<div style="background:#fff;padding:30px 34px;border-radius:24px;box-shadow:0 24px 60px rgba(0,0,0,.28)">${linksBeforeAfterHtml(cleanUrl, 680, 23)}</div>`,
     ),
   );
 } finally {

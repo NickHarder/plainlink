@@ -43,10 +43,10 @@ export const addressCollectors: readonly AddressCollector[] = [
   },
   {
     product: "Google Ads",
-    hosts: ["google.com", "doubleclick.net"],
+    hosts: ["google.com", "doubleclick.net", "googlesyndication.com"],
     pathPattern: "ccm/collect",
     addressParameterNames: ["dl", "dr"],
-    source: "Google Ads: seen in the requests of Google's own gtag.js, 2026-12-22",
+    source: "Google Ads: seen in the requests of gtag.js, and on two stores' pages, 2026-12-22",
   },
   {
     product: "Meta Pixel",
