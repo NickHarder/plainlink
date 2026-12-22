@@ -279,3 +279,37 @@ test("[DR-04] the check after a copy stays its two seconds, even when the count 
   });
   await page.close();
 });
+
+test("[DR-04] every one of many copies reaches the clipboard, and nothing stays open after", async ({
+  extensionContext,
+  backgroundWorker,
+}) => {
+  await extensionContext.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const readerPage = await extensionContext.newPage();
+  await readerPage.goto("https://reader.example/");
+  await readerPage.bringToFront();
+  for (let copyNumber = 1; copyNumber <= 25; copyNumber += 1) {
+    await backgroundWorker.evaluate(async (linkUrl) => {
+      await (
+        globalThis as { copyCleanLinkForMenu?: (url: string) => Promise<void> }
+      ).copyCleanLinkForMenu?.(linkUrl);
+    }, `https://many.example/${copyNumber}?utm_source=x`);
+    // The browser finishes a copy a moment after it reports it done.
+    await expect
+      .poll(() => readerPage.evaluate(() => navigator.clipboard.readText()), { timeout: 1_000 })
+      .toBe(`https://many.example/${copyNumber}`);
+  }
+  await expect
+    .poll(() =>
+      backgroundWorker.evaluate(
+        async () =>
+          (
+            await chrome.runtime.getContexts({
+              contextTypes: [chrome.runtime.ContextType.OFFSCREEN_DOCUMENT],
+            })
+          ).length,
+      ),
+    )
+    .toBe(0);
+  await readerPage.close();
+});

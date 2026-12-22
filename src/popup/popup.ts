@@ -29,13 +29,16 @@ import {
 import { rewriteLink } from "../core/rewrite.ts";
 import {
   isSiteOff,
+  keptParameterNamesOn,
   parseSiteSettings,
   type SiteSettings,
+  siteNameOf,
   siteSettingsStorageKey,
   sitesMakingHostOff,
   withCustomParameterAdded,
   withCustomParameterRemoved,
   withParameterDropped,
+  withParameterDroppedOnSite,
   withParameterKept,
   withSiteOff,
   withSiteOn,
@@ -46,11 +49,13 @@ import {
   summaryOfSettings,
 } from "../core/settings-file.ts";
 import { isPlainRecord } from "../core/stored-shapes.ts";
-import { parseTabTally, tallyStorageKey } from "../core/tally.ts";
+import { parseTabTally, tallyStorageKey, tallyStorageKeyPrefix } from "../core/tally.ts";
 import { ExtensionPageError } from "../errors.ts";
 import { privacyPolicyAddress, reportProblemAddress } from "../family-links.ts";
-import { translate } from "../i18n/messages.ts";
+import { type MessageKey, translate } from "../i18n/messages.ts";
+import { announce, prepareLiveRegion } from "../live-region.ts";
 import { trackingRuleData } from "../rules/data.ts";
+import { trackerOwnerOf } from "../rules/tracker-owners.ts";
 
 /** The tab the popup is about. */
 async function tabOfPopup(): Promise<chrome.tabs.Tab | undefined> {
@@ -80,6 +85,43 @@ function elementWithText(tagName: string, text: string, testId?: string): HTMLEl
   return element;
 }
 
+/** Writes numbers as the browser's language does: 1,284 or 1.284. */
+const numberFormat = new Intl.NumberFormat(chrome.i18n.getUILanguage());
+
+/** Put a number and the words after it on a line: one wording for 1, one for every other number. */
+function countLine(
+  count: number,
+  numberTag: "span" | "strong",
+  wordsForOne: MessageKey,
+  wordsForMany: MessageKey,
+  testId: string,
+): HTMLElement {
+  const line = document.createElement("p");
+  line.append(
+    elementWithText(numberTag, numberFormat.format(count), testId),
+    ` ${translate(count === 1 ? wordsForOne : wordsForMany)}`,
+  );
+  return line;
+}
+
+/** An input with its button, which Enter presses too. */
+function inputRowWithButton(
+  input: HTMLInputElement,
+  button: HTMLElement,
+  onSubmit: () => void,
+): HTMLFormElement {
+  const form = document.createElement("form");
+  form.classList.add("add-row");
+  // The page says what is wrong with an entry itself, in its own words.
+  form.noValidate = true;
+  form.append(input, button);
+  form.addEventListener("submit", (submitEvent) => {
+    submitEvent.preventDefault();
+    onSubmit();
+  });
+  return form;
+}
+
 /** What the popup's controls do: each one writes new settings. */
 interface PopupActions {
   readonly toggleSite: () => void;
@@ -105,7 +147,10 @@ function customNamesSection(
   popupActions: PopupActions,
 ): HTMLElement {
   const section = document.createElement("section");
-  section.append(elementWithText("p", translate("alsoRemoveEverywhere")));
+  section.append(
+    elementWithText("h2", translate("alsoRemoveEverywhere")),
+    elementWithText("p", translate("customNamesHint")),
+  );
   const list = document.createElement("ul");
   for (const customName of customNames) {
     const item = document.createElement("li");
@@ -125,19 +170,19 @@ function customNamesSection(
   addButton.classList.add("inline");
   const refusalLine = elementWithText("p", "");
   refusalLine.classList.add("muted");
-  addButton.addEventListener("click", () => {
+  const addRow = inputRowWithButton(nameInput, addButton, () => {
     // UC-07: a refused name is said, never dropped silently.
     const refusal = popupActions.refusalOfCustomName(nameInput.value);
     if (refusal === undefined) {
-      popupActions.addCustomName(nameInput.value);
+      const addedName = nameInput.value;
+      nameInput.value = "";
+      popupActions.addCustomName(addedName);
       return;
     }
     refusalLine.textContent = refusal;
     refusalLine.dataset.testid = "custom-name-refused";
+    announce(refusal);
   });
-  const addRow = document.createElement("div");
-  addRow.classList.add("add-row");
-  addRow.append(nameInput, addButton);
   section.append(list, addRow, refusalLine);
   return section;
 }
@@ -146,6 +191,8 @@ function customNamesSection(
 const isSettingsPage = new URLSearchParams(location.search).get("page") === "settings";
 document.body.classList.toggle("settings-page", isSettingsPage);
 document.documentElement.lang = chrome.i18n.getUILanguage();
+document.title = translate(isSettingsPage ? "settingsTitle" : "popupTitle");
+prepareLiveRegion();
 
 /** The link to the project's issue forms. */
 function reportProblemLink(): HTMLElement {
@@ -212,6 +259,7 @@ function settingsFileSection(popupActions: PopupActions): HTMLElement {
   const importLabel = elementWithText("label", `${translate("importSettingsLabel")} `);
   importLabel.append(fileInput);
   section.append(
+    elementWithText("h2", translate("settingsFile")),
     exportButton,
     importLabel,
     elementWithText("p", "", "import-status"),
@@ -220,16 +268,30 @@ function settingsFileSection(popupActions: PopupActions): HTMLElement {
   return section;
 }
 
+/** A removed name, and under it whose tracking it is, where that is known. */
+function removedNameWithOwner(parameterName: string): HTMLElement {
+  const nameColumn = document.createElement("div");
+  nameColumn.append(elementWithText("code", parameterName, "removed-name"));
+  const owner = trackerOwnerOf(parameterName);
+  if (owner !== undefined) {
+    const ownerText = owner.kind === "company" ? owner.name : translate("campaignTag");
+    const ownerLine = elementWithText("div", ownerText, "removed-name-owner");
+    ownerLine.classList.add("muted", "owner");
+    nameColumn.append(ownerLine);
+  }
+  return nameColumn;
+}
+
 /** The list of removed names, each with how many cleanings removed it and a button to keep it. */
 function removedNamesList(popupView: PopupView, popupActions: PopupActions): HTMLElement {
   const list = document.createElement("ul");
   for (const removedName of popupView.removedNames) {
     const item = document.createElement("li");
     item.append(
-      elementWithText("code", removedName.name, "removed-name"),
+      removedNameWithOwner(removedName.name),
       elementWithText(
         "span",
-        translate("removedCount", String(removedName.count)),
+        translate("removedCount", numberFormat.format(removedName.count)),
         "removed-name-count",
       ),
     );
@@ -263,7 +325,20 @@ function keptNamesList(popupView: PopupView, popupActions: PopupActions): HTMLEl
     list.append(item);
   }
   section.append(list);
+  const wasRemovedOnThisTab = popupView.removedNames.some(({ name }) =>
+    popupView.keptNames.includes(name),
+  );
+  if (popupView.kind === "cleaning" && wasRemovedOnThisTab) {
+    section.append(reopenHint());
+  }
   return section;
+}
+
+/** A page that was cleaned on its way in stays so until it is opened again. */
+function reopenHint(): HTMLElement {
+  const hint = elementWithText("p", translate("reopenLink"), "reopen-hint");
+  hint.classList.add("muted");
+  return hint;
 }
 
 /** "Test a link": paste one, see the clean link and what was removed. */
@@ -278,12 +353,13 @@ function testLinkSection(popupActions: PopupActions): HTMLElement {
   const testButton = elementWithText("button", translate("test"), "test-link-button");
   testButton.classList.add("inline");
   const resultArea = document.createElement("div");
-  testButton.addEventListener("click", () => {
+  const inputRow = inputRowWithButton(linkInput, testButton, () => {
     const explanation = popupActions.explain(linkInput.value);
     if (!explanation.isLink) {
       resultArea.replaceChildren(
         elementWithText("p", translate("notAWebLink"), "test-link-refused"),
       );
+      announce(translate("notAWebLink"));
       return;
     }
     const removedText =
@@ -295,10 +371,8 @@ function testLinkSection(popupActions: PopupActions): HTMLElement {
       elementWithText("code", explanation.cleanUrl, "test-link-result"),
       elementWithText("p", `${removedText}${rewrittenNote}`, "test-link-removed"),
     );
+    announce(`${explanation.cleanUrl} ${removedText}${rewrittenNote}`);
   });
-  const inputRow = document.createElement("div");
-  inputRow.classList.add("add-row");
-  inputRow.append(linkInput, testButton);
   section.append(inputRow, resultArea);
   return section;
 }
@@ -352,11 +426,11 @@ function preferencesSection(
   popupActions: PopupActions,
 ): HTMLElement {
   const section = document.createElement("section");
-  const totalLine = document.createElement("p");
-  totalLine.append(
-    elementWithText("strong", String(lifetimeCount), "lifetime-count"),
-    elementWithText("span", ` ${translate("lifetimeCleaned")}`),
-  );
+  if (lifetimeCount > 0) {
+    section.append(
+      countLine(lifetimeCount, "strong", "oneLifetimeCleaned", "lifetimeCleaned", "lifetime-count"),
+    );
+  }
   const pauseSwitch = elementWithText(
     "button",
     preferences.isPaused ? translate("resumeCleaning") : translate("pauseEverywhere"),
@@ -381,7 +455,7 @@ function preferencesSection(
   );
   const paidLabel = document.createElement("label");
   paidLabel.append(paidCheckbox, document.createTextNode(` ${translate("markPaidLinks")}`));
-  section.append(totalLine, pauseSwitch);
+  section.append(pauseSwitch);
   if (isSettingsPage) {
     section.append(countLabel, paidLabel);
   }
@@ -402,6 +476,7 @@ function renderPopup(
     throw new ExtensionPageError("popup.html has no #popup-root; rebuild the extension.");
   }
   const focusedBefore = focusMarkOf(root);
+  const typedBefore = typedTextOf(root);
   root.replaceChildren(
     brandHeader(isSettingsPage ? translate("settingsTitle") : translate("popupTitle")),
   );
@@ -412,7 +487,7 @@ function renderPopup(
     // The popup is this tab's part, the pause and the way to the settings page: one short screen.
     const tabSection = document.createElement("section");
     root.append(tabSection);
-    renderTabSection(tabSection, popupView, popupActions);
+    renderTabSection(tabSection, popupView, preferences.isPaused, popupActions);
     if (popupView.kind === "cleaning" && paidLinkSummary.totalCount > 0) {
       // Under what was cleaned, above the buttons: it is news about this page, not a control.
       const copyPageButton = tabSection.querySelector('[data-testid="copy-page-link"]');
@@ -433,6 +508,7 @@ function renderPopup(
     customNamesSection(siteSettings.customParameters, popupActions),
     settingsFileSection(popupActions),
   );
+  restoreTypedText(root, typedBefore);
   restoreFocus(root, focusedBefore);
 }
 
@@ -440,6 +516,29 @@ function renderPopup(
 interface FocusMark {
   readonly testId: string | undefined;
   readonly index: number;
+}
+
+/** The text fields, whose words a re-render must not lose. */
+const textFieldSelector = 'input[type="text"], input[type="url"]';
+
+/** What is typed in each text field, by its test id. */
+function typedTextOf(root: HTMLElement): ReadonlyMap<string | undefined, string> {
+  return new Map(
+    [...root.querySelectorAll<HTMLInputElement>(textFieldSelector)].map((textField) => [
+      textField.dataset.testid,
+      textField.value,
+    ]),
+  );
+}
+
+/** Put typed words back in their fields after a re-render. */
+function restoreTypedText(
+  root: HTMLElement,
+  typedText: ReadonlyMap<string | undefined, string>,
+): void {
+  for (const textField of root.querySelectorAll<HTMLInputElement>(textFieldSelector)) {
+    textField.value = typedText.get(textField.dataset.testid) ?? "";
+  }
 }
 
 const focusableSelector = "button, a[href], input, select, textarea";
@@ -477,7 +576,7 @@ function paidLinksLine(paidLinkSummary: PaidLinkSummary): HTMLElement {
   pill.setAttribute("aria-hidden", "true");
   const countText = elementWithText(
     "p",
-    translate("paidLinksOnPage", String(paidLinkSummary.totalCount)),
+    translate("paidLinksOnPage", numberFormat.format(paidLinkSummary.totalCount)),
     "paid-links-count",
   );
   // Each program and its count stay on one line; the list wraps between programs.
@@ -533,6 +632,7 @@ async function paidLinkSummaryOfTab(tabId: number): Promise<PaidLinkSummary> {
 function renderTabSection(
   root: HTMLElement,
   popupView: PopupView,
+  isPaused: boolean,
   popupActions: PopupActions,
 ): void {
   if (popupView.kind === "not-a-web-page") {
@@ -546,6 +646,7 @@ function renderTabSection(
       "grant-access",
     );
     grantButton.addEventListener("click", () => {
+      // Granted, the popup draws itself again (see the listeners at the end of this file).
       void chrome.permissions.request({ origins: [`*://${popupView.siteHost}/*`] });
     });
     root.append(
@@ -554,43 +655,69 @@ function renderTabSection(
     );
     return;
   }
-  const countLine = document.createElement("p");
-  countLine.append(
-    elementWithText("span", String(popupView.cleanedLinkCount), "cleaned-link-count"),
-    elementWithText("span", ` ${translate("cleanedOnThisTab")}`),
-  );
-  countLine.firstElementChild?.classList.add("count");
-  root.append(
-    countLine,
-    removedNamesList(popupView, popupActions),
-    keptNamesList(popupView, popupActions),
-  );
+  if (popupView.cleanedLinkCount > 0) {
+    const tabCountLine = countLine(
+      popupView.cleanedLinkCount,
+      "span",
+      "oneCleanedOnThisTab",
+      "cleanedOnThisTab",
+      "cleaned-link-count",
+    );
+    tabCountLine.firstElementChild?.classList.add("count");
+    root.append(tabCountLine, removedNamesList(popupView, popupActions));
+  } else if (popupView.kind === "cleaning" && !isPaused) {
+    root.append(elementWithText("p", translate("nothingCleanedYet"), "nothing-cleaned"));
+  }
+  root.append(keptNamesList(popupView, popupActions));
   const offSitesText = popupView.sitesMakingThisOff.join(", ") || popupView.siteHost;
   if (popupView.kind === "site-off") {
     root.append(elementWithText("p", translate("offOnSites", offSitesText), "site-off"));
+    if (popupView.cleanedLinkCount > 0) {
+      root.append(reopenHint());
+    }
   }
   const switchLabel =
     popupView.kind === "site-off"
       ? translate("turnOnFor", offSitesText)
-      : translate("turnOffFor", popupView.siteHost);
-  const copyPageButton = elementWithText("button", translate("menuCopyPageLink"), "copy-page-link");
-  copyPageButton.addEventListener("click", () => {
-    void popupActions.copyPageLink().then((didCopy) => {
-      copyPageButton.replaceWith(
-        didCopy
-          ? elementWithText("p", translate("copied"), "copy-page-link-done")
-          : elementWithText("p", translate("clipboardRefused"), "copy-page-link-failed"),
-      );
-    });
-  });
-  root.append(copyPageButton);
+      : translate("turnOffFor", siteNameOf(popupView.siteHost));
   const siteSwitch = elementWithText("button", switchLabel, "site-switch");
   siteSwitch.addEventListener("click", popupActions.toggleSite);
-  root.append(siteSwitch);
+  root.append(copyPageButton(popupActions), siteSwitch);
 }
 
-/** Read everything the popup needs, render it, and re-render after a switch. */
+/** How long the button says how a copy went, in milliseconds. */
+const copyResultMilliseconds = 2_000;
+
+/** "Copy clean link of this page": the button itself says how it went, then can be used again. */
+function copyPageButton(popupActions: PopupActions): HTMLElement {
+  const copyButton = elementWithText("button", translate("menuCopyPageLink"), "copy-page-link");
+  copyButton.classList.add("primary");
+  copyButton.addEventListener("click", () => {
+    void popupActions.copyPageLink().then((didCopy) => {
+      const resultText = translate(didCopy ? "copied" : "clipboardRefused");
+      copyButton.replaceChildren(
+        elementWithText(
+          "span",
+          resultText,
+          didCopy ? "copy-page-link-done" : "copy-page-link-failed",
+        ),
+      );
+      announce(resultText);
+      setTimeout(() => {
+        copyButton.textContent = translate("menuCopyPageLink");
+      }, copyResultMilliseconds);
+    });
+  });
+  return copyButton;
+}
+
+/** The number of the newest render asked for: an older one still reading is dropped. */
+let newestRenderNumber = 0;
+
+/** Read everything the popup needs and render it. */
 async function showPopup(): Promise<void> {
+  newestRenderNumber += 1;
+  const renderNumber = newestRenderNumber;
   const tab = await tabOfPopup();
   const tabUrl = tab?.url ?? "";
   const tabId = tab?.id ?? -1;
@@ -609,46 +736,41 @@ async function showPopup(): Promise<void> {
     hasHostAccess,
     tally,
     isSiteOff: isSiteOff(siteSettings, siteHost),
-    keptNames: siteSettings.keptParameters[siteHost] ?? [],
+    keptNames: keptParameterNamesOn(siteSettings, siteHost),
     sitesMakingThisOff: sitesMakingHostOff(siteSettings, siteHost),
   });
-  const saveAndShow = (updatedSettings: SiteSettings): void => {
-    void chrome.storage.local.set({ [siteSettingsStorageKey]: updatedSettings }).then(showPopup);
-  };
   const storedPreferences = await chrome.storage.local.get([
     preferencesStorageKey,
     lifetimeCleanedCountStorageKey,
   ]);
   const preferences = parsePreferences(storedPreferences[preferencesStorageKey]);
   const lifetimeCount = parseLifetimeCount(storedPreferences[lifetimeCleanedCountStorageKey]);
-  const savePreferencesAndShow = (updatedPreferences: Preferences): void => {
-    void chrome.storage.local.set({ [preferencesStorageKey]: updatedPreferences }).then(showPopup);
-  };
   const paidLinkSummary = isSettingsPage
     ? { totalCount: 0, programs: [] }
     : await paidLinkSummaryOfTab(tabId);
+  if (renderNumber !== newestRenderNumber) {
+    return;
+  }
   renderPopup(popupView, siteSettings, preferences, lifetimeCount, paidLinkSummary, {
-    turnSiteOn: (host) => saveAndShow(withSiteOn(siteSettings, host)),
+    turnSiteOn: (host) => changeSettings((current) => withSiteOn(current, host)),
     dropKeptNameOnSite: (host, parameterName) =>
-      saveAndShow(withParameterDropped(siteSettings, host, parameterName)),
+      changeSettings((current) => withParameterDropped(current, host, parameterName)),
     explain: (pastedText) => explainLink(pastedText, trackingRuleData, siteSettings),
-    togglePause: () => savePreferencesAndShow({ ...preferences, isPaused: !preferences.isPaused }),
-    setCountOnButton: (showsCountOnButton) =>
-      savePreferencesAndShow({ ...preferences, showsCountOnButton }),
-    setMarksPaidLinks: (marksPaidLinks) =>
-      savePreferencesAndShow({ ...preferences, marksPaidLinks }),
+    togglePause: () => changePreferences({ isPaused: !preferences.isPaused }),
+    setCountOnButton: (showsCountOnButton) => changePreferences({ showsCountOnButton }),
+    setMarksPaidLinks: (marksPaidLinks) => changePreferences({ marksPaidLinks }),
     toggleSite: () =>
-      saveAndShow(
+      changeSettings((current) =>
         popupView.kind === "site-off"
-          ? withSiteOn(siteSettings, siteHost)
-          : withSiteOff(siteSettings, siteHost),
+          ? withSiteOn(current, siteHost)
+          : withSiteOff(current, siteNameOf(siteHost)),
       ),
     keepName: (parameterName) =>
-      saveAndShow(withParameterKept(siteSettings, siteHost, parameterName)),
+      changeSettings((current) => withParameterKept(current, siteHost, parameterName)),
     dropKeptName: (parameterName) =>
-      saveAndShow(withParameterDropped(siteSettings, siteHost, parameterName)),
+      changeSettings((current) => withParameterDroppedOnSite(current, siteHost, parameterName)),
     addCustomName: (parameterName) =>
-      saveAndShow(withCustomParameterAdded(siteSettings, parameterName)),
+      changeSettings((current) => withCustomParameterAdded(current, parameterName)),
     refusalOfCustomName: (parameterName) =>
       customNameRefusal(siteSettings, parameterName, trackingRuleData),
     copyPageLink: async () => {
@@ -664,9 +786,28 @@ async function showPopup(): Promise<void> {
       );
     },
     removeCustomName: (parameterName) =>
-      saveAndShow(withCustomParameterRemoved(siteSettings, parameterName)),
+      changeSettings((current) => withCustomParameterRemoved(current, parameterName)),
     exportSettings: () => downloadSettingsFile(siteSettings),
-    importSettingsFrom: (fileText) => showImportChoice(fileText, saveAndShow),
+    importSettingsFrom: (fileText) => showImportChoice(fileText),
+  });
+}
+
+/**
+ * Change the settings as they are now, not as they were when this page was drawn: the popup and the
+ * settings page can be open together, and one must not undo the other's change.
+ */
+async function changeSettings(change: (current: SiteSettings) => SiteSettings): Promise<void> {
+  const storedItems = await chrome.storage.local.get(siteSettingsStorageKey);
+  const currentSettings = parseSiteSettings(storedItems[siteSettingsStorageKey]);
+  await chrome.storage.local.set({ [siteSettingsStorageKey]: change(currentSettings) });
+}
+
+/** Change some of the preferences, and leave the others as they are now. */
+async function changePreferences(changedPreferences: Partial<Preferences>): Promise<void> {
+  const storedItems = await chrome.storage.local.get(preferencesStorageKey);
+  const currentPreferences = parsePreferences(storedItems[preferencesStorageKey]);
+  await chrome.storage.local.set({
+    [preferencesStorageKey]: { ...currentPreferences, ...changedPreferences },
   });
 }
 
@@ -682,10 +823,7 @@ function downloadSettingsFile(siteSettings: SiteSettings): void {
 }
 
 /** Show what an imported file would set, and apply it only when the user confirms. */
-function showImportChoice(
-  fileText: string,
-  saveAndShow: (updatedSettings: SiteSettings) => void,
-): void {
+function showImportChoice(fileText: string): void {
   const importStatus = document.querySelector('[data-testid="import-status"]');
   if (importStatus === null) {
     throw new ExtensionPageError("popup.html lost its import status line; rebuild the extension.");
@@ -693,18 +831,40 @@ function showImportChoice(
   const fileResult = parseSettingsFile(fileText);
   if (!fileResult.isValid) {
     importStatus.replaceChildren(elementWithText("span", fileResult.reason, "import-refused"));
+    announce(fileResult.reason);
     return;
   }
   const applyButton = elementWithText("button", translate("replaceSettings"), "apply-import");
-  applyButton.addEventListener("click", () => saveAndShow(fileResult.settings));
-  importStatus.replaceChildren(
-    elementWithText(
-      "span",
-      translate("fileHolds", summaryOfSettings(fileResult.settings)),
-      "import-summary",
-    ),
-    applyButton,
-  );
+  applyButton.addEventListener("click", () => {
+    void changeSettings(() => fileResult.settings).then(async () => {
+      // The page draws itself again after the change; this line belongs on the new drawing.
+      await showPopup();
+      const replacedText = translate("settingsReplaced");
+      document
+        .querySelector('[data-testid="import-status"]')
+        ?.replaceChildren(elementWithText("span", replacedText, "import-done"));
+      announce(replacedText);
+    });
+  });
+  const summaryText = translate("fileHolds", summaryOfSettings(fileResult.settings));
+  importStatus.replaceChildren(elementWithText("span", summaryText, "import-summary"), applyButton);
+  announce(summaryText);
 }
+
+// Whatever changes the settings, this page or another, draws the page again; so does access to a
+// site granted or taken away, and in the popup, a link cleaned on the tab while it is open.
+chrome.storage.onChanged.addListener((changes, areaName) => {
+  const isSettingsChange =
+    areaName === "local" && (siteSettingsStorageKey in changes || preferencesStorageKey in changes);
+  const isTallyChange =
+    areaName === "session" &&
+    !isSettingsPage &&
+    Object.keys(changes).some((storageKey) => storageKey.startsWith(tallyStorageKeyPrefix));
+  if (isSettingsChange || isTallyChange) {
+    void showPopup();
+  }
+});
+chrome.permissions.onAdded.addListener(() => void showPopup());
+chrome.permissions.onRemoved.addListener(() => void showPopup());
 
 void showPopup();

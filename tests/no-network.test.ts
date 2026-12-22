@@ -23,13 +23,15 @@ const addressPattern = /[a-z][a-z0-9+.-]*:\/\/[^\s"'`<>)]*/gi;
  * the public support page, whose prefilled issues the popup's "Report a problem" link opens in a tab when the user
  * clicks it. The extension fetches none of them (added 2026-11-02 with the link, UC-07's report path).
  * The hosted privacy policy joined on 2026-12-18: the popup's foot links to it, as Plot Armor's
- * and No Sale's do to theirs; it is opened in a tab on a click, never fetched.
+ * and No Sale's do to theirs; it is opened in a tab on a click, never fetched. The extensions' own
+ * site joined on 2026-12-22: the welcome page's example link opens it, also on a click only.
  */
 const allowedAddresses: ReadonlySet<string> = new Set([
   "http://",
   "https://",
   "http://*/*",
   "https://*/*",
+  "https://nickharder.github.io/plot-armor-site/",
   "https://nickharder.github.io/plot-armor-site/support.html#plainlink",
   "https://nickharder.github.io/plot-armor-site/plainlink/privacy.html",
 ]);

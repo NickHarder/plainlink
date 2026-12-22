@@ -25,11 +25,11 @@ describe("buildChromeManifest", () => {
     expect(chromeManifest.version).toBe("1.2.3");
   });
 
-  it("[DR-04] offers Alt+Shift+C to copy the clean link of the page", () => {
+  it("[DR-04] offers Alt+Shift+L to copy the clean link of the page", () => {
     // The description is a message of the translations (src/i18n/messages.ts), since 2026-11-04.
     expect(chromeManifest.commands).toEqual({
       "copy-clean-page-link": {
-        suggested_key: { default: "Alt+Shift+C" },
+        suggested_key: { default: "Alt+Shift+L" },
         description: "__MSG_commandCopyPageLink__",
       },
     });

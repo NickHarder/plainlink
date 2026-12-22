@@ -22,7 +22,14 @@ test("[DR-02] installing opens the welcome page, which explains the access it as
   }
   await expect(welcomePage.getByRole("heading", { level: 1 })).toHaveText("Plainlink is on");
   await expect(welcomePage.getByTestId("why-all-sites")).toContainText("sends nothing anywhere");
-  await expect(welcomePage.getByTestId("shortcut")).toContainText("Alt+Shift+C");
+  // Read back from Chrome: it leaves a shortcut it refuses unset, without an error.
+  await expect(welcomePage.getByTestId("shortcut")).toContainText("Alt+Shift+L");
+  // The example link opens as any link does: its trackers are gone before the request.
+  const examplePagePromise = extensionContext.waitForEvent("page");
+  await welcomePage.getByTestId("try-link").click();
+  const examplePage = await examplePagePromise;
+  await examplePage.waitForURL("https://nickharder.github.io/plot-armor-site/");
+  await examplePage.close();
 });
 
 test("[DR-02] the popup speaks the browser's language: German", async () => {

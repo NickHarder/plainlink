@@ -86,7 +86,7 @@ export function buildChromeManifest(extensionVersion: string): ChromeManifest {
     // (chrome://extensions/shortcuts).
     commands: {
       "copy-clean-page-link": {
-        suggested_key: { default: "Alt+Shift+C" },
+        suggested_key: { default: "Alt+Shift+L" },
         description: "__MSG_commandCopyPageLink__",
       },
     },
