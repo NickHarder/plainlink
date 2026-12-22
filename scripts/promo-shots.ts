@@ -53,6 +53,8 @@ export interface PromoShots {
   readonly popupOff: Buffer;
   /** The middle of the "Turn off for" button, in the popup picture's CSS pixels. */
   readonly siteSwitchCentre: { readonly x: number; readonly y: number };
+  /** The middle of the list of removed names, down the popup picture, in CSS pixels. */
+  readonly removedNamesMiddle: number;
   /** The popup's width and height, in CSS pixels. */
   readonly popupSize: { readonly width: number; readonly height: number };
 }
@@ -115,13 +117,14 @@ export async function takePromoShots(): Promise<PromoShots> {
         return newsTab?.id ?? -1;
       });
       const popup = await extensionBrowser.newPage();
-      await popup.setViewportSize({ width: 300, height: 640 });
+      await popup.setViewportSize({ width: 320, height: 640 });
       await popup.goto(`${extensionOrigin}/popup.html?tab=${tabId}`);
       await popup.getByTestId("cleaned-link-count").waitFor();
       const popupBox = await popup.locator("main").boundingBox();
       const switchBox = await popup.getByTestId("site-switch").boundingBox();
-      if (popupBox === null || switchBox === null) {
-        throw new Error("promo-shots: the popup has no main or no site switch");
+      const namesBox = await popup.locator("ul").first().boundingBox();
+      if (popupBox === null || switchBox === null || namesBox === null) {
+        throw new Error("promo-shots: the popup has no main, no site switch or no removed names");
       }
       const popupOn = await popup.locator("main").screenshot();
       await popup.getByTestId("site-switch").click();
@@ -139,6 +142,7 @@ export async function takePromoShots(): Promise<PromoShots> {
           x: switchBox.x - popupBox.x + switchBox.width / 2,
           y: switchBox.y - popupBox.y + switchBox.height / 2,
         },
+        removedNamesMiddle: namesBox.y - popupBox.y + namesBox.height / 2,
         popupSize: { width: popupBox.width, height: popupBox.height },
       };
     } finally {

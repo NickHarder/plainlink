@@ -4,7 +4,7 @@
  * problem rather than the logo, with the family's brand codes (the icon in the corner from the
  * first frame, the subtract stroke and its sting, the shared end card):
  *
- * - `promo-trailer.mp4`: 40 seconds, 1920x1080, with music (`scripts/promo-music.ts`), for the
+ * - `promo-trailer.mp4`: 30 seconds, 1920x1080, with music (`scripts/promo-music.ts`), for the
  *   listing's YouTube video: a newsletter link in the address bar, each tracker lit and said in
  *   plain words ("This link talks about you."); the subtract, which sweeps the trackers away and
  *   leaves the clean address; "Copy clean link" from the right-click menu; the popup listing what
@@ -32,6 +32,7 @@ import { promoSharedUrl, takePromoShots } from "./promo-shots.ts";
 import {
   cornerIconHtml,
   cornerIconShown,
+  easings,
   endCardAnimations,
   endCardHtml,
   type FamilyBrand,
@@ -85,20 +86,20 @@ interface Cut {
 /** The trailer: the plan's beat sheet. */
 const trailerCut: Cut = {
   fileName: "promo-trailer.mp4",
-  totalSeconds: 40,
+  totalSeconds: 30,
   upright: false,
   scale: 1.5,
   sceneSeconds: {
-    problem: [0, 8],
-    fix: [8, 15],
-    share: [15, 24],
-    control: [24, 33],
-    close: [33, 40],
+    problem: [0, 6],
+    fix: [6, 11],
+    share: [11, 18],
+    control: [18, 25],
+    close: [25, 30],
   },
 };
 
 /** The 15-second cuts: the trackers, the subtract, the end card. */
-const shortScenes = { problem: [0, 5], fix: [5, 10], close: [10, 15] } as const;
+const shortScenes = { problem: [0, 4], fix: [4, 10], close: [10, 15] } as const;
 const shortCut: Cut = {
   fileName: "promo-video.mp4",
   totalSeconds: 15,
@@ -217,6 +218,9 @@ const siteSwitchOnStage = {
   y: popupPlace.top + shots.siteSwitchCentre.y * popupScale,
 };
 
+/** The middle of the popup's list of removed names, in percent of its height. */
+const namesMiddlePercent = (shots.removedNamesMiddle / shots.popupSize.height) * 100;
+
 /** Where the shared link and the menu's last item are, on the stage. */
 const sharedLinkPoint = { x: 300, y: 362 };
 const menuPlace = { left: sharedLinkPoint.x + 8, top: sharedLinkPoint.y + 10 };
@@ -249,10 +253,7 @@ function stageHtmlOf(upright: boolean): string {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><style>
   ${familyFontFaceCss(repositoryRoot)}
   ${familyStageCss(size.width, size.height)}
-  .caption { font-size: ${upright ? 62 : 56}px; font-weight: 800; letter-spacing: -0.025em; line-height: 1.08; padding: 0 36px; }
-  .sub { font-size: 27px; font-weight: 500; color: ${mutedColor}; line-height: 1.35; }
-  .window { border-radius: 14px; overflow: hidden; background: #fff;
-    box-shadow: 0 24px 60px rgba(40, 36, 28, .22); }
+  .window { background: #fff; }
   .browser { position: absolute; left: 150px; top: 130px; width: 980px; height: 560px; }
   .browser.upright { left: 30px; top: 360px; width: 660px; height: 760px; }
   .toolbar { display: flex; align-items: center; gap: 18px; padding: 14px 18px; background: #eef0f2;
@@ -323,7 +324,7 @@ function stageHtmlOf(upright: boolean): string {
       <div class="who">Sam</div>
       <div class="bubble grey" style="top:84px">Which kettle did you get?</div>
       <div class="bubble pop" id="share-bubble" style="top:160px">${escaped(sharedLinkCleaned)}</div>
-      <div class="at sub pop" id="share-note" style="left:26px;right:26px;top:${sharedAddressParts.parameters.length > 3 ? 290 : 270}px;font-size:20px">
+      <div class="at sub pop" id="share-note" style="left:26px;right:26px;top:${sharedAddressParts.parameters.length > 3 ? 290 : 270}px;padding:0;font-size:20px">
         Copied without <span style="color:${trackerColor}">${sharedAddressParts.parameters
           .filter((part) => part.isTracker)
           .map((part) => escaped(part.text.split("=")[0] ?? ""))
@@ -333,13 +334,15 @@ function stageHtmlOf(upright: boolean): string {
 
   <div class="scene" id="control">
     <div class="at" style="left:110px;top:220px;width:560px">
-      <div class="caption pop" id="control-caption" style="padding:0">See what it removed.</div>
-      <div class="caption pop" id="control-caption-2" style="padding:0;margin-top:10px;color:${accentColor}">Pause any site.</div>
-      <div class="sub pop" id="control-sub" style="margin-top:26px">Every tracker by name, on every tab. Turn a site off, or back on, in one click.</div>
+      <div class="caption pop" id="control-caption" style="padding:0">See whose tracker it was.</div>
+      <div class="caption pop" id="control-caption-2" style="padding:0;margin-top:10px;color:${accentColor}">Turn off any site.</div>
+      <div class="sub pop" id="control-sub" style="padding:0;margin-top:26px">Every tracker, on every tab. One click turns a site off, or back on.</div>
     </div>
     <div class="at window" style="left:${popupPlace.left}px;top:${popupPlace.top}px;width:${shots.popupSize.width * popupScale}px;height:${shots.popupSize.height * popupScale}px">
-      <img class="at" id="control-popup-on" src="${dataAddressOf(shots.popupOn, "image/png")}" style="left:0;top:0;width:100%" alt="">
-      <img class="at" id="control-popup-off" src="${dataAddressOf(shots.popupOff, "image/png")}" style="left:0;top:0;width:100%;opacity:0" alt="">
+      <div class="at" id="control-camera" style="inset:0">
+        <img class="at" id="control-popup-on" src="${dataAddressOf(shots.popupOn, "image/png")}" style="left:0;top:0;width:100%" alt="">
+        <img class="at" id="control-popup-off" src="${dataAddressOf(shots.popupOff, "image/png")}" style="left:0;top:0;width:100%;opacity:0" alt="">
+      </div>
     </div>
   </div>`
   }
@@ -439,7 +442,7 @@ function animationsOf(cut: Cut): StageAnimation[] {
         ],
       });
       animations.push(slammedIn("#fix-caption", swapSeconds + 0.3));
-      animations.push(poppedIn("#fix-chip", swapSeconds + 0.9));
+      animations.push(poppedIn("#fix-chip", at(3)));
     }
     if (sceneName === "share") {
       animations.push(shownOnCut("#share-caption", at(0)));
@@ -493,17 +496,32 @@ function animationsOf(cut: Cut): StageAnimation[] {
           { at: clickSeconds - 0.2, backgroundColor: "#e8f0fe" },
         ],
       });
-      animations.push(poppedIn("#share-bubble", clickSeconds + 0.7, "translateY(20px) scale(.9)"));
-      animations.push(poppedIn("#share-note", clickSeconds + 1.3));
+      animations.push(poppedIn("#share-bubble", clickSeconds + 0.9, "translateY(20px) scale(.9)"));
+      animations.push(poppedIn("#share-note", clickSeconds + 1.9));
     }
     if (sceneName === "control") {
       animations.push(shownOnCut("#control-caption", at(0)));
       animations.push(poppedIn("#control-caption-2", at(0.4)));
       animations.push(poppedIn("#control-sub", at(0.9)));
-      const clickSeconds = at(3.2);
+      // In close on the removed names, so they can be read on a phone, then back for the switch.
+      const namesInView = {
+        transform: "scale(1.7)",
+        transformOrigin: `0% ${namesMiddlePercent}%`,
+      };
+      const wholePopup = { ...namesInView, transform: "scale(1)" };
+      animations.push({
+        selector: "#control-camera",
+        keyframes: [
+          { at: at(0.3), ...wholePopup, easing: easings.glide },
+          { at: at(1.2), ...namesInView },
+          { at: at(3), ...namesInView, easing: easings.glide },
+          { at: at(3.8), ...wholePopup },
+        ],
+      });
+      const clickSeconds = at(4.6);
       pointerStops.push(
-        { at: at(1.5), x: siteSwitchOnStage.x + 120, y: siteSwitchOnStage.y + 220, shown: false },
-        { at: at(1.6), x: siteSwitchOnStage.x + 120, y: siteSwitchOnStage.y + 220, shown: true },
+        { at: at(3.7), x: siteSwitchOnStage.x + 120, y: siteSwitchOnStage.y + 220, shown: false },
+        { at: at(3.8), x: siteSwitchOnStage.x + 120, y: siteSwitchOnStage.y + 220, shown: true },
         {
           at: clickSeconds - 0.3,
           x: siteSwitchOnStage.x - 10,
@@ -550,7 +568,8 @@ function animationsOf(cut: Cut): StageAnimation[] {
 function musicPlanOf(cut: Cut): MusicPlan {
   const fix = cut.sceneSeconds.fix ?? [0, 0];
   const close = cut.sceneSeconds.close ?? [cut.totalSeconds, cut.totalSeconds];
-  const pace = (fix[1] - fix[0]) / 7;
+  const trailerFix = trailerCut.sceneSeconds.fix ?? [0, 5];
+  const pace = (fix[1] - fix[0]) / (trailerFix[1] - trailerFix[0]);
   const subtractAt = fix[0] + 0.4 * pace;
   return {
     totalSeconds: cut.totalSeconds,

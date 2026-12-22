@@ -132,6 +132,19 @@ export const test = base.extend<Record<never, never>, ExtensionFixtures>({
           referer: request.headers.referer ?? "",
         });
         response.setHeader("content-type", "text/html");
+        // One made-up site that will not load without its tracker, as a few real ones do not.
+        if (request.headers.host === "loop.example" && !pathWithQuery.includes("utm_source")) {
+          response.writeHead(302, { location: `${pathWithQuery}?utm_source=loop` });
+          response.end();
+          return;
+        }
+        // A newsletter's or an ad's click counter: it redirects to the page, with its trackers on.
+        const clickUrl = new URL(pathWithQuery, "https://fixture.invalid");
+        if (clickUrl.pathname === "/__fixture/click") {
+          response.writeHead(302, { location: clickUrl.searchParams.get("target") ?? "/" });
+          response.end();
+          return;
+        }
         // A fixture page may ask for a referrer policy in its header, as a real server does.
         const headerPolicy = new URL(pathWithQuery, "https://fixture.invalid").searchParams.get(
           "header-policy",

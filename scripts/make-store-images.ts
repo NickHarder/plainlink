@@ -4,7 +4,7 @@
  * guide's order: (1) the effect, an invented news page opened from a tracked link, its address
  * bar clean and the popup open; (2) the link before and after; (3) the popup, close up; (4)
  * control, the settings page's Test a link and sites turned off; (5) privacy, the closing line over
- * the welcome page. Then the 440x280 small tile and the 1400x560 marquee tile, name and icon only.
+ * three facts. Then the 440x280 small tile and the 1400x560 marquee tile, name and icon only.
  * Run after `npm run build`: `npm run store-images` (needs Playwright's Chromium). Offline: every
  * host resolves to a local server that serves `store/demo-story.html`.
  */
@@ -26,6 +26,7 @@ import {
   marqueeTilePage,
   marqueeTileSizeInPixels,
   pictureAreaHeightInPixels,
+  privacyFactsPicture,
   screenshotPage,
   screenshotSizeInPixels,
   smallTilePage,
@@ -182,8 +183,17 @@ try {
   await reviewPopup.getByTestId("paid-links").waitFor();
   const reviewPopupPicture = await pictureOf(reviewPopup, "main");
 
+  await backgroundWorker.evaluate(async () => {
+    await chrome.storage.local.set({
+      siteSettings: {
+        disabledHosts: ["bank.example"],
+        keptParameters: { "tickets.example": ["utm_campaign"] },
+        customParameters: [],
+      },
+    });
+  });
   const settingsPage = await extensionContext.newPage();
-  await settingsPage.setViewportSize({ width: 640, height: 470 });
+  await settingsPage.setViewportSize({ width: 600, height: 400 });
   await settingsPage.goto(`${extensionOrigin}/popup.html?page=settings`);
   await settingsPage
     .getByTestId("test-link-input")
@@ -196,12 +206,8 @@ try {
       ?.closest("section");
     window.scrollTo(0, (testLinkCard?.getBoundingClientRect().top ?? 0) + window.scrollY - 16);
   });
+  await settingsPage.mouse.move(0, 0);
   const settingsPicture = await pictureOf(settingsPage);
-
-  const welcomePage = await extensionContext.newPage();
-  await welcomePage.setViewportSize({ width: 680, height: 560 });
-  await welcomePage.goto(`${extensionOrigin}/welcome.html`);
-  const welcomePicture = await pictureOf(welcomePage);
 
   const iconDataUrl = await dataUrlOfFile("src/icons/icon.svg", "image/svg+xml");
   const plainlink: FamilyMember = { name: "Plainlink", deepAccent: accentColor, iconDataUrl };
@@ -267,8 +273,13 @@ try {
     screenshotPage(
       fontFaceCss,
       familyClosingLine,
-      "No account, no analytics, no server.",
-      cardPicture(welcomePicture, 1000, pictureAreaHeightInPixels.withSubline),
+      null,
+      privacyFactsPicture(plainlink, [
+        "No account.",
+        "No analytics.",
+        "No server to send anything to.",
+        "Turn it off on any site.",
+      ]),
     ),
   );
   await writeFrame(

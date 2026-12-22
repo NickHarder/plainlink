@@ -63,6 +63,29 @@ const markOfLink = new WeakMap<
   { readonly element: HTMLElement; readonly programName: string }
 >();
 
+/** The marks put on the page since the last batch, to see whether the page lets them be. */
+let newestMarks: HTMLElement[] = [];
+
+/** How many batches in a row found the page had taken the newest marks away. */
+let refusedBatchCount = 0;
+
+/** After this many, the page is left without marks: each new one makes it draw itself again. */
+const refusedBatchLimit = 5;
+
+/**
+ * Notice a page that draws itself again whenever it finds a mark, and stop marking it: the two
+ * would go on for ever.
+ */
+function noticeRefusedMarks(): void {
+  if (newestMarks.length === 0) {
+    return;
+  }
+  refusedBatchCount = newestMarks.some((paidMark) => paidMark.isConnected)
+    ? 0
+    : refusedBatchCount + 1;
+  newestMarks = [];
+}
+
 /** Whether a link can be wrapped, shortened or paid, told without parsing its address. */
 function isLinkToRead(link: HTMLAnchorElement): boolean {
   return isHostToRead(link.hostname) || link.rel.includes("sponsored");
@@ -116,6 +139,7 @@ function updateMarkOf(link: HTMLAnchorElement, programName: string | undefined):
   const paidMark = createPaidMark(programName);
   markOfLink.set(link, { element: paidMark, programName });
   link.after(paidMark);
+  newestMarks.push(paidMark);
 }
 
 /** Clean one link: unwrap it, drop its ping, cap a referrer policy that leaks. */
@@ -145,7 +169,7 @@ function cleanLinkElement(link: HTMLAnchorElement): void {
 
 /** Mark one link, if marks are wanted and the page has settled. */
 function markLinkElement(link: HTMLAnchorElement): void {
-  if (!isMarkingPaidLinks || !hasPageSettled) {
+  if (!isMarkingPaidLinks || !hasPageSettled || refusedBatchCount >= refusedBatchLimit) {
     return;
   }
   if (isLinkToRead(link) || judgedLinks.has(link)) {
@@ -207,6 +231,7 @@ function handleBatch(): void {
   if (isThisPageOff) {
     return;
   }
+  noticeRefusedMarks();
   for (const addedContainer of containers) {
     if (addedContainer.isConnected) {
       forEachLinkIn(addedContainer, (link) => {

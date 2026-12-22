@@ -64,6 +64,11 @@ export const englishMessages = {
   keepHere: { message: "Keep here", description: "Button: keep this parameter on this site" },
   keptOnSite: { message: "Kept on $1:", description: "Heading of a list; $1 a site" },
   removeAgain: { message: "Remove again", description: "Button: stop keeping a parameter" },
+  stuckInRedirects: {
+    message:
+      "$1 puts its tracker back each time, so the page cannot load. Turn Plainlink off for this site, then open the link again.",
+    description: "The popup on a page that redirects without end; $1 a site",
+  },
   offOnSites: { message: "Off on $1.", description: "$1 one or more sites" },
   reopenLink: {
     message: "Open the link again to load it as it was.",
@@ -229,7 +234,7 @@ export const englishMessages = {
   },
   welcomeWhy: {
     message:
-      "Tracking can sit in a link to any site, so the cleaning rules have to apply to every page you open. Plainlink looks at nothing on a page but its links, and sends nothing anywhere: no account, no analytics, no remote rules.",
+      "Tracking can sit in a link to any site, so the cleaning rules have to apply to every page you open. Plainlink looks only at a page's links and at text you copy, and sends nothing anywhere: no account, no analytics, no remote rules.",
     description: "Welcome page",
   },
   welcomeBrokeHeading: { message: "If a site breaks", description: "Welcome page heading" },
@@ -328,6 +333,8 @@ const spanishMessages: Translation = {
   keepHere: "Mantener aquí",
   keptOnSite: "Se mantienen en $1:",
   removeAgain: "Volver a quitar",
+  stuckInRedirects:
+    "$1 vuelve a poner su rastreador cada vez, así que la página no puede cargar. Desactiva Plainlink en este sitio y vuelve a abrir el enlace.",
   offOnSites: "Desactivado en $1.",
   reopenLink: "Vuelve a abrir el enlace para cargarlo como estaba.",
   turnOnFor: "Activar en $1",
@@ -397,7 +404,7 @@ const spanishMessages: Translation = {
     "Marca los enlaces que pagan una comisión a quien escribe, para que sepas quién cobra por una recomendación. El enlace sigue funcionando y quien escribe sigue cobrando.",
   welcomeWhyHeading: "Por qué pide leer y cambiar datos en todos los sitios",
   welcomeWhy:
-    "El rastreo puede ir en un enlace a cualquier sitio, así que las reglas de limpieza tienen que aplicarse a cada página que abras. Plainlink solo mira los enlaces de una página y no envía nada a ninguna parte: sin cuenta, sin analítica, sin reglas remotas.",
+    "El rastreo puede ir en un enlace a cualquier sitio, así que las reglas de limpieza tienen que aplicarse a cada página que abras. Plainlink solo mira los enlaces de una página y el texto que copias, y no envía nada a ninguna parte: sin cuenta, sin analítica, sin reglas remotas.",
   welcomeBrokeHeading: "Si un sitio deja de funcionar",
   welcomeBroke:
     "Abre Plainlink desde la barra de herramientas y desactívalo en ese sitio, o mantén solo el parámetro que ese sitio necesita.",
@@ -448,6 +455,8 @@ const germanMessages: Translation = {
   keepHere: "Hier behalten",
   keptOnSite: "Behalten auf $1:",
   removeAgain: "Wieder entfernen",
+  stuckInRedirects:
+    "$1 setzt seinen Tracker jedes Mal wieder ein, daher kann die Seite nicht laden. Schalte Plainlink für diese Website aus und öffne den Link erneut.",
   offOnSites: "Aus auf $1.",
   reopenLink: "Öffne den Link erneut, um ihn unverändert zu laden.",
   turnOnFor: "Für $1 einschalten",
@@ -516,7 +525,7 @@ const germanMessages: Translation = {
     "Markiert Links, die dem Autor eine Provision zahlen, damit du weißt, wer an einer Empfehlung verdient. Der Link funktioniert weiter, und der Autor wird weiter bezahlt.",
   welcomeWhyHeading: "Warum es Daten auf allen Websites lesen und ändern möchte",
   welcomeWhy:
-    "Tracking kann in einem Link zu jeder Website stecken, daher müssen die Bereinigungsregeln für jede Seite gelten, die du öffnest. Plainlink sieht sich auf einer Seite nur die Links an und sendet nichts irgendwohin: kein Konto, keine Analyse, keine Regeln aus dem Netz.",
+    "Tracking kann in einem Link zu jeder Website stecken, daher müssen die Bereinigungsregeln für jede Seite gelten, die du öffnest. Plainlink sieht sich auf einer Seite nur die Links und den Text an, den du kopierst, und sendet nichts irgendwohin: kein Konto, keine Analyse, keine Regeln aus dem Netz.",
   welcomeBrokeHeading: "Wenn eine Website nicht mehr funktioniert",
   welcomeBroke:
     "Öffne Plainlink in der Symbolleiste und schalte es für diese Website aus, oder behalte nur den einen Parameter, den die Website braucht.",
@@ -567,6 +576,8 @@ const frenchMessages: Translation = {
   keepHere: "Garder ici",
   keptOnSite: "Gardés sur $1 :",
   removeAgain: "Retirer à nouveau",
+  stuckInRedirects:
+    "$1 remet son traceur à chaque fois, donc la page ne peut pas se charger. Désactivez Plainlink pour ce site, puis rouvrez le lien.",
   offOnSites: "Désactivé sur $1.",
   reopenLink: "Rouvrez le lien pour le charger tel qu'il était.",
   turnOnFor: "Activer pour $1",
@@ -636,7 +647,7 @@ const frenchMessages: Translation = {
     "Signale les liens qui rapportent une commission à l'auteur, pour savoir qui est payé pour une recommandation. Le lien fonctionne toujours et l'auteur est toujours payé.",
   welcomeWhyHeading: "Pourquoi il demande à lire et modifier les données sur tous les sites",
   welcomeWhy:
-    "Le pistage peut se trouver dans un lien vers n'importe quel site, donc les règles de nettoyage doivent s'appliquer à chaque page que vous ouvrez. Plainlink ne regarde rien d'autre que les liens d'une page et n'envoie rien nulle part : pas de compte, pas de statistiques, pas de règles à distance.",
+    "Le pistage peut se trouver dans un lien vers n'importe quel site, donc les règles de nettoyage doivent s'appliquer à chaque page que vous ouvrez. Plainlink ne regarde que les liens d'une page et le texte que vous copiez, et n'envoie rien nulle part : pas de compte, pas de statistiques, pas de règles à distance.",
   welcomeBrokeHeading: "Si un site ne fonctionne plus",
   welcomeBroke:
     "Ouvrez Plainlink depuis la barre d'outils et désactivez-le pour ce site, ou gardez seulement le paramètre dont ce site a besoin.",
