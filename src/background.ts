@@ -18,7 +18,12 @@ import {
 } from "./core/preferences.ts";
 import { rewriteLink } from "./core/rewrite.ts";
 import { parseSiteSettings, type SiteSettings, siteSettingsStorageKey } from "./core/settings.ts";
-import { parseTabTally, recordRedirect, tallyStorageKey } from "./core/tally.ts";
+import {
+  parseTabTally,
+  recordRedirect,
+  tallyStorageKey,
+  tallyStorageKeyPrefix,
+} from "./core/tally.ts";
 import { ClipboardRefusedError } from "./errors.ts";
 import { translate } from "./i18n/messages.ts";
 import { trackingRuleData } from "./rules/data.ts";
@@ -127,8 +132,8 @@ const copyBadgeHeldByTab = new Map<number, HeldBadge>();
 async function refreshEveryCountBadge(): Promise<void> {
   const sessionItems = await chrome.storage.session.get(null);
   const tabIds = Object.keys(sessionItems)
-    .filter((storageKey) => storageKey.startsWith("tally:"))
-    .map((storageKey) => Number(storageKey.slice("tally:".length)))
+    .filter((storageKey) => storageKey.startsWith(tallyStorageKeyPrefix))
+    .map((storageKey) => Number(storageKey.slice(tallyStorageKeyPrefix.length)))
     .filter((tabId) => Number.isInteger(tabId) && tabId >= 0);
   for (const tabId of tabIds) {
     await refreshCountBadge(tabId);
@@ -148,13 +153,14 @@ function copyToClipboardInTurn(text: string): Promise<boolean> {
 
 /**
  * Copy text where this browser allows it: through the offscreen document in Chrome, closed again
- * right after, or right here in Firefox's event page, which has a document of its own and no
+ * soon after, or right here in Firefox's event page, which has a document of its own and no
  * offscreen API.
  */
 async function copyThroughTheBrowser(text: string): Promise<boolean> {
   if (typeof chrome.offscreen === "undefined") {
     return copyToClipboard(text);
   }
+  clearTimeout(closeOffscreenTimer);
   await ensureOffscreenDocument();
   try {
     const copyResult: unknown = await chrome.runtime.sendMessage({
@@ -163,9 +169,20 @@ async function copyThroughTheBrowser(text: string): Promise<boolean> {
     });
     return copyResult === true;
   } finally {
-    await chrome.offscreen.closeDocument();
+    closeOffscreenTimer = setTimeout(() => {
+      pendingCopy = pendingCopy.then(() => chrome.offscreen.closeDocument()).catch(() => undefined);
+    }, offscreenIdleMilliseconds);
   }
 }
+
+/**
+ * How long the offscreen document stays after a copy, in milliseconds. The browser finishes a copy
+ * after it reports it done, and drops it if its document is gone by then.
+ */
+const offscreenIdleMilliseconds = 1_000;
+
+/** The timer that closes the offscreen document once no copy has come for a while. */
+let closeOffscreenTimer: ReturnType<typeof setTimeout> | undefined;
 
 /** Open the offscreen document unless it is already open. */
 async function ensureOffscreenDocument(): Promise<void> {

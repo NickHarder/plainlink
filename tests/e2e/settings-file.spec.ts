@@ -47,6 +47,7 @@ test("[DR-03] settings export to a file and import back after the user confirms"
   );
   expect(beforeConfirming).toEqual({ disabledHosts: [], keptParameters: {}, customParameters: [] });
   await settingsPage.getByTestId("apply-import").click();
+  await expect(settingsPage.getByTestId("import-done")).toHaveText("Your settings were replaced.");
   await expect
     .poll(() =>
       backgroundWorker.evaluate(

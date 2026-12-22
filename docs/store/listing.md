@@ -31,7 +31,7 @@ share stay clean.
 
 - Strips tracking parameters such as utm_source, fbclid and gclid before the request is sent.
 - Skips redirect wrappers from Google, Facebook, Instagram and YouTube, straight to the real page.
-- Copies clean links from the right-click menu or with Alt+Shift+C, Amazon and AMP links included.
+- Copies clean links from the right-click menu or with Alt+Shift+L, Amazon and AMP links included.
 - Shows what it removed on each tab, so you can see it working.
 - Marks links in reviews and "best of" lists that pay the writer a commission, so you know who
   is paid for a pick. The link still works and the writer is still paid.

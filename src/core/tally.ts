@@ -36,9 +36,12 @@ export const maximumCleaningsKept = 20;
 /** A tab nothing was cleaned on yet. */
 export const emptyTabTally: TabTally = { cleanings: [], cleanedLinkCount: 0 };
 
+/** What every tab's tally key starts with. */
+export const tallyStorageKeyPrefix = "tally:";
+
 /** The key one tab's tally lives under in `storage.session`. */
 export function tallyStorageKey(tabId: number): string {
-  return `tally:${tabId}`;
+  return `${tallyStorageKeyPrefix}${tabId}`;
 }
 
 /**
