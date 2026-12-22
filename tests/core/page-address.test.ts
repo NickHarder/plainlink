@@ -1,7 +1,7 @@
 /** The page's address in trackers' reports: which are cut to the site, and what is left alone. */
 import { describe, expect, it } from "vitest";
 
-import { companyOfTrimmedReport, untrimmedReportPattern } from "../../src/core/page-address.ts";
+import { productOfTrimmedReport, untrimmedReportPattern } from "../../src/core/page-address.ts";
 import { addressCollectors } from "../../src/rules/address-collectors.ts";
 
 const pageAddress = encodeURIComponent("https://shop.example/orders/hiv-test?order=4411#top");
@@ -43,6 +43,7 @@ describe("untrimmedReportPattern", () => {
     ["https://www.facebook.com/tr/?id=1&ev=PageView&dl=PAGE&rl=EARLIER&if=false"],
     ["https://www.facebook.com/tr?id=1&dl=PAGE"],
     ["https://mc.yandex.com/watch/1?wmode=7&page-url=PAGE&page-ref=EARLIER&charset=utf-8"],
+    ["https://mc.yandex.ru/clmap/1?page-url=PAGE&pointer-click=1"],
     ["https://bat.bing.com/action/0?ti=5&tl=T&p=PAGE&r=EARLIER&lt=187"],
   ])("[GR-01] cuts both addresses in %s to the site and keeps the rest", (template) => {
     const written = template.replace("PAGE", pageAddress).replace("EARLIER", earlierAddress);
@@ -70,12 +71,12 @@ describe("untrimmedReportPattern", () => {
   });
 });
 
-describe("companyOfTrimmedReport", () => {
+describe("productOfTrimmedReport", () => {
   const reportUrl = `https://www.facebook.com/tr/?id=1&dl=${pageAddress}`;
 
-  it("[NS-01] names the company of a trimmed report", () => {
-    expect(companyOfTrimmedReport(reportUrl, `https://www.facebook.com/tr/?id=1&dl=${site}`)).toBe(
-      "Meta",
+  it("[NS-01] names the product of a trimmed report", () => {
+    expect(productOfTrimmedReport(reportUrl, `https://www.facebook.com/tr/?id=1&dl=${site}`)).toBe(
+      "Meta Pixel",
     );
   });
 
@@ -85,6 +86,6 @@ describe("companyOfTrimmedReport", () => {
     ["another host", "https://notfacebook.com/tr/?dl=x", "https://notfacebook.com/tr/"],
     ["no address", "", ""],
   ])("[NS-01] names nobody for %s", (_what, url, redirectUrl) => {
-    expect(companyOfTrimmedReport(url, redirectUrl)).toBeUndefined();
+    expect(productOfTrimmedReport(url, redirectUrl)).toBeUndefined();
   });
 });

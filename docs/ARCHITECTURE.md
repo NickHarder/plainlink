@@ -352,7 +352,7 @@ works. Every other short link stays hidden until it is opened; "Test a link" say
 itself. For Google Analytics, Google Ads, Meta's pixel, Microsoft Advertising and Yandex Metrica, one
 dynamic `redirect` rule per kind of report cuts the address, and the one of the page before it, down to
 the site (`src/rules/address-collectors.ts`, `src/core/page-address.ts`). The report still goes out, so
-nothing on the page breaks. The popup names the companies. A site turned off is left as it is.
+nothing on the page breaks. The popup names the trackers. A site turned off is left as it is.
 **Evidence:** the leak was found on 77.20% of about 27,000 sites (Zagi, Moti and Acar, PoPETs 2025).
 On 2026-12-22 those companies' own scripts were run in Chromium against a local server: with Plainlink
 none of their reports held more than the site. `tests/e2e/page-address.spec.ts` sends one by each
@@ -362,7 +362,8 @@ route: a beacon, a `fetch`, an image, a script and an `XMLHttpRequest`, bodies k
 answer; code inside the page could be seen and undone by it.
 **Limit:** a rule cannot change a request's body. LinkedIn's and X's scripts send the address there a
 second time, so they are left out and nothing is claimed about them; so is TikTok's, which sends it
-only there. The page's title is still sent.
+only there. Google's requests for the advertisements themselves, and what a tracker's own frame sends,
+still hold the address, so every text names the products, never the companies. The page's title is still sent.
 **How to reverse:** remove `buildReportTrimRules` from `src/core/dnr-rules.ts`.
 
 ### AD-17: On public link scanners, a link that works like a password is held back and asked about
@@ -405,7 +406,7 @@ Phase 4's manual check confirms it in Chrome and Phase 6 in Firefox.
 | DA-02 | The settings: sites off, names kept per site | `storage.local` | Until the user changes them | The popup |
 | DA-03 | The dynamic ruleset | The browser's DNR store | Until the background replaces it | The background, from DA-01 and DA-02 |
 | DA-04 | The tally: per tab, a count and the last 20 cleanings | `storage.session` (memory) | Until the tab closes or the browser quits | The background |
-| DA-06 | The companies whose reports were trimmed, per tab | `storage.session` (memory) | Until the tab closes or the browser quits | The background |
+| DA-06 | The trackers whose reports were trimmed, per tab | `storage.session` (memory) | Until the tab closes or the browser quits | The background |
 | DA-05 | A page's links | The page | The page | The page; the content script rewrites wrappers |
 
 ### One navigation, end to end

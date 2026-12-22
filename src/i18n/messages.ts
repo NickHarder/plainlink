@@ -121,8 +121,9 @@ export const englishMessages = {
     description: "Popup line; $1 is a number",
   },
   addressTrimmedFor: {
-    message: "Shortened the page address sent to: $1.",
-    description: "Popup; $1 the companies whose trackers got only the site's name, such as Google",
+    message: "On this tab, shortened the page address in reports to: $1.",
+    description:
+      "Popup; $1 the trackers whose reports held only the site's name, such as Google Analytics",
   },
   secretLinkHeading: {
     message: "This link may work like a password",
@@ -261,7 +262,7 @@ export const englishMessages = {
   },
   welcomeWhatAddress: {
     message:
-      "Cuts the page address that Google, Meta, Microsoft and Yandex trackers send home down to the site's name.",
+      "Cuts the page address down to the site's name in reports to Google Analytics, Google Ads, Meta Pixel, Microsoft Advertising and Yandex Metrica.",
     description: "Welcome page",
   },
   welcomeWhatScanner: {
@@ -394,7 +395,8 @@ const spanishMessages: Translation = {
   paidMarkHover: "Quien escribe gana una comisión si compras con este enlace ($1).",
   paidMarkSpoken: "Enlace con comisión, $1",
   paidLinksOnPage: "Enlaces con comisión en esta página: $1",
-  addressTrimmedFor: "Se ha acortado la dirección de la página enviada a: $1.",
+  addressTrimmedFor:
+    "En esta pestaña se ha acortado la dirección de la página en los informes a: $1.",
   secretLinkHeading: "Puede que este enlace funcione como una contraseña",
   secretLinkWhy:
     "Es posible que otras personas vean lo que se analiza en $1 y usen este enlace. La parte que funciona como una llave:",
@@ -455,7 +457,7 @@ const spanishMessages: Translation = {
   welcomeWhatPaid:
     "Marca los enlaces que pagan una comisión a quien escribe, para que sepas quién cobra por una recomendación. El enlace sigue funcionando y quien escribe sigue cobrando.",
   welcomeWhatAddress:
-    "Reduce al nombre del sitio la dirección de la página que envían los rastreadores de Google, Meta, Microsoft y Yandex.",
+    "Reduce la dirección de la página al nombre del sitio en los informes a Google Analytics, Google Ads, Meta Pixel, Microsoft Advertising y Yandex Metrica.",
   welcomeWhatScanner:
     "Pregunta antes cuando pegas un enlace que funciona como una contraseña en un analizador público de enlaces.",
   welcomeWhyHeading: "Por qué pide leer y cambiar datos en todos los sitios",
@@ -531,7 +533,7 @@ const germanMessages: Translation = {
   paidMarkHover: "Der Autor erhält eine Provision, wenn du über diesen Link kaufst ($1).",
   paidMarkSpoken: "Provisionslink, $1",
   paidLinksOnPage: "Provisionslinks auf dieser Seite: $1",
-  addressTrimmedFor: "Nur gekürzte Seitenadresse gesendet an: $1.",
+  addressTrimmedFor: "In diesem Tab wurde die Seitenadresse gekürzt, in Meldungen an: $1.",
   secretLinkHeading: "Dieser Link funktioniert vielleicht wie ein Passwort",
   secretLinkWhy:
     "Andere können möglicherweise sehen, was auf $1 gescannt wird, und diesen Link selbst benutzen. Der Teil, der wie ein Schlüssel funktioniert:",
@@ -591,7 +593,7 @@ const germanMessages: Translation = {
   welcomeWhatPaid:
     "Markiert Links, die dem Autor eine Provision zahlen, damit du weißt, wer an einer Empfehlung verdient. Der Link funktioniert weiter, und der Autor wird weiter bezahlt.",
   welcomeWhatAddress:
-    "Kürzt die Seitenadresse, die Tracker von Google, Meta, Microsoft und Yandex senden, auf den Namen der Website.",
+    "Kürzt die Seitenadresse in Meldungen an Google Analytics, Google Ads, Meta Pixel, Microsoft Advertising und Yandex Metrica auf den Namen der Website.",
   welcomeWhatScanner:
     "Fragt nach, wenn du einen Link, der wie ein Passwort funktioniert, in einen öffentlichen Link-Scanner einfügst.",
   welcomeWhyHeading: "Warum es Daten auf allen Websites lesen und ändern möchte",
@@ -667,7 +669,8 @@ const frenchMessages: Translation = {
   paidMarkHover: "L'auteur touche une commission si vous achetez via ce lien ($1).",
   paidMarkSpoken: "Lien avec commission, $1",
   paidLinksOnPage: "Liens avec commission sur cette page\u00a0: $1",
-  addressTrimmedFor: "Adresse de la page raccourcie dans l'envoi à\u00a0: $1.",
+  addressTrimmedFor:
+    "Dans cet onglet, adresse de la page raccourcie dans les rapports à\u00a0: $1.",
   secretLinkHeading: "Ce lien fonctionne peut-être comme un mot de passe",
   secretLinkWhy:
     "D'autres personnes peuvent peut-être voir ce qui est analysé sur $1 et utiliser ce lien. La partie qui sert de clé\u00a0:",
@@ -728,7 +731,7 @@ const frenchMessages: Translation = {
   welcomeWhatPaid:
     "Signale les liens qui rapportent une commission à l'auteur, pour savoir qui est payé pour une recommandation. Le lien fonctionne toujours et l'auteur est toujours payé.",
   welcomeWhatAddress:
-    "Réduit au nom du site l'adresse de la page qu'envoient les traceurs de Google, Meta, Microsoft et Yandex.",
+    "Réduit l'adresse de la page au nom du site dans les rapports à Google Analytics, Google Ads, Meta Pixel, Microsoft Advertising et Yandex Metrica.",
   welcomeWhatScanner:
     "Demande d'abord quand vous collez un lien qui sert de mot de passe dans un outil public d'analyse de liens.",
   welcomeWhyHeading: "Pourquoi il demande à lire et modifier les données sur tous les sites",

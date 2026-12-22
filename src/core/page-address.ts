@@ -11,10 +11,10 @@ import { isHostOrSubdomainOf } from "./link-hosts.ts";
 /** The kinds of request trackers report with; a page or a frame opened is never one. */
 export const reportResourceTypes = ["image", "script", "xmlhttprequest", "ping", "other"] as const;
 
-/** What every tab's list of companies starts with in `storage.session`. */
+/** What every tab's list of products starts with in `storage.session`. */
 export const trimmedForStorageKeyPrefix = "trimmed-for:";
 
-/** The key a tab's list of companies lives under in `storage.session`. */
+/** The key a tab's list of products lives under in `storage.session`. */
 export function trimmedForStorageKey(tabId: number): string {
   return `${trimmedForStorageKeyPrefix}${tabId}`;
 }
@@ -35,12 +35,12 @@ export function untrimmedReportPattern(collector: AddressCollector): string {
 }
 
 /**
- * The company a trimmed report went to, or `undefined` when the redirect is not such a trim.
+ * The product a trimmed report went to, or `undefined` when the redirect is not such a trim.
  *
  * @param url - The report's address before the redirect.
  * @param redirectUrl - The address after it.
  */
-export function companyOfTrimmedReport(url: string, redirectUrl: string): string | undefined {
+export function productOfTrimmedReport(url: string, redirectUrl: string): string | undefined {
   if (!URL.canParse(url)) {
     return undefined;
   }
@@ -50,12 +50,12 @@ export function companyOfTrimmedReport(url: string, redirectUrl: string): string
       isHostOrSubdomainOf(hostname, collector.hosts) &&
       url.replace(new RegExp(untrimmedReportPattern(collector), "i"), "$1$2") === redirectUrl &&
       url !== redirectUrl,
-  )?.company;
+  )?.product;
 }
 
-/** A stored list of companies read back, or an empty one. */
+/** A stored list of products read back, or an empty one. */
 export function parseTrimmedFor(storedValue: unknown): readonly string[] {
   return Array.isArray(storedValue)
-    ? storedValue.filter((company): company is string => typeof company === "string")
+    ? storedValue.filter((product): product is string => typeof product === "string")
     : [];
 }
