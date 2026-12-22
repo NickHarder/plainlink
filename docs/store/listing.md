@@ -62,12 +62,14 @@ and the brand guide's order: `screenshot-1-effect.png`, `screenshot-2-before-aft
 commission links marked and the popup naming who pays), `screenshot-4-control.png`, `screenshot-5-privacy.png`. Text is set in
 Inter from `store/fonts/` (SIL Open Font License). The tiles are full bleed in Plainlink's deep green; the marquee
 adds "An extension by Nick Harder", the family's endorser line. The promo videos, from
-`node scripts/make-promo-videos.ts`, open on the problem with the icon in the corner, cut the
-tracker in two with the family's subtract blade and sting while the clean address flies in, and end on the family's end card ("Add to
-Chrome. It's free."): `store/promo-trailer.mp4` (30 seconds, 1920x1080, music, for the listing's
-YouTube link), `store/promo-video.mp4` (15 seconds, 1280x720, music, for X and LinkedIn) and
-`store/promo-short.mp4` (15 seconds, 1080x1920, for Shorts, Reels and TikTok). Sound is optional:
-every point is on screen as a caption.
+`node scripts/make-promo-videos.ts`, tell one story in everyday words, for someone who has never
+heard of a tracking tag: you click a link on Facebook, a tracking tag comes with it, Plainlink cuts
+the tag off and you still get the same page. They end on the family's end card ("Takes tracking tags
+off your links.", "Add to Chrome. It's free."): `store/promo-trailer.mp4` (30 seconds, 1920x1080,
+music, for the listing's YouTube link; it also shows the popup, under "It works by itself."),
+`store/promo-video.mp4` (15 seconds, 1280x720, music, for X and LinkedIn) and `store/promo-short.mp4`
+(15 seconds, 1080x1920, for Shorts, Reels and TikTok), the last two starting from the link and its tag, in three lines. Sound is
+optional: every point is on screen as a caption.
 
 **Support URL:** `https://nickharder.github.io/plot-armor-site/support.html#plainlink`, the page the
 popup's "Report a problem" opens.
