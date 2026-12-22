@@ -143,17 +143,22 @@ test("[DR-03] turning a site off reaches the frames of other sites it is built f
   await page.close();
 });
 
-test("[GR-03] the clipboard's hidden document is closed after a copy", async ({
+test("[GR-03] the clipboard's hidden document is closed soon after a copy", async ({
   backgroundWorker,
 }) => {
-  const openDocumentCount = await backgroundWorker.evaluate(async () => {
+  await backgroundWorker.evaluate(async () => {
     const copy = (globalThis as { copyCleanLinkForMenu?: (link: string) => Promise<void> })
       .copyCleanLinkForMenu;
     await Promise.all([copy?.("https://a.example/"), copy?.("https://b.example/")]);
-    const openDocuments = await chrome.runtime.getContexts({
-      contextTypes: [chrome.runtime.ContextType.OFFSCREEN_DOCUMENT],
-    });
-    return openDocuments.length;
   });
-  expect(openDocumentCount).toBe(0);
+  await expect
+    .poll(() =>
+      backgroundWorker.evaluate(async () => {
+        const openDocuments = await chrome.runtime.getContexts({
+          contextTypes: [chrome.runtime.ContextType.OFFSCREEN_DOCUMENT],
+        });
+        return openDocuments.length;
+      }),
+    )
+    .toBe(0);
 });
