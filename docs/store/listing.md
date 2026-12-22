@@ -34,15 +34,20 @@ share stay clean.
   straight to the real page. On X, t.co links go straight there too.
 - Copies clean links from the right-click menu or with Alt+Shift+L, Amazon and AMP links included.
 - Shows what it removed on each tab and whose tracker it was, so you can see it working.
-- Marks links in reviews and "best of" lists that pay the writer a commission, so you know who
-  is paid for a pick. The link still works and the writer is still paid.
+- Shortens the page address that Google, Meta, Microsoft and Yandex trackers send home to the
+  site's name, so an order number or a search in the address stays out of it.
+- Asks first when you paste a password-reset, sign-in or sharing link into a public link scanner
+  such as urlscan.io or VirusTotal, where others may find it.
+- Marks links in reviews, "best of" lists and YouTube descriptions that pay the writer a
+  commission, so you know who is paid for a pick. The link still works and the writer is still
+  paid.
 - Undoes the "Read more at" lines some pages add to what you copy.
 - Lets a page that will not load without its tracker through by itself, in that tab only.
 - Turns off for any site that breaks, or keeps just the one parameter that site needs.
 - Works in English, Spanish, German and French.
 
-Plainlink reads only the links you open, the links on a page and text you copy, inside your browser.
-It has no
+Plainlink reads only the links you open, the links on a page, the page address in those trackers'
+requests, text you copy, and text you paste into a link scanner, inside your browser. It has no
 account, no analytics and no remote rules, and keeps its settings and counts in your browser's own
 storage. Nothing leaves your browser.
 
@@ -79,7 +84,7 @@ the script that runs in every frame[^compliance].
 
 **Single purpose:** Plainlink shows and removes what links carry about you: it strips tracking
 parameters from web addresses before they load, skips redirect wrappers, copies clean links on
-request, and marks links that pay the writer a commission (affiliate links), whose commission it
+request, keeps full page addresses and private links from trackers and public link scanners, and marks links that pay the writer a commission (affiliate links), whose commission it
 leaves in place.
 
 **Host permission justification (`<all_urls>`, and the content script in all frames):** Tracking
@@ -91,25 +96,30 @@ real destination (on X, the one written in the link's own text), removes the lin
 address shows it pays the writer a commission. Where a page or a link would send the page's full
 address to other sites, it limits that to the site's origin. It reads text only when the user copies
 it: to clean the links in it when the user chooses "Copy with clean links", and to put back exactly
-what was selected when the page adds a line or a link of its own to a copy. It reads no other page
-text and sends nothing anywhere. The user can turn Plainlink off for any site from the popup.
+what was selected when the page adds a line or a link of its own to a copy. On seven public link
+scanners only, a second script reads text the user pastes or drops, and asks before a link that works
+like a password goes in. They read no other page text and send nothing anywhere. The
+user can turn Plainlink off for any site from the popup.
 
 **`declarativeNetRequestWithHostAccess`:** Removes tracking parameters inside Chrome's network
 stack, before the request is sent, by redirecting to the same address without them. One more rule
 replaces a page's `Referrer-Policy` header when it would send the page's full address to other sites.
-When a site keeps putting its tracker back so the page cannot load, a rule for that one tab lets it
+A few more cut the page's address down to the site in the requests of Google's, Meta's, Microsoft's
+and Yandex's trackers. When a site keeps putting its tracker back so the page cannot load, a rule for that one tab lets it
 through until the tab is closed.
 The rules ship inside the extension; it never reads page content to do this.
 
 **`webRequest`:** Observes, without blocking or changing anything, the redirect Chrome makes when a
-rule removes a parameter, so the popup can show which parameters were removed on the current tab. It
+rule removes a parameter or shortens a page address, so the popup can show what was removed on the
+current tab and which companies got only the site's name. It
 is read-only: Plainlink uses no blocking listener, and nothing observed leaves the browser.
 
 **`contextMenus`:** Adds "Copy clean link" to the right-click menu for links, the page and selected
 text.
 
 **`storage`:** Keeps the user's settings (sites turned off, parameters kept or added, pause) and a
-count of cleaned links in the browser, and the per-tab list of removed parameters for the session.
+count of cleaned links in the browser, and, for the session, the per-tab lists of removed parameters
+and of companies whose requests were shortened.
 
 **`offscreen`:** Chrome lets an extension write the clipboard from its background only through an
 offscreen document; Plainlink opens one to copy a clean link the user asked for, and closes it a

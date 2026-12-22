@@ -245,6 +245,19 @@ const batchDelayMilliseconds = 50;
 /** Whether a batch is waiting. */
 let isBatchScheduled = false;
 
+/** Whether a link was taken off the page since the last batch, perhaps leaving its mark behind. */
+let hasRemovedLinks = false;
+
+/** Take off each mark whose link is gone: beside other text, it would say something untrue. */
+function removeMarksWithoutLink(): void {
+  for (const paidMark of document.querySelectorAll(paidMarkTagName)) {
+    const link = paidMark.previousElementSibling;
+    if (!(link instanceof HTMLAnchorElement) || markOfLink.get(link)?.element !== paidMark) {
+      paidMark.remove();
+    }
+  }
+}
+
 /** Clean and mark the links in everything the page added or changed since the last batch. */
 function handleBatch(): void {
   isBatchScheduled = false;
@@ -264,6 +277,10 @@ function handleBatch(): void {
       });
     }
   }
+  if (hasRemovedLinks) {
+    hasRemovedLinks = false;
+    removeMarksWithoutLink();
+  }
   // Only the mark: rewriting an address the page just wrote could go back and forth for ever. The
   // link is cleaned when it is pressed.
   for (const readdressedLink of links) {
@@ -280,6 +297,9 @@ const pageObserver = new MutationObserver((mutationRecords) => {
     ) {
       readdressedLinks.add(mutationRecord.target);
     }
+    for (const removedNode of mutationRecord.removedNodes) {
+      hasRemovedLinks ||= removedNode instanceof HTMLAnchorElement && markOfLink.has(removedNode);
+    }
     for (const addedNode of mutationRecord.addedNodes) {
       const mayHoldLinks =
         addedNode instanceof HTMLAnchorElement ||
@@ -291,7 +311,7 @@ const pageObserver = new MutationObserver((mutationRecords) => {
       }
     }
   }
-  if (!isBatchScheduled && addedContainers.size + readdressedLinks.size > 0) {
+  if (!isBatchScheduled && (hasRemovedLinks || addedContainers.size + readdressedLinks.size > 0)) {
     // A timer, not an animation frame: a tab in the background draws none, and would gather parts
     // of the page for as long as it stays there.
     isBatchScheduled = true;

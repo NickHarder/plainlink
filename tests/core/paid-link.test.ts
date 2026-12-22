@@ -147,3 +147,22 @@ describe("summarizePaidLinks", () => {
     });
   });
 });
+
+describe("a link through the page's own redirect", () => {
+  const throughYouTube = (target: string): string | undefined =>
+    paidProgramOfLink(
+      {
+        url: `https://www.youtube.com/redirect?event=video_description&q=${encodeURIComponent(target)}`,
+        relTokens: [],
+        pageHostname: "www.youtube.com",
+      },
+      "Sponsored",
+    );
+
+  // Regression (2026-12-22): the redirect's host is the page's, so no YouTube link was ever marked.
+  it("is judged by where it goes", () => {
+    expect(throughYouTube("https://amzn.to/3xYzAbC")).toBe("Amazon Associates");
+    expect(throughYouTube("https://maker.example/about")).toBeUndefined();
+    expect(throughYouTube("https://www.youtube.com/@maker")).toBeUndefined();
+  });
+});
