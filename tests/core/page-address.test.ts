@@ -35,6 +35,7 @@ describe("untrimmedReportPattern", () => {
     ["https://region1.google-analytics.com/g/collect?v=2&dl=PAGE"],
     ["https://region1.analytics.google.com/g/s/collect?v=2&dl=PAGE&en=scroll"],
     ["https://www.google.com/ccm/collect?rcb=5&dl=PAGE&dr=EARLIER&fmt=8"],
+    ["https://pagead2.googlesyndication.com/ccm/collect?rcb=1&dl=PAGE&dr=EARLIER"],
     ["https://www.google.com/rmkt/collect/123/?random=1&url=PAGE&ref=EARLIER&rcb=5"],
     [
       "https://googleads.g.doubleclick.net/pagead/viewthroughconversion/1/?fmt=4&url=PAGE&ref=EARLIER",
