@@ -38,3 +38,15 @@ export function isHostToRead(hostname: string): boolean {
   }
   return googleHostPattern.test(hostname);
 }
+
+/**
+ * Whether a hostname is a listed host or a subdomain of it, at a label boundary.
+ *
+ * @param hostname - The hostname, lower case as `URL` gives it.
+ * @param listedHosts - The hosts to look for.
+ */
+export function isHostOrSubdomainOf(hostname: string, listedHosts: readonly string[]): boolean {
+  return listedHosts.some(
+    (listedHost) => hostname === listedHost || hostname.endsWith(`.${listedHost}`),
+  );
+}

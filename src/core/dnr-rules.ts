@@ -5,8 +5,10 @@
  * (ARCHITECTURE.md, AD-01 and AD-02).
  */
 
+import { addressCollectors } from "../rules/address-collectors.ts";
 import type { TrackingRuleData } from "../rules/data.ts";
 import { cappedReferrerPolicy, leakyReferrerPolicies } from "./link-privacy.ts";
+import { reportResourceTypes, untrimmedReportPattern } from "./page-address.ts";
 import { defaultPreferences, type Preferences } from "./preferences.ts";
 import { defaultSiteSettings, type SiteSettings } from "./settings.ts";
 import {
@@ -27,6 +29,12 @@ export const framesOfSitesOffRuleId = 1_000_001;
 
 /** The id of the rule that caps a page's referrer policy. */
 export const referrerCapRuleId = 900_000;
+
+/** The first id of the rules that trim the page's address in trackers' reports; one each. */
+const firstReportTrimRuleId = 800_000;
+
+/** The id of the allow rule for the reports sent from a site turned off. */
+export const reportsOfSitesOffRuleId = 1_000_002;
 
 /** The first id of the allow rules for addresses left whole; one each. */
 const firstLeftWholeRuleId = 900_001;
@@ -141,7 +149,23 @@ const referrerCapRule: chrome.declarativeNetRequest.Rule = {
   },
 };
 
-/** Build the allow rules for the sites turned off: the sites, and the frames inside them. */
+/** Build one rule per tracker that cuts the page's address in its reports to the site (AD-16). */
+function buildReportTrimRules(): chrome.declarativeNetRequest.Rule[] {
+  return addressCollectors.map((collector, collectorIndex) => ({
+    id: firstReportTrimRuleId + collectorIndex,
+    priority: globalRedirectRulePriority,
+    action: { type: "redirect", redirect: { regexSubstitution: "\\1\\2" } },
+    condition: {
+      resourceTypes: [...reportResourceTypes],
+      requestDomains: [...collector.hosts],
+      // A company's own pages may use the same paths, and already know their own address.
+      domainType: "thirdParty",
+      regexFilter: untrimmedReportPattern(collector),
+    },
+  }));
+}
+
+/** Build the allow rules for the sites turned off: the sites, and what is inside them. */
 function buildSiteOffRules(disabledHosts: readonly string[]): chrome.declarativeNetRequest.Rule[] {
   if (disabledHosts.length === 0) {
     return [];
@@ -159,12 +183,22 @@ function buildSiteOffRules(disabledHosts: readonly string[]): chrome.declarative
       action: { type: "allow" },
       condition: { resourceTypes: ["sub_frame"], initiatorDomains: [...disabledHosts] },
     },
+    {
+      id: reportsOfSitesOffRuleId,
+      priority: siteOffRulePriority,
+      action: { type: "allow" },
+      condition: {
+        resourceTypes: [...reportResourceTypes],
+        initiatorDomains: [...disabledHosts],
+        requestDomains: addressCollectors.flatMap((collector) => collector.hosts),
+      },
+    },
   ];
 }
 
 /**
- * Build the whole dynamic ruleset: the redirect rules, the addresses left whole, the referrer cap
- * and the allow rules for the sites turned off; nothing at all while the user has paused cleaning
+ * Build the whole dynamic ruleset: the redirect rules, the addresses left whole, the referrer cap,
+ * the trims of trackers' reports and the allow rules for the sites turned off; nothing at all while the user has paused cleaning
  * everywhere.
  *
  * @param ruleData - The whole rule data.
@@ -183,6 +217,7 @@ export function buildDynamicRules(
         ...buildRedirectRules(ruleData, siteSettings),
         ...buildLeftWholeRules(ruleData),
         referrerCapRule,
+        ...buildReportTrimRules(),
         ...buildSiteOffRules(siteSettings.disabledHosts),
       ];
 }

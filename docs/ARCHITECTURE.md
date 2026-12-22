@@ -112,6 +112,7 @@ The owner locked these at kickoff[^plan]. None is reopened: the audit's evidence
 | Background | `src/background.ts` | Service worker (Chrome), event page (Firefox) | Writes the ruleset; listens to `onBeforeRedirect`; the menu; the clipboard |
 | Offscreen document | `src/offscreen.html`, `src/offscreen.ts` | Chrome only | `execCommand("copy")` |
 | Content script | `src/content.ts` | Isolated world, every page | Rewrites wrapper `href`s; puts Paid Link's marks after commission links (Phase 18), never changing them |
+| Scanner guard | `src/scanner-guard.ts` | Isolated world, link scanners only | Holds back a pasted link that works like a password, and asks (AD-17) |
 | Popup | `src/popup/` | Extension page | The count, the list, the site's access, the off switch, kept parameters |
 | Manifest | `src/manifest.ts` | Build time | The Chrome manifest |
 | Build | `scripts/build.ts` | Build time | esbuild → `dist/`; `scripts/package.ts` → the Chrome Web Store zip |
@@ -345,6 +346,42 @@ X's; the layout is from published user scripts that read it the same way, not fr
 works. Every other short link stays hidden until it is opened; "Test a link" says so.
 **How to reverse:** remove `skipShortAddressOfX` from `src/content.ts`.
 
+### AD-16: The page's address in trackers' reports is cut to the site by a rule
+
+**Claim:** trackers get round a referrer policy: their script reads the page's address and sends it
+itself. For Google Analytics, Google Ads, Meta's pixel, Microsoft Advertising and Yandex Metrica, one
+dynamic `redirect` rule per kind of report cuts the address, and the one of the page before it, down to
+the site (`src/rules/address-collectors.ts`, `src/core/page-address.ts`). The report still goes out, so
+nothing on the page breaks. The popup names the trackers. A site turned off is left as it is.
+**Evidence:** the leak was found on 77.20% of about 27,000 sites (Zagi, Moti and Acar, PoPETs 2025).
+On 2026-12-22 those companies' own scripts were run in Chromium against a local server: with Plainlink
+none of their reports held more than the site. `tests/e2e/page-address.spec.ts` sends one by each
+route: a beacon, a `fetch`, an image, a script and an `XMLHttpRequest`, bodies kept.
+**Alternative considered:** blocking the reports, or changing them from inside the page.
+**Why rejected:** blocking is a content blocker's job (AD-07) and can break a page that waits for the
+answer; code inside the page could be seen and undone by it.
+**Limit:** a rule cannot change a request's body. LinkedIn's and X's scripts send the address there a
+second time, so they are left out and nothing is claimed about them; so is TikTok's, which sends it
+only there. Google's requests for the advertisements themselves, and what a tracker's own frame sends,
+still hold the address, so every text names the products, never the companies. The page's title is still sent.
+**How to reverse:** remove `buildReportTrimRules` from `src/core/dnr-rules.ts`.
+
+### AD-17: On public link scanners, a link that works like a password is held back and asked about
+
+**Claim:** a content script of its own runs only on the seven scanners in `src/rules/link-scanners.ts`.
+It sees a paste or a drop before the page does; when the text holds a link with a reset token, a
+sign-in code or a sharing key (`src/core/secret-link.ts`), it asks whether to put in only the site's
+address, the whole link, or nothing. It shows the part's name, never its value.
+**Evidence:** LeakyLinks (IEEE S&P 2026) found 4,417 pages with personal information through public
+scans; The Silent Spill (arXiv 2602.21826, a preprint) found 26 live password-reset links.
+`tests/core/secret-link.test.ts`, `tests/e2e/scanner-guard.spec.ts`.
+**Alternative considered:** warning each time such a link is copied; setting the scan to private.
+**Why rejected:** copying one's own link is ordinary, and a warning there would soon be ignored; each
+scanner's form is its own and changes, while a paste is the same everywhere.
+**Limit:** a link typed by hand, or sent to a scanner by another program, is not seen. The scanners'
+real pages refused the test machine, so the browser tests use made-up pages at their addresses.
+**How to reverse:** remove the entry from `src/manifest.ts`.
+
 ## Trust boundaries
 
 | Id | Boundary | What crosses it | Who enforces it, and how |
@@ -369,6 +406,7 @@ Phase 4's manual check confirms it in Chrome and Phase 6 in Firefox.
 | DA-02 | The settings: sites off, names kept per site | `storage.local` | Until the user changes them | The popup |
 | DA-03 | The dynamic ruleset | The browser's DNR store | Until the background replaces it | The background, from DA-01 and DA-02 |
 | DA-04 | The tally: per tab, a count and the last 20 cleanings | `storage.session` (memory) | Until the tab closes or the browser quits | The background |
+| DA-06 | The trackers whose reports were trimmed, per tab | `storage.session` (memory) | Until the tab closes or the browser quits | The background |
 | DA-05 | A page's links | The page | The page | The page; the content script rewrites wrappers |
 
 ### One navigation, end to end

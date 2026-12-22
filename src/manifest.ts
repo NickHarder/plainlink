@@ -5,6 +5,8 @@
  * to exactly the justified set.
  */
 
+import { linkScannerHosts } from "./rules/link-scanners.ts";
+
 /** The fields of the manifest this project writes. */
 export interface ChromeManifest {
   readonly manifest_version: 3;
@@ -99,6 +101,13 @@ export function buildChromeManifest(extensionVersion: string): ChromeManifest {
       {
         matches: ["http://*/*", "https://*/*"],
         js: ["content.js"],
+        all_frames: true,
+        run_at: "document_start",
+      },
+      // Only on the public link scanners: asks before a link that works like a password goes in.
+      {
+        matches: linkScannerHosts.map((scannerHost) => `*://*.${scannerHost}/*`),
+        js: ["scanner-guard.js"],
         all_frames: true,
         run_at: "document_start",
       },

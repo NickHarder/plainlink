@@ -120,6 +120,29 @@ export const englishMessages = {
     message: "Paid links on this page: $1",
     description: "Popup line; $1 is a number",
   },
+  addressTrimmedFor: {
+    message: "On this tab, shortened the page address in reports to: $1.",
+    description:
+      "Popup; $1 the trackers whose reports held only the site's name, such as Google Analytics",
+  },
+  secretLinkHeading: {
+    message: "This link may work like a password",
+    description: "Question on a link scanner; heading",
+  },
+  secretLinkWhy: {
+    message:
+      "Others may be able to see what is scanned on $1, and use this link themselves. The part that works like a key:",
+    description: "Question on a link scanner; $1 the scanner's site; the part follows",
+  },
+  secretLinkSiteOnly: {
+    message: "Scan only the site's address",
+    description: "Question on a link scanner; button: puts in https://site.example/ alone",
+  },
+  secretLinkWhole: {
+    message: "Put in the whole link",
+    description: "Question on a link scanner; button",
+  },
+  secretLinkCancel: { message: "Cancel", description: "Question on a link scanner; button" },
   sponsoredBySite: {
     message: "Marked sponsored by this site",
     description: "The program named for a link the page itself labels sponsored",
@@ -237,13 +260,23 @@ export const englishMessages = {
       "Marks links that pay the writer a commission, so you know who is paid for a pick. The link still works and the writer is still paid.",
     description: "Welcome page",
   },
+  welcomeWhatAddress: {
+    message:
+      "Cuts the page address down to the site's name in reports to Google Analytics, Google Ads, Meta Pixel, Microsoft Advertising and Yandex Metrica.",
+    description: "Welcome page",
+  },
+  welcomeWhatScanner: {
+    message:
+      "Asks first when you paste a link that works like a password into a public link scanner.",
+    description: "Welcome page",
+  },
   welcomeWhyHeading: {
     message: "Why it asks to read and change data on all sites",
     description: "Welcome page heading",
   },
   welcomeWhy: {
     message:
-      "Tracking can sit in a link to any site, so the cleaning rules have to apply to every page you open. Plainlink looks only at a page's links and at text you copy, and sends nothing anywhere: no account, no analytics, no remote rules.",
+      "Tracking can sit in a link to any site, so the cleaning rules have to apply to every page you open. Plainlink looks only at links, page addresses and text you copy or paste into a link scanner, and sends nothing anywhere: no account, no analytics, no remote rules.",
     description: "Welcome page",
   },
   welcomeBrokeHeading: { message: "If a site breaks", description: "Welcome page heading" },
@@ -362,6 +395,14 @@ const spanishMessages: Translation = {
   paidMarkHover: "Quien escribe gana una comisión si compras con este enlace ($1).",
   paidMarkSpoken: "Enlace con comisión, $1",
   paidLinksOnPage: "Enlaces con comisión en esta página: $1",
+  addressTrimmedFor:
+    "En esta pestaña se ha acortado la dirección de la página en los informes a: $1.",
+  secretLinkHeading: "Puede que este enlace funcione como una contraseña",
+  secretLinkWhy:
+    "Es posible que otras personas vean lo que se analiza en $1 y usen este enlace. La parte que funciona como una llave:",
+  secretLinkSiteOnly: "Analizar solo la dirección del sitio",
+  secretLinkWhole: "Poner el enlace completo",
+  secretLinkCancel: "Cancelar",
   sponsoredBySite: "Marcado como patrocinado por este sitio",
   alsoRemoveEverywhere: "Quitar también en todas partes",
   customNamesHint:
@@ -415,9 +456,13 @@ const spanishMessages: Translation = {
   welcomeShortcut: "Atajo para la página: $1.",
   welcomeWhatPaid:
     "Marca los enlaces que pagan una comisión a quien escribe, para que sepas quién cobra por una recomendación. El enlace sigue funcionando y quien escribe sigue cobrando.",
+  welcomeWhatAddress:
+    "Reduce la dirección de la página al nombre del sitio en los informes a Google Analytics, Google Ads, Meta Pixel, Microsoft Advertising y Yandex Metrica.",
+  welcomeWhatScanner:
+    "Pregunta antes cuando pegas un enlace que funciona como una contraseña en un analizador público de enlaces.",
   welcomeWhyHeading: "Por qué pide leer y cambiar datos en todos los sitios",
   welcomeWhy:
-    "El rastreo puede ir en un enlace a cualquier sitio, así que las reglas de limpieza tienen que aplicarse a cada página que abras. Plainlink solo mira los enlaces de una página y el texto que copias, y no envía nada a ninguna parte: sin cuenta, sin analítica, sin reglas remotas.",
+    "El rastreo puede ir en un enlace a cualquier sitio, así que las reglas de limpieza tienen que aplicarse a cada página que abras. Plainlink solo mira los enlaces, las direcciones de las páginas y el texto que copias o pegas en un analizador de enlaces, y no envía nada a ninguna parte: sin cuenta, sin analítica, sin reglas remotas.",
   welcomeBrokeHeading: "Si un sitio deja de funcionar",
   welcomeBroke:
     "Abre Plainlink desde la barra de herramientas y desactívalo en ese sitio, o mantén solo el parámetro que ese sitio necesita.",
@@ -488,6 +533,13 @@ const germanMessages: Translation = {
   paidMarkHover: "Der Autor erhält eine Provision, wenn du über diesen Link kaufst ($1).",
   paidMarkSpoken: "Provisionslink, $1",
   paidLinksOnPage: "Provisionslinks auf dieser Seite: $1",
+  addressTrimmedFor: "In diesem Tab wurde die Seitenadresse gekürzt, in Meldungen an: $1.",
+  secretLinkHeading: "Dieser Link funktioniert vielleicht wie ein Passwort",
+  secretLinkWhy:
+    "Andere können möglicherweise sehen, was auf $1 gescannt wird, und diesen Link selbst benutzen. Der Teil, der wie ein Schlüssel funktioniert:",
+  secretLinkSiteOnly: "Nur die Adresse der Website scannen",
+  secretLinkWhole: "Den ganzen Link einfügen",
+  secretLinkCancel: "Abbrechen",
   sponsoredBySite: "Von dieser Website als gesponsert markiert",
   alsoRemoveEverywhere: "Außerdem überall entfernen",
   customNamesHint:
@@ -540,9 +592,13 @@ const germanMessages: Translation = {
   welcomeShortcut: "Tastenkürzel für die Seite: $1.",
   welcomeWhatPaid:
     "Markiert Links, die dem Autor eine Provision zahlen, damit du weißt, wer an einer Empfehlung verdient. Der Link funktioniert weiter, und der Autor wird weiter bezahlt.",
+  welcomeWhatAddress:
+    "Kürzt die Seitenadresse in Meldungen an Google Analytics, Google Ads, Meta Pixel, Microsoft Advertising und Yandex Metrica auf den Namen der Website.",
+  welcomeWhatScanner:
+    "Fragt nach, wenn du einen Link, der wie ein Passwort funktioniert, in einen öffentlichen Link-Scanner einfügst.",
   welcomeWhyHeading: "Warum es Daten auf allen Websites lesen und ändern möchte",
   welcomeWhy:
-    "Tracking kann in einem Link zu jeder Website stecken, daher müssen die Bereinigungsregeln für jede Seite gelten, die du öffnest. Plainlink sieht sich auf einer Seite nur die Links und den Text an, den du kopierst, und sendet nirgendwohin Daten: kein Konto, keine Analyse, keine Regeln aus dem Netz.",
+    "Tracking kann in einem Link zu jeder Website stecken, daher müssen die Bereinigungsregeln für jede Seite gelten, die du öffnest. Plainlink sieht sich nur Links, Seitenadressen und den Text an, den du kopierst oder in einen Link-Scanner einfügst, und sendet nirgendwohin Daten: kein Konto, keine Analyse, keine Regeln aus dem Netz.",
   welcomeBrokeHeading: "Wenn eine Website nicht mehr funktioniert",
   welcomeBroke:
     "Öffne Plainlink in der Symbolleiste und schalte es für diese Website aus, oder behalte nur den einen Parameter, den die Website braucht.",
@@ -613,6 +669,14 @@ const frenchMessages: Translation = {
   paidMarkHover: "L'auteur touche une commission si vous achetez via ce lien ($1).",
   paidMarkSpoken: "Lien avec commission, $1",
   paidLinksOnPage: "Liens avec commission sur cette page\u00a0: $1",
+  addressTrimmedFor:
+    "Dans cet onglet, adresse de la page raccourcie dans les rapports à\u00a0: $1.",
+  secretLinkHeading: "Ce lien fonctionne peut-être comme un mot de passe",
+  secretLinkWhy:
+    "D'autres personnes peuvent peut-être voir ce qui est analysé sur $1 et utiliser ce lien. La partie qui sert de clé\u00a0:",
+  secretLinkSiteOnly: "Analyser seulement l'adresse du site",
+  secretLinkWhole: "Mettre le lien entier",
+  secretLinkCancel: "Annuler",
   sponsoredBySite: "Signalé comme sponsorisé par ce site",
   alsoRemoveEverywhere: "Retirer aussi partout",
   customNamesHint:
@@ -666,9 +730,13 @@ const frenchMessages: Translation = {
   welcomeShortcut: "Raccourci pour la page\u00a0: $1.",
   welcomeWhatPaid:
     "Signale les liens qui rapportent une commission à l'auteur, pour savoir qui est payé pour une recommandation. Le lien fonctionne toujours et l'auteur est toujours payé.",
+  welcomeWhatAddress:
+    "Réduit l'adresse de la page au nom du site dans les rapports à Google Analytics, Google Ads, Meta Pixel, Microsoft Advertising et Yandex Metrica.",
+  welcomeWhatScanner:
+    "Demande d'abord quand vous collez un lien qui sert de mot de passe dans un outil public d'analyse de liens.",
   welcomeWhyHeading: "Pourquoi il demande à lire et modifier les données sur tous les sites",
   welcomeWhy:
-    "Le pistage peut se trouver dans un lien vers n'importe quel site, donc les règles de nettoyage doivent s'appliquer à chaque page que vous ouvrez. Plainlink ne regarde que les liens d'une page et le texte que vous copiez, et n'envoie rien nulle part\u00a0: pas de compte, pas de statistiques, pas de règles à distance.",
+    "Le pistage peut se trouver dans un lien vers n'importe quel site, donc les règles de nettoyage doivent s'appliquer à chaque page que vous ouvrez. Plainlink ne regarde que les liens, les adresses des pages et le texte que vous copiez ou collez dans un outil d'analyse de liens, et n'envoie rien nulle part\u00a0: pas de compte, pas de statistiques, pas de règles à distance.",
   welcomeBrokeHeading: "Si un site ne fonctionne plus",
   welcomeBroke:
     "Ouvrez Plainlink depuis la barre d'outils et désactivez-le pour ce site, ou gardez seulement le paramètre dont ce site a besoin.",
