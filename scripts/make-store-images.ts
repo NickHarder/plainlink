@@ -2,7 +2,8 @@
  * Renders the store images from the real, built extension into `store/`, in the family's shared
  * frames (`scripts/store-frames.ts`, the same file in Plot Armor and No Sale) and in the brand
  * guide's order: (1) the effect, an invented news page opened from a tracked link, its address
- * bar clean and the popup open; (2) the link before and after; (3) the popup, close up; (4)
+ * bar clean and the top of the popup, close up; (2) the link before and after; (3) a review's paid
+ * links and the popup's box on who pays, close up; (4)
  * control, the settings page's Test a link and sites turned off; (5) privacy, the closing line over
  * three facts. Then the 440x280 small tile and the 1400x560 marquee tile, name and icon only.
  * Run after `npm run build`: `npm run store-images` (needs Playwright's Chromium). Offline: every
@@ -13,12 +14,13 @@ import http from "node:http";
 import type { AddressInfo } from "node:net";
 import path from "node:path";
 
-import { chromium, type Page } from "@playwright/test";
+import { chromium, type Locator, type Page } from "@playwright/test";
 
 import { cleanForSite } from "../src/core/clean-url.ts";
 import { trackingRuleData } from "../src/rules/data.ts";
 import {
   cardPicture,
+  croppedPicture,
   type FamilyMember,
   familyClosingLine,
   familyColors,
@@ -96,25 +98,45 @@ function linksBeforeAfterHtml(cleanedUrl: string, widthInPixels: number): string
   <style>s{color:#b3261e;text-decoration-thickness:2px}</style>`;
 }
 
+/** The width of the browser window in the first screenshot, and how much its popup is enlarged. */
+const windowWidthInPixels = 1120;
+const popupEnlargement = 1.55;
+
+/** A part of a page or a popup, in CSS pixels. */
+interface PageRegion {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+/** Measure an element that must be there. */
+async function regionOf(element: Locator): Promise<PageRegion> {
+  const boundingBox = await element.boundingBox();
+  if (boundingBox === null) {
+    throw new Error("store-images: an element to frame is not on the page");
+  }
+  return boundingBox;
+}
+
 /**
- * A browser window drawn around a page: the address bar holding the clean address, Plainlink's
- * button at its end, and the popup open under the button, as Chrome shows it.
+ * A browser window drawn around a page, close up: the address bar holding the clean address,
+ * Plainlink's button at its end, and under the button the top of the popup, as far as the last
+ * removed name.
  */
 function browserWindowHtml(
   addressText: string,
   pagePictureDataUrl: string,
-  popupPictureDataUrl: string,
+  popupPartHtml: string,
   iconDataUrl: string,
 ): string {
-  return `<div class="card" style="position:relative;width:1060px;overflow:hidden">
-    <div style="display:flex;align-items:center;gap:14px;padding:12px 16px;background:#eef0f3;border-bottom:1px solid #dadce0">
-      <span style="display:flex;gap:7px">${'<i style="width:12px;height:12px;border-radius:50%;background:#c9ccd1;display:block"></i>'.repeat(3)}</span>
-      <span style="flex:1;padding:8px 16px;border-radius:999px;background:#fff;font:500 17px ${monospaceStack};color:${familyColors.ink}">${escapedHtml(addressText)}</span>
-      <img alt="" src="${iconDataUrl}" style="width:30px;height:30px;margin:-3px">
+  return `<div class="card" style="position:relative;width:${windowWidthInPixels}px;height:560px;overflow:hidden">
+    <div style="position:relative;z-index:1;display:flex;align-items:center;gap:18px;padding:14px 20px;background:#eef0f3;border-bottom:1px solid #dadce0">
+      <span style="flex:1;padding:12px 24px;border-radius:999px;background:#fff;font:600 28px/1.2 ${monospaceStack};color:${accentColor}">${escapedHtml(addressText)}</span>
+      <img alt="" src="${iconDataUrl}" style="width:54px;height:54px;margin:-3px">
     </div>
-    <img alt="" src="${pagePictureDataUrl}" style="display:block;width:1060px">
-    <img alt="" class="card" src="${popupPictureDataUrl}"
-      style="position:absolute;top:58px;right:12px;width:${popupWidthInPixels}px;border-radius:10px">
+    <img alt="" src="${pagePictureDataUrl}" style="display:block;width:${windowWidthInPixels}px">
+    <div style="position:absolute;top:98px;right:16px">${popupPartHtml}</div>
   </div>`;
 }
 
@@ -164,6 +186,8 @@ try {
   await popup.goto(`${extensionOrigin}/popup.html?tab=${tabId}`);
   await popup.getByTestId("cleaned-link-count").waitFor();
   const popupPicture = await pictureOf(popup, "main");
+  const popupMain = await regionOf(popup.locator("main"));
+  const removedNames = await regionOf(popup.locator("ul").first());
 
   // Paid Link: a review whose commission links carry the Paid mark, and the popup saying who pays.
   const reviewPage = await extensionContext.newPage();
@@ -175,13 +199,14 @@ try {
     return reviewTab?.id ?? -1;
   });
   const reviewPicture = await pictureOf(reviewPage);
-  const shownReviewAddress = new URL(reviewPage.url());
-  const reviewAddressBarText = `${shownReviewAddress.host}${shownReviewAddress.pathname}${shownReviewAddress.search}`;
+  const firstPick = await regionOf(reviewPage.locator("h2").first());
+  const lastPaidMark = await regionOf(reviewPage.locator("plainlink-paid-mark").nth(2));
   const reviewPopup = await extensionContext.newPage();
   await reviewPopup.setViewportSize({ width: popupWidthInPixels, height: 640 });
   await reviewPopup.goto(`${extensionOrigin}/popup.html?tab=${reviewTabId}`);
   await reviewPopup.getByTestId("paid-links").waitFor();
-  const reviewPopupPicture = await pictureOf(reviewPopup, "main");
+  const paidLinksPicture = await pictureOf(reviewPopup, '[data-testid="paid-links"]');
+  const paidLinksBox = await regionOf(reviewPopup.getByTestId("paid-links"));
 
   await backgroundWorker.evaluate(async () => {
     await chrome.storage.local.set({
@@ -234,7 +259,22 @@ try {
       fontFaceCss,
       "Open the link. Leave the tracker.",
       null,
-      browserWindowHtml(addressBarText, storyPicture, popupPicture, iconDataUrl),
+      browserWindowHtml(
+        addressBarText,
+        storyPicture,
+        croppedPicture(
+          popupPicture,
+          popupWidthInPixels,
+          {
+            x: 0,
+            y: 0,
+            width: popupWidthInPixels,
+            height: removedNames.y - popupMain.y + removedNames.height + 4,
+          },
+          popupEnlargement,
+        ),
+        iconDataUrl,
+      ),
     ),
   );
   await writeFrame(
@@ -254,7 +294,20 @@ try {
       fontFaceCss,
       "See who gets paid for a pick.",
       "Links that earn the writer a commission get a small Paid mark.",
-      browserWindowHtml(reviewAddressBarText, reviewPicture, reviewPopupPicture, iconDataUrl),
+      `<div style="display:grid;justify-items:center;gap:26px">
+        ${croppedPicture(
+          reviewPicture,
+          1060,
+          {
+            x: firstPick.x - 24,
+            y: firstPick.y - 14,
+            width: 640,
+            height: lastPaidMark.y + lastPaidMark.height + 16 - firstPick.y + 14,
+          },
+          1.5,
+        )}
+        <img alt="" class="card" src="${paidLinksPicture}" style="width:${paidLinksBox.width * 2}px;border-radius:16px">
+      </div>`,
     ),
   );
   await writeFrame(
