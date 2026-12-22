@@ -69,6 +69,10 @@ export const englishMessages = {
       "$1 puts its tracker back each time, so the page cannot load. Turn Plainlink off for this site, then open the link again.",
     description: "The popup on a page that redirects without end; $1 a site",
   },
+  letThroughHere: {
+    message: "$1 does not load without its tracker, so Plainlink let it through on this tab.",
+    description: "The popup on a site that puts its tracker back each time; $1 a site",
+  },
   offOnSites: { message: "Off on $1.", description: "$1 one or more sites" },
   reopenLink: {
     message: "Open the link again to load it as it was.",
@@ -173,8 +177,13 @@ export const englishMessages = {
     description: "Test a link: result; $1 parameter names",
   },
   alsoSkipsRedirect: {
-    message: "It also skips a redirect or shortens it.",
+    message: "It also skips a redirect or shortens the link.",
     description: "Test a link: result",
+  },
+  shortLinkHides: {
+    message:
+      "This is a short link: it hides where it goes until you open it. Plainlink cleans the address it leads to as it opens.",
+    description: "Test a link: result for a link such as bit.ly/abc",
   },
   sitesTurnedOff: { message: "Sites turned off", description: "Heading" },
   turnOn: { message: "Turn on", description: "Button" },
@@ -335,12 +344,14 @@ const spanishMessages: Translation = {
   removeAgain: "Volver a quitar",
   stuckInRedirects:
     "$1 vuelve a poner su rastreador cada vez, así que la página no puede cargar. Desactiva Plainlink en este sitio y vuelve a abrir el enlace.",
+  letThroughHere:
+    "$1 no carga sin su rastreador, así que Plainlink lo ha dejado pasar en esta pestaña.",
   offOnSites: "Desactivado en $1.",
   reopenLink: "Vuelve a abrir el enlace para cargarlo como estaba.",
   turnOnFor: "Activar en $1",
   turnOffFor: "Desactivar en $1",
   copied: "Copiado.",
-  clipboardRefused: "El portapapeles rechazó el enlace.",
+  clipboardRefused: "El portapapeles ha rechazado el enlace.",
   lifetimeCleaned: "enlaces limpiados desde que instalaste Plainlink",
   oneLifetimeCleaned: "enlace limpiado desde que instalaste Plainlink",
   pauseEverywhere: "Pausar en todas partes",
@@ -375,9 +386,11 @@ const spanishMessages: Translation = {
   linkToTest: "Un enlace que probar",
   test: "Probar",
   notAWebLink: "Eso no es un enlace web (http o https).",
-  nothingRemoved: "No se quitó nada.",
+  nothingRemoved: "No se ha quitado nada.",
   removedNames: "Quitado: $1.",
-  alsoSkipsRedirect: "Además, se salta una redirección o la acorta.",
+  alsoSkipsRedirect: "Además, se salta una redirección o se acorta el enlace.",
+  shortLinkHides:
+    "Este es un enlace corto: oculta adónde lleva hasta que lo abres. Plainlink limpia la dirección de destino al abrirse.",
   sitesTurnedOff: "Sitios desactivados",
   turnOn: "Activar",
   none: "Ninguno.",
@@ -388,7 +401,7 @@ const spanishMessages: Translation = {
     "A partir de ahora se quita el rastreo de cada enlace que abras, antes de que la petición salga del navegador. No hay nada que configurar.",
   welcomeTryHeading: "Míralo funcionar",
   welcomeTry:
-    "Este enlace lleva dos rastreadores. Ábrelo y mira la barra de direcciones: desaparecen antes de que cargue la página. Después haz clic en el botón de Plainlink en la barra de herramientas para ver qué se quitó.",
+    "Este enlace lleva dos rastreadores. Ábrelo y mira la barra de direcciones: desaparecen antes de que cargue la página. Después haz clic en el botón de Plainlink en la barra de herramientas para ver qué se ha quitado.",
   welcomeTryButton: "Abrir el enlace de ejemplo",
   welcomePin:
     "¿No ves el botón? Haz clic en la pieza de puzle de la barra de herramientas y luego en la chincheta junto a Plainlink.",
@@ -396,7 +409,7 @@ const spanishMessages: Translation = {
   welcomeWhatClean:
     "Quita parámetros de rastreo como utm_source y fbclid, para que la barra de direcciones quede limpia.",
   welcomeWhatSkip:
-    "Se salta los envoltorios de redirección y las páginas AMP, y acorta los enlaces de productos de Amazon.",
+    "Se salta las redirecciones intermedias y las páginas AMP, y acorta los enlaces de productos de Amazon.",
   welcomeWhatCopy:
     "Haz clic derecho en un enlace, en la página o en un texto seleccionado para copiarlo limpio.",
   welcomeShortcut: "Atajo para la página: $1.",
@@ -410,7 +423,7 @@ const spanishMessages: Translation = {
     "Abre Plainlink desde la barra de herramientas y desactívalo en ese sitio, o mantén solo el parámetro que ese sitio necesita.",
   welcomeOpenSettings: "Abrir los ajustes",
   refusalTypeAName: "Escribe primero un nombre de parámetro.",
-  refusalNotAName: "$1 no es un nombre de parámetro: usa solo letras, cifras, - _ y .",
+  refusalNotAName: "$1 no es un nombre de parámetro: usa solo letras, números, - _ y .",
   refusalTooCommon:
     "Muchos sitios necesitan $1 para funcionar, así que no se puede quitar en todas partes.",
   refusalBuiltIn: "$1 ya se quita en todas partes.",
@@ -420,9 +433,9 @@ const spanishMessages: Translation = {
   fileOtherVersion: "Este archivo de ajustes es de otra versión de Plainlink.",
   fileNoSettings: "Este archivo de ajustes no contiene ajustes.",
   fileUnknownContent:
-    "Este archivo de ajustes contiene algo que Plainlink no conoce. No se cambió nada.",
+    "Este archivo de ajustes contiene algo que Plainlink no conoce. No se ha cambiado nada.",
   fileWouldDrop:
-    "Este archivo de ajustes contiene un sitio o un parámetro que Plainlink no conservaría, o más de lo que permite. No se cambió nada.",
+    "Este archivo de ajustes contiene un sitio o un parámetro que Plainlink no conservaría, o más de lo que permite. No se ha cambiado nada.",
   summaryNoSiteOff: "ningún sitio desactivado",
   summarySitesOff: "desactivado en $1",
   summaryNoKept: "ningún parámetro mantenido",
@@ -453,11 +466,13 @@ const germanMessages: Translation = {
   campaignTag: "Kampagnen-Tag",
   removedCount: "×$1",
   keepHere: "Hier behalten",
-  keptOnSite: "Behalten auf $1:",
+  keptOnSite: "Auf $1 behalten:",
   removeAgain: "Wieder entfernen",
   stuckInRedirects:
     "$1 setzt seinen Tracker jedes Mal wieder ein, daher kann die Seite nicht laden. Schalte Plainlink für diese Website aus und öffne den Link erneut.",
-  offOnSites: "Aus auf $1.",
+  letThroughHere:
+    "$1 lädt nicht ohne seinen Tracker, daher hat Plainlink ihn in diesem Tab durchgelassen.",
+  offOnSites: "Ausgeschaltet auf $1.",
   reopenLink: "Öffne den Link erneut, um ihn unverändert zu laden.",
   turnOnFor: "Für $1 einschalten",
   turnOffFor: "Für $1 ausschalten",
@@ -476,20 +491,20 @@ const germanMessages: Translation = {
   sponsoredBySite: "Von dieser Website als gesponsert markiert",
   alsoRemoveEverywhere: "Außerdem überall entfernen",
   customNamesHint:
-    "Trägt ein Link noch einen Tracking-Namen? Füge ihn hinzu, und Plainlink entfernt ihn aus jedem Link.",
+    "Enthält ein Link noch einen Tracking-Namen? Füge ihn hinzu, und Plainlink entfernt ihn aus jedem Link.",
   remove: "Entfernen",
   parameterNamePlaceholder: "Parametername",
   parameterNameLabel: "Ein Parametername, der überall entfernt wird",
   add: "Hinzufügen",
   exportSettings: "Einstellungen exportieren",
-  settingsFile: "Einstellungen mitnehmen",
+  settingsFile: "Einstellungen übertragen",
   openSettingsPage: "Einstellungen",
   importSettingsLabel: "Einstellungen importieren:",
   importSettingsFileLabel: "Einstellungen aus einer Datei importieren",
   reportProblem: "Problem melden",
   howItWorks: "So funktioniert es",
   privacy: "Datenschutz",
-  replaceSettings: "Meine Einstellungen hierdurch ersetzen",
+  replaceSettings: "Meine Einstellungen durch diese ersetzen",
   settingsReplaced: "Deine Einstellungen wurden ersetzt.",
   fileHolds: "Diese Datei enthält: $1.",
   testALink: "Link testen",
@@ -500,6 +515,8 @@ const germanMessages: Translation = {
   nothingRemoved: "Nichts entfernt.",
   removedNames: "Entfernt: $1.",
   alsoSkipsRedirect: "Außerdem wird eine Weiterleitung übersprungen oder der Link gekürzt.",
+  shortLinkHides:
+    "Das ist ein Kurzlink: Er verrät sein Ziel erst beim Öffnen. Plainlink bereinigt die Zieladresse, während sie geöffnet wird.",
   sitesTurnedOff: "Ausgeschaltete Websites",
   turnOn: "Einschalten",
   none: "Keine.",
@@ -510,7 +527,7 @@ const germanMessages: Translation = {
     "Ab jetzt wird Tracking aus jedem Link entfernt, den du öffnest, bevor die Anfrage deinen Browser verlässt. Es gibt nichts einzurichten.",
   welcomeTryHeading: "Sieh es in Aktion",
   welcomeTry:
-    "Dieser Link trägt zwei Tracker. Öffne ihn und sieh in die Adressleiste: Sie sind weg, bevor die Seite lädt. Klicke danach auf die Plainlink-Schaltfläche in der Symbolleiste, um zu sehen, was entfernt wurde.",
+    "Dieser Link enthält zwei Tracker. Öffne ihn und sieh in die Adressleiste: Sie sind weg, bevor die Seite lädt. Klicke danach auf die Plainlink-Schaltfläche in der Symbolleiste, um zu sehen, was entfernt wurde.",
   welcomeTryButton: "Beispiellink öffnen",
   welcomePin:
     "Keine Schaltfläche zu sehen? Klicke auf das Puzzleteil in der Symbolleiste und dann auf die Stecknadel neben Plainlink.",
@@ -525,7 +542,7 @@ const germanMessages: Translation = {
     "Markiert Links, die dem Autor eine Provision zahlen, damit du weißt, wer an einer Empfehlung verdient. Der Link funktioniert weiter, und der Autor wird weiter bezahlt.",
   welcomeWhyHeading: "Warum es Daten auf allen Websites lesen und ändern möchte",
   welcomeWhy:
-    "Tracking kann in einem Link zu jeder Website stecken, daher müssen die Bereinigungsregeln für jede Seite gelten, die du öffnest. Plainlink sieht sich auf einer Seite nur die Links und den Text an, den du kopierst, und sendet nichts irgendwohin: kein Konto, keine Analyse, keine Regeln aus dem Netz.",
+    "Tracking kann in einem Link zu jeder Website stecken, daher müssen die Bereinigungsregeln für jede Seite gelten, die du öffnest. Plainlink sieht sich auf einer Seite nur die Links und den Text an, den du kopierst, und sendet nirgendwohin Daten: kein Konto, keine Analyse, keine Regeln aus dem Netz.",
   welcomeBrokeHeading: "Wenn eine Website nicht mehr funktioniert",
   welcomeBroke:
     "Öffne Plainlink in der Symbolleiste und schalte es für diese Website aus, oder behalte nur den einen Parameter, den die Website braucht.",
@@ -533,7 +550,7 @@ const germanMessages: Translation = {
   refusalTypeAName: "Gib zuerst einen Parameternamen ein.",
   refusalNotAName: "$1 ist kein Parametername: nur Buchstaben, Ziffern, - _ und . sind erlaubt.",
   refusalTooCommon:
-    "$1 wird von vielen Websites zum Funktionieren gebraucht und kann daher nicht überall entfernt werden.",
+    "Viele Websites brauchen $1, um zu funktionieren, daher kann es nicht überall entfernt werden.",
   refusalBuiltIn: "$1 wird bereits überall entfernt.",
   refusalOnYourList: "$1 steht bereits auf deiner Liste.",
   refusalListFull: "Deine Liste ist mit $1 Namen voll; entferne zuerst einen.",
@@ -563,7 +580,7 @@ const frenchMessages: Translation = {
   menuCopyPageLink: "Copier le lien propre de cette page",
   popupTitle: "Plainlink",
   settingsTitle: "Réglages de Plainlink",
-  pausedNotice: "En pause : Plainlink ne nettoie rien.",
+  pausedNotice: "En pause\u00a0: Plainlink ne nettoie rien.",
   notAWebPage: "Plainlink ne fonctionne que sur les pages web.",
   allowOnSite: "Autoriser sur $1",
   notAllowedOnSite: "Plainlink n'est pas autorisé sur $1, donc les liens n'y sont pas nettoyés.",
@@ -574,10 +591,12 @@ const frenchMessages: Translation = {
   campaignTag: "Étiquette de campagne",
   removedCount: "×$1",
   keepHere: "Garder ici",
-  keptOnSite: "Gardés sur $1 :",
+  keptOnSite: "Gardés sur $1\u00a0:",
   removeAgain: "Retirer à nouveau",
   stuckInRedirects:
     "$1 remet son traceur à chaque fois, donc la page ne peut pas se charger. Désactivez Plainlink pour ce site, puis rouvrez le lien.",
+  letThroughHere:
+    "$1 ne se charge pas sans son traceur, donc Plainlink l'a laissé passer dans cet onglet.",
   offOnSites: "Désactivé sur $1.",
   reopenLink: "Rouvrez le lien pour le charger tel qu'il était.",
   turnOnFor: "Activer pour $1",
@@ -592,12 +611,12 @@ const frenchMessages: Translation = {
   markPaidLinks: "Signaler les liens qui rapportent une commission à l'auteur",
   paidMark: "Commission",
   paidMarkHover: "L'auteur touche une commission si vous achetez via ce lien ($1).",
-  paidMarkSpoken: "Lien commissionné, $1",
-  paidLinksOnPage: "Liens commissionnés sur cette page : $1",
+  paidMarkSpoken: "Lien avec commission, $1",
+  paidLinksOnPage: "Liens avec commission sur cette page\u00a0: $1",
   sponsoredBySite: "Signalé comme sponsorisé par ce site",
   alsoRemoveEverywhere: "Retirer aussi partout",
   customNamesHint:
-    "Un lien contient encore un nom de pistage ? Ajoutez-le et Plainlink le retirera de tous les liens.",
+    "Un lien contient encore un nom de pistage\u00a0? Ajoutez-le et Plainlink le retirera de tous les liens.",
   remove: "Retirer",
   parameterNamePlaceholder: "nom du paramètre",
   parameterNameLabel: "Un nom de paramètre à retirer partout",
@@ -605,22 +624,24 @@ const frenchMessages: Translation = {
   exportSettings: "Exporter les réglages",
   settingsFile: "Transférer vos réglages",
   openSettingsPage: "Réglages",
-  importSettingsLabel: "Importer des réglages :",
+  importSettingsLabel: "Importer des réglages\u00a0:",
   importSettingsFileLabel: "Importer des réglages depuis un fichier",
   reportProblem: "Signaler un problème",
   howItWorks: "Comment ça marche",
   privacy: "Confidentialité",
   replaceSettings: "Remplacer mes réglages par ceux-ci",
   settingsReplaced: "Vos réglages ont été remplacés.",
-  fileHolds: "Ce fichier contient : $1.",
+  fileHolds: "Ce fichier contient\u00a0: $1.",
   testALink: "Tester un lien",
   pasteALink: "Collez un lien",
   linkToTest: "Un lien à tester",
   test: "Tester",
   notAWebLink: "Ce n'est pas un lien web (http ou https).",
   nothingRemoved: "Rien n'a été retiré.",
-  removedNames: "Retiré : $1.",
-  alsoSkipsRedirect: "Il évite aussi une redirection ou raccourcit le lien.",
+  removedNames: "Retiré\u00a0: $1.",
+  alsoSkipsRedirect: "Plainlink évite aussi une redirection ou raccourcit le lien.",
+  shortLinkHides:
+    "C'est un lien court\u00a0: il cache sa destination tant que vous ne l'ouvrez pas. Plainlink nettoie l'adresse d'arrivée à l'ouverture.",
   sitesTurnedOff: "Sites désactivés",
   turnOn: "Activer",
   none: "Aucun.",
@@ -631,10 +652,10 @@ const frenchMessages: Translation = {
     "Désormais, le pistage est retiré de chaque lien que vous ouvrez, avant que la requête ne quitte votre navigateur. Il n'y a rien à configurer.",
   welcomeTryHeading: "Voyez-le à l'œuvre",
   welcomeTry:
-    "Ce lien contient deux traceurs. Ouvrez-le et regardez la barre d'adresse : ils disparaissent avant le chargement de la page. Cliquez ensuite sur le bouton Plainlink dans la barre d'outils pour voir ce qui a été retiré.",
+    "Ce lien contient deux traceurs. Ouvrez-le et regardez la barre d'adresse\u00a0: ils disparaissent avant le chargement de la page. Cliquez ensuite sur le bouton Plainlink dans la barre d'outils pour voir ce qui a été retiré.",
   welcomeTryButton: "Ouvrir le lien d'exemple",
   welcomePin:
-    "Pas de bouton ? Cliquez sur la pièce de puzzle dans la barre d'outils, puis sur l'épingle à côté de Plainlink.",
+    "Pas de bouton\u00a0? Cliquez sur la pièce de puzzle dans la barre d'outils, puis sur l'épingle à côté de Plainlink.",
   welcomeWhatHeading: "Ce qu'il fait",
   welcomeWhatClean:
     "Retire les paramètres de pistage comme utm_source et fbclid, pour que la barre d'adresse reste propre.",
@@ -642,23 +663,23 @@ const frenchMessages: Translation = {
     "Évite les redirections et les pages AMP, et raccourcit les liens de produits Amazon.",
   welcomeWhatCopy:
     "Faites un clic droit sur un lien, la page ou un texte sélectionné pour le copier propre.",
-  welcomeShortcut: "Raccourci pour la page : $1.",
+  welcomeShortcut: "Raccourci pour la page\u00a0: $1.",
   welcomeWhatPaid:
     "Signale les liens qui rapportent une commission à l'auteur, pour savoir qui est payé pour une recommandation. Le lien fonctionne toujours et l'auteur est toujours payé.",
   welcomeWhyHeading: "Pourquoi il demande à lire et modifier les données sur tous les sites",
   welcomeWhy:
-    "Le pistage peut se trouver dans un lien vers n'importe quel site, donc les règles de nettoyage doivent s'appliquer à chaque page que vous ouvrez. Plainlink ne regarde que les liens d'une page et le texte que vous copiez, et n'envoie rien nulle part : pas de compte, pas de statistiques, pas de règles à distance.",
+    "Le pistage peut se trouver dans un lien vers n'importe quel site, donc les règles de nettoyage doivent s'appliquer à chaque page que vous ouvrez. Plainlink ne regarde que les liens d'une page et le texte que vous copiez, et n'envoie rien nulle part\u00a0: pas de compte, pas de statistiques, pas de règles à distance.",
   welcomeBrokeHeading: "Si un site ne fonctionne plus",
   welcomeBroke:
     "Ouvrez Plainlink depuis la barre d'outils et désactivez-le pour ce site, ou gardez seulement le paramètre dont ce site a besoin.",
   welcomeOpenSettings: "Ouvrir les réglages",
   refusalTypeAName: "Saisissez d'abord un nom de paramètre.",
-  refusalNotAName: "$1 n'est pas un nom de paramètre : lettres, chiffres, - _ et . seulement.",
+  refusalNotAName: "$1 n'est pas un nom de paramètre\u00a0: lettres, chiffres, - _ et . seulement.",
   refusalTooCommon:
     "$1 est nécessaire au fonctionnement de nombreux sites, il ne peut donc pas être retiré partout.",
   refusalBuiltIn: "$1 est déjà retiré partout.",
   refusalOnYourList: "$1 est déjà dans votre liste.",
-  refusalListFull: "Votre liste est pleine avec $1 noms ; retirez-en un d'abord.",
+  refusalListFull: "Votre liste est pleine avec $1 noms\u00a0; retirez-en un d'abord.",
   fileNotSettings: "Ce n'est pas un fichier de réglages de Plainlink.",
   fileOtherVersion: "Ce fichier de réglages vient d'une autre version de Plainlink.",
   fileNoSettings: "Ce fichier de réglages ne contient aucun réglage.",
@@ -670,7 +691,7 @@ const frenchMessages: Translation = {
   summarySitesOff: "désactivé sur $1",
   summaryNoKept: "aucun paramètre gardé",
   summaryKept: "$1 gardé sur $2",
-  summaryNoOwn: "aucun paramètre à vous",
+  summaryNoOwn: "aucun paramètre ajouté par vous",
   summaryOwn: "$1 retiré partout",
 };
 
