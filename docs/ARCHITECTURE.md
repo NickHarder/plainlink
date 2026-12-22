@@ -96,7 +96,7 @@ The owner locked these at kickoff[^plan]. None is reopened: the audit's evidence
 | Publishing | Chrome Web Store and Firefox Add-ons | [CMP-01](audit/compliance.md) to [CMP-04](audit/compliance.md) name what each store asks; nothing in them blocks publishing |
 | Browsers | Chrome and Firefox | [ARCH-03](audit/architecture.md): Firefox has `queryTransform` and `excludedRequestDomains` from 113, so the core mechanism is shared; the gaps are in the popup's and the copy's plumbing |
 | Bundler | esbuild | [CMP-02](audit/compliance.md): a deterministic, unminified Firefox bundle is an esbuild setting |
-| Out of scope | Server-side shorteners | Unwrapping them is a fetch, which is the tracking[^brief]; [AP-03](USERS.md#ap-03-someone-who-wants-server-side-shorteners-or-remote-rule-updates) |
+| Out of scope | Server-side shorteners | Unwrapping them is a fetch, which is the tracking[^brief], except where the page itself gives the destination (AD-15); [AP-03](USERS.md#ap-03-someone-who-wants-server-side-shorteners-or-remote-rule-updates) |
 | Differentiation | Clean address bar, visible proof, per-site kept parameters | [ARCH-06](audit/architecture.md) shows the clean address bar holds; [ARCH-02](audit/architecture.md) changes how exemptions are built, not whether |
 
 ## Components
@@ -316,6 +316,34 @@ extension. Added at the owner's request on 2026-11-04.
 **Why rejected:** nothing would catch a message missing from one language, or a translation that
 drops a `$1`, before a user saw it.
 **How to reverse:** the build's `_locales` step and `translate()`.
+
+### AD-14: A site that will not load without its tracker is let through, in that tab only
+
+**Claim:** when one page is cleaned four times within ten seconds in one tab, the site is putting its
+tracker back each time, by a redirect or a script. The background then adds one `allow` rule to the
+session rules, for that host and that tab, opens the page again with its tracker, and the popup says
+so (`src/core/insistence.ts`). The rule goes when the tab closes or the browser does; at most 50 are
+held.
+**Evidence:** `tests/core/insistence.test.ts` and `tests/e2e/popup-details.spec.ts`, by a redirect and
+by a script. Before this, Chrome gave up on the redirect, and a script's loop never ended: 2,181
+requests in 30 seconds.
+**Alternative considered:** keeping the parameter on that site for good, as "Keep here" does.
+**Why rejected:** any site could then have a tracker such as `fbclid` kept on every later visit, only
+by looping once. For one tab it gets back only what it sent itself.
+**Limit:** a site that changes its path on every turn is not seen to come back; the popup then still
+asks the user to turn Plainlink off there (`isCircling`).
+**How to reverse:** remove `noticeInsistence` from `src/background.ts`.
+
+### AD-15: On X, a `t.co` link goes to the address its own text gives
+
+**Claim:** X writes a link's destination in the link's text, part of it hidden. On X's own pages, and
+nowhere else, the content script points a `t.co` link there and cleans it
+(`src/core/shown-destination.ts`). Nothing is asked of `t.co`, so AP-03 holds.
+**Evidence:** `tests/core/shown-destination.test.ts`, `tests/e2e/unwrap.spec.ts`, on a page laid out as
+X's; the layout is from published user scripts that read it the same way, not from a signed-in X page.
+**Limit:** text that is not surely one whole address leaves the link as it is, and `t.co` still
+works. Every other short link stays hidden until it is opened; "Test a link" says so.
+**How to reverse:** remove `skipShortAddressOfX` from `src/content.ts`.
 
 ## Trust boundaries
 

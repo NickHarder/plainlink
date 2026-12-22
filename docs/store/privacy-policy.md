@@ -29,6 +29,7 @@ holds any way to reach the network[^no-network].
 |---|---|---|---|
 | The addresses of pages you open | To remove tracking parameters before the request leaves the browser | In the browser, as it loads the page | Not kept |
 | The site and the parameter names removed on each tab | To show you, in the popup, what was removed on this tab | The browser's session storage, on this computer | Until the tab or the browser closes, at most the last 20 per tab |
+| A site that would not load without its tracker, and the tab it was open in | To let that page load | The browser's session rules, on this computer | Until the tab or the browser closes |
 | The sites you turned off, and the parameters you chose to keep on a site | To honour your choice | The browser's local storage, on this computer; not synced to an account | Until you change them or remove the extension |
 | The parameter names you add to remove everywhere | To remove them | The browser's local storage, on this computer; not synced | Until you remove them or the extension |
 | How many links were cleaned since you installed it, a single number | To show you the total in the popup | The browser's local storage, on this computer | Until you remove the extension |

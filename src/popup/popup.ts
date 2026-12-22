@@ -13,6 +13,7 @@ import { brandHeader } from "../brand-header.ts";
 import { cleanForSite } from "../core/clean-url.ts";
 import { customNameRefusal } from "../core/custom-name-refusal.ts";
 import { explainLink, type LinkExplanation } from "../core/explain-link.ts";
+import { isLetThrough } from "../core/insistence.ts";
 import {
   type PaidLinkCounts,
   type PaidLinkSummary,
@@ -372,11 +373,13 @@ function testLinkSection(popupActions: PopupActions): HTMLElement {
         ? translate("nothingRemoved")
         : translate("removedNames", explanation.removedNames.join(", "));
     const rewrittenNote = explanation.isRewritten ? ` ${translate("alsoSkipsRedirect")}` : "";
+    const shortLinkNote = explanation.isShortLink ? ` ${translate("shortLinkHides")}` : "";
+    const resultText = `${removedText}${rewrittenNote}${shortLinkNote}`;
     resultArea.replaceChildren(
       elementWithText("code", explanation.cleanUrl, "test-link-result"),
-      elementWithText("p", `${removedText}${rewrittenNote}`, "test-link-removed"),
+      elementWithText("p", resultText, "test-link-removed"),
     );
-    announce(`${explanation.cleanUrl} ${removedText}${rewrittenNote}`);
+    announce(`${explanation.cleanUrl} ${resultText}`);
   });
   section.append(inputRow, resultArea);
   return section;
@@ -474,7 +477,7 @@ function renderPopup(
   preferences: Preferences,
   lifetimeCount: number,
   paidLinkSummary: PaidLinkSummary,
-  isPageCircling: boolean,
+  insistence: "none" | "stuck" | "let-through",
   popupActions: PopupActions,
 ): void {
   const root = document.getElementById("popup-root");
@@ -496,7 +499,7 @@ function renderPopup(
     renderTabSection(
       tabSection,
       popupView,
-      { isPaused: preferences.isPaused, isPageCircling },
+      { isPaused: preferences.isPaused, insistence },
       popupActions,
     );
     if (popupView.kind === "cleaning" && paidLinkSummary.totalCount > 0) {
@@ -643,7 +646,7 @@ async function paidLinkSummaryOfTab(tabId: number): Promise<PaidLinkSummary> {
 function renderTabSection(
   root: HTMLElement,
   popupView: PopupView,
-  popupState: { readonly isPaused: boolean; readonly isPageCircling: boolean },
+  popupState: { readonly isPaused: boolean; readonly insistence: "none" | "stuck" | "let-through" },
   popupActions: PopupActions,
 ): void {
   if (popupView.kind === "not-a-web-page") {
@@ -666,7 +669,15 @@ function renderTabSection(
     );
     return;
   }
-  if (popupState.isPageCircling && popupView.kind === "cleaning") {
+  if (popupState.insistence === "let-through" && popupView.kind === "cleaning") {
+    root.append(
+      elementWithText(
+        "p",
+        translate("letThroughHere", siteNameOf(popupView.siteHost)),
+        "let-through",
+      ),
+    );
+  } else if (popupState.insistence === "stuck" && popupView.kind === "cleaning") {
     root.append(
       elementWithText("p", translate("stuckInRedirects", siteNameOf(popupView.siteHost)), "stuck"),
     );
@@ -745,6 +756,7 @@ async function showPopup(): Promise<void> {
   const hasHostAccess = isWebOrigin
     ? await chrome.permissions.contains({ origins: [`${tabOrigin}/*`] })
     : false;
+  const sessionRules = await chrome.declarativeNetRequest.getSessionRules();
   const tally = parseTabTally(sessionItems[tallyStorageKey(tabId)]);
   const localItems = await chrome.storage.local.get(siteSettingsStorageKey);
   const siteSettings = parseSiteSettings(localItems[siteSettingsStorageKey]);
@@ -770,7 +782,11 @@ async function showPopup(): Promise<void> {
     return;
   }
   // Drawing the same thing again could take a button away just as it is pressed.
-  const isCirclingHere = isCircling(tally, siteHost);
+  const insistence = isLetThrough(sessionRules, tabId, siteHost)
+    ? "let-through"
+    : isCircling(tally, siteHost)
+      ? "stuck"
+      : "none";
   const drawnState = JSON.stringify([
     tabUrl, // Not shown, but it is what the copy button copies.
     popupView,
@@ -778,59 +794,51 @@ async function showPopup(): Promise<void> {
     preferences,
     lifetimeCount,
     paidLinkSummary,
-    isCirclingHere,
+    insistence,
   ]);
   if (drawnState === lastDrawnState) {
     return;
   }
   lastDrawnState = drawnState;
-  renderPopup(
-    popupView,
-    siteSettings,
-    preferences,
-    lifetimeCount,
-    paidLinkSummary,
-    isCirclingHere,
-    {
-      turnSiteOn: (host) => changeSettings((current) => withSiteOn(current, host)),
-      dropKeptNameOnSite: (host, parameterName) =>
-        changeSettings((current) => withParameterDropped(current, host, parameterName)),
-      explain: (pastedText) => explainLink(pastedText, trackingRuleData, siteSettings),
-      togglePause: () => changePreferences({ isPaused: !preferences.isPaused }),
-      setCountOnButton: (showsCountOnButton) => changePreferences({ showsCountOnButton }),
-      setMarksPaidLinks: (marksPaidLinks) => changePreferences({ marksPaidLinks }),
-      toggleSite: () =>
-        changeSettings((current) =>
-          popupView.kind === "site-off"
-            ? withSiteOn(current, siteHost)
-            : withSiteOff(current, siteNameOf(siteHost)),
-        ),
-      keepName: (parameterName) =>
-        changeSettings((current) => withParameterKept(current, siteHost, parameterName)),
-      dropKeptName: (parameterName) =>
-        changeSettings((current) => withParameterDroppedOnSite(current, siteHost, parameterName)),
-      addCustomName: (parameterName) =>
-        changeSettings((current) => withCustomParameterAdded(current, parameterName)),
-      refusalOfCustomName: (parameterName) =>
-        customNameRefusal(siteSettings, parameterName, trackingRuleData),
-      copyPageLink: async () => {
-        const cleanPageLink =
-          rewriteLink(tabUrl, trackingRuleData, siteSettings, { honourSitesOff: false }) ??
-          cleanForSite(tabUrl, trackingRuleData, siteSettings).url;
-        return navigator.clipboard.writeText(cleanPageLink).then(
-          () => true,
-          (clipboardError: unknown) => {
-            console.error("Plainlink: the clipboard refused the page's link", clipboardError);
-            return false;
-          },
-        );
-      },
-      removeCustomName: (parameterName) =>
-        changeSettings((current) => withCustomParameterRemoved(current, parameterName)),
-      exportSettings: () => downloadSettingsFile(siteSettings),
-      importSettingsFrom: (fileText) => showImportChoice(fileText),
+  renderPopup(popupView, siteSettings, preferences, lifetimeCount, paidLinkSummary, insistence, {
+    turnSiteOn: (host) => changeSettings((current) => withSiteOn(current, host)),
+    dropKeptNameOnSite: (host, parameterName) =>
+      changeSettings((current) => withParameterDropped(current, host, parameterName)),
+    explain: (pastedText) => explainLink(pastedText, trackingRuleData, siteSettings),
+    togglePause: () => changePreferences({ isPaused: !preferences.isPaused }),
+    setCountOnButton: (showsCountOnButton) => changePreferences({ showsCountOnButton }),
+    setMarksPaidLinks: (marksPaidLinks) => changePreferences({ marksPaidLinks }),
+    toggleSite: () =>
+      changeSettings((current) =>
+        popupView.kind === "site-off"
+          ? withSiteOn(current, siteHost)
+          : withSiteOff(current, siteNameOf(siteHost)),
+      ),
+    keepName: (parameterName) =>
+      changeSettings((current) => withParameterKept(current, siteHost, parameterName)),
+    dropKeptName: (parameterName) =>
+      changeSettings((current) => withParameterDroppedOnSite(current, siteHost, parameterName)),
+    addCustomName: (parameterName) =>
+      changeSettings((current) => withCustomParameterAdded(current, parameterName)),
+    refusalOfCustomName: (parameterName) =>
+      customNameRefusal(siteSettings, parameterName, trackingRuleData),
+    copyPageLink: async () => {
+      const cleanPageLink =
+        rewriteLink(tabUrl, trackingRuleData, siteSettings, { honourSitesOff: false }) ??
+        cleanForSite(tabUrl, trackingRuleData, siteSettings).url;
+      return navigator.clipboard.writeText(cleanPageLink).then(
+        () => true,
+        (clipboardError: unknown) => {
+          console.error("Plainlink: the clipboard refused the page's link", clipboardError);
+          return false;
+        },
+      );
     },
-  );
+    removeCustomName: (parameterName) =>
+      changeSettings((current) => withCustomParameterRemoved(current, parameterName)),
+    exportSettings: () => downloadSettingsFile(siteSettings),
+    importSettingsFrom: (fileText) => showImportChoice(fileText),
+  });
 }
 
 /**
