@@ -18,8 +18,8 @@ import {
   withCleaningNoted,
 } from "./core/insistence.ts";
 import {
-  companyOfTrimmedReport,
   parseTrimmedFor,
+  productOfTrimmedReport,
   reportResourceTypes,
   trimmedForStorageKey,
 } from "./core/page-address.ts";
@@ -247,19 +247,19 @@ async function takeBackCleanings(tabId: number, cleaningCount: number): Promise<
 
 /** Note, for the popup, whose report had the page's address trimmed in a tab (AD-16). */
 async function recordTrimmedReport(tabId: number, url: string, redirectUrl: string): Promise<void> {
-  const company = companyOfTrimmedReport(url, redirectUrl);
-  if (company === undefined) {
+  const product = productOfTrimmedReport(url, redirectUrl);
+  if (product === undefined) {
     return;
   }
   const storageKey = trimmedForStorageKey(tabId);
   const storedItems = await chrome.storage.session.get(storageKey);
-  const companies = parseTrimmedFor(storedItems[storageKey]);
-  if (!companies.includes(company)) {
-    await chrome.storage.session.set({ [storageKey]: [...companies, company] });
+  const products = parseTrimmedFor(storedItems[storageKey]);
+  if (!products.includes(product)) {
+    await chrome.storage.session.set({ [storageKey]: [...products, product] });
   }
 }
 
-/** Forget a closed tab: its tally, the companies in it, and any site let through in it. */
+/** Forget a closed tab: its tally, the products in it, and any site let through in it. */
 async function forgetTab(closedTabId: number): Promise<void> {
   repeatedCleaningByTab.delete(closedTabId);
   await chrome.storage.session.remove([

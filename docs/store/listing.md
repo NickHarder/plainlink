@@ -34,8 +34,8 @@ share stay clean.
   straight to the real page. On X, t.co links go straight there too.
 - Copies clean links from the right-click menu or with Alt+Shift+L, Amazon and AMP links included.
 - Shows what it removed on each tab and whose tracker it was, so you can see it working.
-- Shortens the page address that Google, Meta, Microsoft and Yandex trackers send home to the
-  site's name, so an order number or a search in the address stays out of it.
+- Shortens the page address to the site's name in reports to Google Analytics, Google Ads, Meta
+  Pixel, Microsoft Advertising and Yandex Metrica, so an order number in it stays out of them.
 - Asks first when you paste a password-reset, sign-in or sharing link into a public link scanner
   such as urlscan.io or VirusTotal, where others may find it.
 - Marks links in reviews, "best of" lists and YouTube descriptions that pay the writer a
@@ -84,7 +84,8 @@ the script that runs in every frame[^compliance].
 
 **Single purpose:** Plainlink shows and removes what links carry about you: it strips tracking
 parameters from web addresses before they load, skips redirect wrappers, copies clean links on
-request, keeps full page addresses and private links from trackers and public link scanners, and marks links that pay the writer a commission (affiliate links), whose commission it
+request, shortens the page address in some trackers' reports, asks before a private link goes into a
+public link scanner, and marks links that pay the writer a commission (affiliate links), whose commission it
 leaves in place.
 
 **Host permission justification (`<all_urls>`, and the content script in all frames):** Tracking
@@ -104,14 +105,14 @@ user can turn Plainlink off for any site from the popup.
 **`declarativeNetRequestWithHostAccess`:** Removes tracking parameters inside Chrome's network
 stack, before the request is sent, by redirecting to the same address without them. One more rule
 replaces a page's `Referrer-Policy` header when it would send the page's full address to other sites.
-A few more cut the page's address down to the site in the requests of Google's, Meta's, Microsoft's
-and Yandex's trackers. When a site keeps putting its tracker back so the page cannot load, a rule for that one tab lets it
+A few more cut the page's address down to the site in reports to Google Analytics, Google Ads,
+Meta Pixel, Microsoft Advertising and Yandex Metrica. When a site keeps putting its tracker back so the page cannot load, a rule for that one tab lets it
 through until the tab is closed.
 The rules ship inside the extension; it never reads page content to do this.
 
 **`webRequest`:** Observes, without blocking or changing anything, the redirect Chrome makes when a
 rule removes a parameter or shortens a page address, so the popup can show what was removed on the
-current tab and which companies got only the site's name. It
+current tab and in which trackers' reports an address was shortened. It
 is read-only: Plainlink uses no blocking listener, and nothing observed leaves the browser.
 
 **`contextMenus`:** Adds "Copy clean link" to the right-click menu for links, the page and selected
@@ -119,7 +120,7 @@ text.
 
 **`storage`:** Keeps the user's settings (sites turned off, parameters kept or added, pause) and a
 count of cleaned links in the browser, and, for the session, the per-tab lists of removed parameters
-and of companies whose requests were shortened.
+and of trackers whose reports were shortened.
 
 **`offscreen`:** Chrome lets an extension write the clipboard from its background only through an
 offscreen document; Plainlink opens one to copy a clean link the user asked for, and closes it a

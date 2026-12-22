@@ -59,6 +59,16 @@ describe("secretPartOf", () => {
     ],
     ["a signed token", `https://app.example/x/${signedToken}`, "eyJ…"],
     ["a password in the address", "https://ann:hunter2@files.example/", "ann:…@"],
+    [
+      "Azure's signature, with a slash in it",
+      "https://acct.blob.core.windows.net/c/f.pdf?sp=r&sig=abC1%2FdEf2GhI3jKl4MnO5pQr6StU7vWx8%3D",
+      "sig=…",
+    ],
+    [
+      "a key after a user's own id",
+      `https://app.example/users/3f2504e0-4f89-41d3-9a0c-0305e82c3301/reset-password/${key}`,
+      "/users/3f2504e0-4f89-41d3-9a0c-0305e82c3301/reset-password/…",
+    ],
   ])("tells %s", (_what, url, expectedPart) => {
     expect(secretPartOf(url)).toBe(expectedPart);
   });
@@ -97,6 +107,12 @@ describe("text with links", () => {
       secretPart: "token=…",
     });
     expect(secretLinkIn("https://shop.example/ and nothing else")).toBeUndefined();
+  });
+
+  it("reads one address written without https://", () => {
+    const bareAddress = secretUrl.replace("https://", "");
+    expect(secretLinkIn(bareAddress)?.secretPart).toBe("token=…");
+    expect(withSecretLinksCutToSite(bareAddress)).toBe("https://app.example/");
   });
 
   it("cuts only that link to its site", () => {

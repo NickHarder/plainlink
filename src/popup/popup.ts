@@ -483,7 +483,7 @@ function renderPopup(
   lifetimeCount: number,
   paidLinkSummary: PaidLinkSummary,
   insistence: "none" | "stuck" | "let-through",
-  trimmedForCompanies: readonly string[],
+  trimmedForProducts: readonly string[],
   popupActions: PopupActions,
 ): void {
   const root = document.getElementById("popup-root");
@@ -513,12 +513,12 @@ function renderPopup(
       const copyPageButton = tabSection.querySelector('[data-testid="copy-page-link"]');
       tabSection.insertBefore(paidLinksLine(paidLinkSummary), copyPageButton);
     }
-    if (popupView.kind === "cleaning" && trimmedForCompanies.length > 0) {
+    if (popupView.kind === "cleaning" && trimmedForProducts.length > 0) {
       // "No tracking found" would be untrue beside it.
       tabSection.querySelector('[data-testid="nothing-cleaned"]')?.remove();
       const trimmedLine = elementWithText(
         "p",
-        translate("addressTrimmedFor", trimmedForCompanies.join(", ")),
+        translate("addressTrimmedFor", trimmedForProducts.join(", ")),
         "address-trimmed-for",
       );
       trimmedLine.classList.add("muted");
@@ -781,7 +781,7 @@ async function showPopup(): Promise<void> {
     : false;
   const sessionRules = await chrome.declarativeNetRequest.getSessionRules();
   const tally = parseTabTally(sessionItems[tallyStorageKey(tabId)]);
-  const trimmedForCompanies = parseTrimmedFor(sessionItems[trimmedForStorageKey(tabId)]);
+  const trimmedForProducts = parseTrimmedFor(sessionItems[trimmedForStorageKey(tabId)]);
   const localItems = await chrome.storage.local.get(siteSettingsStorageKey);
   const siteSettings = parseSiteSettings(localItems[siteSettingsStorageKey]);
   const siteHost = isWebOrigin ? new URL(tabUrl).hostname : "";
@@ -819,7 +819,7 @@ async function showPopup(): Promise<void> {
     lifetimeCount,
     paidLinkSummary,
     insistence,
-    trimmedForCompanies,
+    trimmedForProducts,
   ]);
   if (drawnState === lastDrawnState) {
     return;
@@ -832,7 +832,7 @@ async function showPopup(): Promise<void> {
     lifetimeCount,
     paidLinkSummary,
     insistence,
-    trimmedForCompanies,
+    trimmedForProducts,
     {
       turnSiteOn: (host) => changeSettings((current) => withSiteOn(current, host)),
       dropKeptNameOnSite: (host, parameterName) =>

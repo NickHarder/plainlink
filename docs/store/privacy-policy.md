@@ -30,8 +30,8 @@ holds any way to reach the network[^no-network].
 | The addresses of pages you open | To remove tracking parameters before the request leaves the browser | In the browser, as it loads the page | Not kept |
 | The site and the parameter names removed on each tab | To show you, in the popup, what was removed on this tab | The browser's session storage, on this computer | Until the tab or the browser closes, at most the last 20 per tab |
 | A site that would not load without its tracker, and the tab it was open in | To let that page load | The browser's session rules, on this computer | Until the tab or the browser closes |
-| The page address inside requests to Google's, Meta's, Microsoft's and Yandex's trackers | To cut it down to the site's name before the request leaves the browser | In the browser, as the request is sent | Not kept |
-| Which of those companies got only the site's name, on each tab | To show you, in the popup | The browser's session storage, on this computer | Until the tab or the browser closes |
+| The page address inside reports to Google Analytics, Google Ads, Meta Pixel, Microsoft Advertising and Yandex Metrica | To cut it down to the site's name before the request leaves the browser | In the browser, as the request is sent | Not kept |
+| In which of those trackers' reports the address was shortened, on each tab | To show you, in the popup | The browser's session storage, on this computer | Until the tab or the browser closes |
 | Text you paste or drop on a public link scanner, such as urlscan.io | To ask you first when it holds a link that works like a password | In the browser, as you paste it | Not kept |
 | The sites you turned off, and the parameters you chose to keep on a site | To honour your choice | The browser's local storage, on this computer; not synced to an account | Until you change them or remove the extension |
 | The parameter names you add to remove everywhere | To remove them | The browser's local storage, on this computer; not synced | Until you remove them or the extension |

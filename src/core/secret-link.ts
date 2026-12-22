@@ -73,11 +73,14 @@ function mixesLettersAndDigits(text: string): boolean {
   return /[a-z]/i.test(text) && /\d/.test(text);
 }
 
-/** Whether a value could be a key: long enough, and not a plain word or an address. */
+/** Whether a value could be a key: long enough, and not a plain word, a sentence or an address. */
 function looksLikeKey(value: string): boolean {
+  // A signature in base64 may hold "/", and a "+" that reads as a space.
+  const isSignature =
+    /^[\w+/ -]{20,}={0,2}$/.test(value) && /\d/.test(value) && /[A-Z]/.test(value);
   return (
     value.length >= shortestKeyLength &&
-    !/[\s/]/.test(value) &&
+    (isSignature || !/[\s/]/.test(value)) &&
     (mixesLettersAndDigits(value) || value.length >= shortestPathKeyLength || /^\d+$/.test(value))
   );
 }
@@ -135,10 +138,11 @@ export function secretPartOf(url: string): string | undefined {
     return `${keyPart[0]}=…`;
   }
   const segments = path.split("/");
-  const keySegmentIndex = segments.findIndex(isKeySegment);
-  const isAfterAccountWord =
-    keySegmentIndex > 0 && accountWordPattern.test(segments.slice(0, keySegmentIndex).join("/"));
-  if (isAfterAccountWord) {
+  const accountWordIndex = segments.findIndex((segment) => accountWordPattern.test(segment));
+  const keySegmentIndex = segments.findIndex(
+    (segment, segmentIndex) => segmentIndex > accountWordIndex && isKeySegment(segment),
+  );
+  if (accountWordIndex !== -1 && keySegmentIndex !== -1) {
     return `${segments.slice(0, keySegmentIndex).join("/")}/…`;
   }
   if (sharedFilePatterns.some((sharedFilePattern) => sharedFilePattern.test(link.href))) {
@@ -153,6 +157,16 @@ export interface SecretLink {
   readonly secretPart: string;
 }
 
+const linkPattern = /https?:\/\/[^\s<>"']+/gi;
+
+/** A text that is one address written without its `https://`, which scanners take too. */
+const bareAddressPattern = /^[\w-]+(?:\.[\w-]+)+(?::\d+)?\/[^\s<>"']*$/;
+
+/** The text with a bare address made whole. */
+function withSchemeWritten(text: string): string {
+  return bareAddressPattern.test(text.trim()) ? "https://".concat(text.trim()) : text;
+}
+
 /**
  * Look for such a link in text about to be pasted.
  *
@@ -160,7 +174,7 @@ export interface SecretLink {
  * @returns The first one found, or `undefined`.
  */
 export function secretLinkIn(text: string): SecretLink | undefined {
-  for (const [url] of text.matchAll(/https?:\/\/[^\s<>"']+/gi)) {
+  for (const [url] of withSchemeWritten(text).matchAll(linkPattern)) {
     const secretPart = secretPartOf(url);
     if (secretPart !== undefined) {
       return { url, secretPart };
@@ -171,7 +185,7 @@ export function secretLinkIn(text: string): SecretLink | undefined {
 
 /** A text with each link in it that works like a password cut down to its site. */
 export function withSecretLinksCutToSite(text: string): string {
-  return text.replaceAll(/https?:\/\/[^\s<>"']+/gi, (url) =>
+  return withSchemeWritten(text).replaceAll(linkPattern, (url) =>
     secretPartOf(url) === undefined ? url : `${new URL(url).origin}/`,
   );
 }

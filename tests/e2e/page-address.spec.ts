@@ -87,7 +87,7 @@ test("[GR-01] every kind of report arrives with the site in place of the page's 
   const tabId = await tabIdShowing(backgroundWorker, pageUrl);
   await popup.goto(`chrome-extension://${extensionIdOf(backgroundWorker)}/popup.html?tab=${tabId}`);
   await expect(popup.getByTestId("address-trimmed-for")).toHaveText(
-    /^Shortened the page address sent to: (?=.*Google)(?=.*Meta)(?=.*Microsoft)/,
+    /^On this tab, shortened the page address in reports to: (?=.*Google Analytics)(?=.*Google Ads)(?=.*Meta Pixel)(?=.*Microsoft Advertising)/,
   );
   await expect(popup.getByTestId("nothing-cleaned")).toHaveCount(0);
   await popup.close();
