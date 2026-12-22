@@ -372,6 +372,7 @@ still hold the address, so every text names the products, never the companies. T
 It sees a paste or a drop before the page does; when the text holds a link with a reset token, a
 sign-in code or a sharing key (`src/core/secret-link.ts`), it asks whether to put in only the site's
 address, the whole link, or nothing. It shows the part's name, never its value.
+Only the user's own press answers the question; a press made by the page's script does nothing.
 **Evidence:** LeakyLinks (IEEE S&P 2026) found 4,417 pages with personal information through public
 scans; The Silent Spill (arXiv 2602.21826, a preprint) found 26 live password-reset links.
 `tests/core/secret-link.test.ts`, `tests/e2e/scanner-guard.spec.ts`.

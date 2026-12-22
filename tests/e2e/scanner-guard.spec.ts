@@ -73,6 +73,21 @@ test("holds a reset link back, and puts in only the site when asked", async ({
   await page.close();
 });
 
+test("does not let the page answer its question", async ({ extensionContext }) => {
+  const page = await openScanner(extensionContext);
+  await paste(page, resetLink);
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.evaluate(() => {
+    const question = document.querySelector("plainlink-question");
+    question?.shadowRoot
+      ?.querySelector<HTMLButtonElement>('button[data-choice="whole-link"]')
+      ?.click();
+  });
+  await expect(page.getByRole("dialog")).toBeVisible();
+  expect(await heardByPage(page)).toEqual({ pastes: [], typed: "" });
+  await page.close();
+});
+
 test("puts in the whole link, or nothing, when asked", async ({ extensionContext }) => {
   const page = await openScanner(extensionContext, "https://www.virustotal.com/gui/home/url");
   await paste(page, resetLink);

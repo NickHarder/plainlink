@@ -103,7 +103,10 @@ function ask(secretLink: SecretLink, heldText: string, field: EventTarget | unde
   const addChoice = (messageKey: MessageKey, choice: string, textToInsert?: string): void => {
     const button = elementWithText("button", translate(messageKey));
     button.dataset.choice = choice;
-    button.addEventListener("click", () => {
+    button.addEventListener("click", (event) => {
+      if (!event.isTrusted) {
+        return; // The page's own script pressed it: the answer is the user's to give.
+      }
       dialog.close();
       if (textToInsert !== undefined) {
         insertInto(field, textToInsert);
