@@ -7,8 +7,8 @@
  *   listing's YouTube video: you click a link on Facebook; a tracking tag comes with it; Plainlink
  *   cuts the tag off and you still get the same page; it works by itself, with the real popup; the
  *   end card.
- * - `promo-video.mp4`: 15 seconds, 1280x720, with music, for X and LinkedIn: the same story in three
- *   lines, then the end card.
+ * - `promo-video.mp4`: 15 seconds, 1280x720, with music, for X and LinkedIn: the tag, the cut and the
+ *   same page, in three lines, then the end card.
  * - `promo-short.mp4`: the same 15 seconds upright, 1080x1920, for Shorts, Reels and TikTok.
  *
  * The page, the popup and both addresses come from the real extension, built from this repository,
@@ -111,7 +111,6 @@ interface StageLayout {
     readonly top: number;
     readonly width: number;
     readonly height: number;
-    readonly pictureWidth: number;
   };
 }
 
@@ -125,12 +124,12 @@ const wideLayout: StageLayout = {
     lineHeight: 130,
     isTagOnOwnLine: false,
   },
-  page: { left: 260, top: 440, width: 760, height: 300, pictureWidth: 760 },
+  page: { left: 260, top: 440, width: 760, height: 300 },
 };
 const uprightLayout: StageLayout = {
   captionTop: 170,
   address: { left: 30, top: 350, width: 660, fontSize: 47, lineHeight: 110, isTagOnOwnLine: true },
-  page: { left: 30, top: 510, width: 660, height: 343, pictureWidth: 660 },
+  page: { left: 30, top: 510, width: 660, height: 343 },
 };
 const addressPadding = 38;
 /** How wide one character of the address is, as a part of its font size: the font is monospaced. */
@@ -209,7 +208,7 @@ function cutSceneHtml(captionsHtml: string, layout: StageLayout): string {
   const { page } = layout;
   return `<div class="scene" id="cut">${captionsHtml}
     <div class="at window pop" id="cut-page" style="left:${page.left}px;top:${page.top}px;width:${page.width}px;height:${page.height}px">
-      <img class="at" alt="" src="${dataAddressOf(shots.storyPage, "image/png")}" style="top:0;left:${(page.width - page.pictureWidth) / 2}px;width:${page.pictureWidth}px"></div>
+      <img class="at" alt="" src="${dataAddressOf(shots.storyPage, "image/png")}" style="top:0;left:0;width:100%"></div>
     ${addressHtml("cut")}${subtractStrokeHtml("cut-stroke", brand, tagBoxOf(layout))}`;
 }
 
