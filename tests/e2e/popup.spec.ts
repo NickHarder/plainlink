@@ -72,3 +72,38 @@ test("[DR-02] the popup is one short screen: the settings that hold everywhere a
   await popup.close();
   await page.close();
 });
+
+test("[DR-02] a link that arrives through a newsletter's click counter is counted, once", async ({
+  extensionContext,
+  backgroundWorker,
+  recordingServer,
+}) => {
+  const page = await extensionContext.newPage();
+  const landingUrl = "https://hop.example/story?id=7&utm_source=news&fbclid=x";
+  await page.goto(`https://hop.example/__fixture/click?target=${encodeURIComponent(landingUrl)}`);
+  expect(page.url()).toBe("https://hop.example/story?id=7");
+  expect(recordingServer.receivedRequests.map(({ pathWithQuery }) => pathWithQuery)).toContain(
+    "/story?id=7",
+  );
+  const tabId = await tabIdShowing(backgroundWorker, "https://hop.example/story?id=7");
+  const popup = await extensionContext.newPage();
+  await popup.goto(`chrome-extension://${extensionIdOf(backgroundWorker)}/popup.html?tab=${tabId}`);
+  await expect(popup.getByTestId("removed-name")).toHaveText(["utm_source", "fbclid"]);
+  await expect(popup.getByTestId("cleaned-link-count")).toHaveText("1");
+
+  // Turned off, the site keeps its trackers and the count stays as it was.
+  await popup.getByTestId("site-switch").click();
+  await expect(popup.getByTestId("site-off")).toBeVisible();
+  await expect
+    .poll(async () => {
+      await page.goto(
+        `https://hop.example/__fixture/click?target=${encodeURIComponent(landingUrl)}`,
+      );
+      return page.url();
+    })
+    .toBe(landingUrl);
+  await expect(popup.getByTestId("cleaned-link-count")).toHaveText("1");
+  await backgroundWorker.evaluate(() => chrome.storage.local.remove("siteSettings"));
+  await popup.close();
+  await page.close();
+});

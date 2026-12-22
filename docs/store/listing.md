@@ -30,15 +30,18 @@ Removes tracking from every link before it loads, so the address bar, your histo
 share stay clean.
 
 - Strips tracking parameters such as utm_source, fbclid and gclid before the request is sent.
-- Skips redirect wrappers from Google, Facebook, Instagram and YouTube, straight to the real page.
+- Skips redirect wrappers from Google, Facebook, Instagram, YouTube, LinkedIn, Reddit and more,
+  straight to the real page.
 - Copies clean links from the right-click menu or with Alt+Shift+L, Amazon and AMP links included.
-- Shows what it removed on each tab, so you can see it working.
+- Shows what it removed on each tab and whose tracker it was, so you can see it working.
 - Marks links in reviews and "best of" lists that pay the writer a commission, so you know who
   is paid for a pick. The link still works and the writer is still paid.
+- Undoes the "Read more at" lines some pages add to what you copy.
 - Turns off for any site that breaks, or keeps just the one parameter that site needs.
 - Works in English, Spanish, German and French.
 
-Plainlink reads only the links you open and the links on the page, inside your browser. It has no
+Plainlink reads only the links you open, the links on a page and text you copy, inside your browser.
+It has no
 account, no analytics and no remote rules, and keeps its settings and counts in your browser's own
 storage. Nothing leaves your browser.
 
@@ -55,7 +58,7 @@ Inter from `store/fonts/` (SIL Open Font License). The tiles are full bleed in P
 adds "An extension by Nick Harder", the family's endorser line. The promo videos, from
 `node scripts/make-promo-videos.ts`, open on the problem with the icon in the corner, cut the
 tracker in two with the family's subtract blade and sting while the clean address flies in, and end on the family's end card ("Add to
-Chrome. It's free."): `store/promo-trailer.mp4` (40 seconds, 1920x1080, music, for the listing's
+Chrome. It's free."): `store/promo-trailer.mp4` (30 seconds, 1920x1080, music, for the listing's
 YouTube link), `store/promo-video.mp4` (15 seconds, 1280x720, music, for X and LinkedIn) and
 `store/promo-short.mp4` (15 seconds, 1080x1920, for Shorts, Reels and TikTok). Sound is optional:
 every point is on screen as a caption.
@@ -75,21 +78,25 @@ the script that runs in every frame[^compliance].
 
 **Single purpose:** Plainlink shows and removes what links carry about you: it strips tracking
 parameters from web addresses before they load, skips redirect wrappers, copies clean links on
-request, and marks links that pay the writer a commission (affiliate links), without changing them.
+request, and marks links that pay the writer a commission (affiliate links), whose commission it
+leaves in place.
 
 **Host permission justification (`<all_urls>`, and the content script in all frames):** Tracking
 parameters and redirect wrappers appear on links to any site, so the cleaning rules must apply to
 every navigation; no shorter list of sites can know where a link will lead. The content script runs
 on every page, including inside frames such as embedded posts and comment sections, because links
-in those frames carry the same tracking. It reads only the links themselves: it replaces a redirect
-wrapper with its real destination, removes the link's ping beacon, and limits the referrer to the
-site's origin, and puts a small "Paid" mark after a link whose address shows it pays the writer a
-commission. It reads no page text and sends nothing anywhere. The user can turn Plainlink off for
-any site from the popup.
+in those frames carry the same tracking. It reads the links: it replaces a redirect wrapper with its
+real destination, removes the link's ping beacon, and puts a small "Paid" mark after a link whose
+address shows it pays the writer a commission. Where a page or a link would send the page's full
+address to other sites, it limits that to the site's origin. It reads text only when the user copies
+it: to clean the links in it when the user chooses "Copy with clean links", and to put back exactly
+what was selected when the page adds a line or a link of its own to a copy. It reads no other page
+text and sends nothing anywhere. The user can turn Plainlink off for any site from the popup.
 
 **`declarativeNetRequestWithHostAccess`:** Removes tracking parameters inside Chrome's network
-stack, before the request is sent, by redirecting to the same address without them. The rules ship
-inside the extension; it never reads page content to do this.
+stack, before the request is sent, by redirecting to the same address without them. One more rule
+replaces a page's `Referrer-Policy` header when it would send the page's full address to other sites.
+The rules ship inside the extension; it never reads page content to do this.
 
 **`webRequest`:** Observes, without blocking or changing anything, the redirect Chrome makes when a
 rule removes a parameter, so the popup can show which parameters were removed on the current tab. It
@@ -102,15 +109,17 @@ text.
 count of cleaned links in the browser, and the per-tab list of removed parameters for the session.
 
 **`offscreen`:** Chrome lets an extension write the clipboard from its background only through an
-offscreen document; Plainlink opens one for a moment to copy a clean link the user asked for.
+offscreen document; Plainlink opens one to copy a clean link the user asked for, and closes it a
+second later.
 
 **`clipboardWrite`:** Puts the clean link, or the selected text with clean links, on the clipboard
 when the user chooses "Copy clean link" or presses its shortcut.
 
 **Are you using remote code?** No. All code and rules ship inside the extension package.
 
-**Data usage:** tick "Web browsing activity" only (Chrome counts addresses handled on the device as
-this)[^compliance]. Then certify all three: not sold to third parties, not used for purposes
+**Data usage:** tick "Web browsing activity" (Chrome counts addresses handled on the device as
+this)[^compliance] and "Website content" (its examples name hyperlinks and text, which the content
+script reads as described above). Both are handled in the browser and never sent. Then certify all three: not sold to third parties, not used for purposes
 unrelated to the single purpose, not used for creditworthiness or lending.
 
 [^reviews]: [URL Cleaner's reviews](../research/url-cleaner-reviews.md), 2024-04-04.

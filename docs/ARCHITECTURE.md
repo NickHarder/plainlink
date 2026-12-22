@@ -186,7 +186,10 @@ policy's sentence on sync (Phase 7) and the store disclosure ([CMP-03](audit/com
 
 **Claim:** a non-blocking `webRequest.onBeforeRedirect` listener for `main_frame` and `sub_frame`
 records a cleaning on `details.tabId` only when `details.redirectUrl` equals `cleanUrl(details.url)`
-and the removed list is not empty; the record is `{ host, removed, at }` in `storage.session`.
+and the removed list is not empty; the record is `{ host, removed, at }` in `storage.session`. Since
+2026-12-22 it also counts the address a server redirected to, cleaned as the core cleans it: Chrome
+removes those trackers too but reports only the server's redirect. It counts one only on a site
+Plainlink may run on that is not turned off, paused or framed in a site turned off.
 **Evidence:** `p09-observe.mjs` logged
 `{"from":"/a?utm_source=x&fbclid=y&id=1","to":"/a?id=1","statusCode":307}`
 ([ARCH-03](audit/architecture.md)); `webRequest` carries no warning of its own in Chrome; Firefox has

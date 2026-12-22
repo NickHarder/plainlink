@@ -43,6 +43,8 @@ test("[DR-03] a name kept on a site from the popup stays there and is removed el
   await page.goto(spotifyShareUrl);
   expect(receivedFor(recordingServer, spotifyShareUrl)).toEqual(["/track/x"]);
 
+  // The popup follows its tab, so the tab goes back to the site the name is kept on.
+  await page.goto(youTubeShareUrl);
   await popup
     .getByRole("button", { name: "Remove again: si on www.youtube.com", exact: true })
     .click();
