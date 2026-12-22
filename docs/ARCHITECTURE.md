@@ -248,8 +248,11 @@ set and not honoured, the failure P-03 must never be shown.
 ### AD-10: Pings are dropped and the referrer capped on each link, by the content script
 
 **Claim:** the content script, on the links it already touches, removes the `ping` attribute and
-sets `referrerPolicy` to `strict-origin-when-cross-origin` unless the link already carries a policy
-at least as strict. Another site then learns at most the page's origin, in the `Referer` header and
+sets `referrerPolicy` to `strict-origin-when-cross-origin` where the link asks for a policy that
+leaks the full address (`unsafe-url`, `no-referrer-when-downgrade`), and trims a page's own
+`<meta name="referrer">` that does. A redirect rule does the same for a page whose response header
+asks for one. A policy at least as strict, or none, is left alone: since 2026-12-22, because setting
+one on every link loosened pages that had chosen a stricter one. Another site then learns at most the page's origin, in the `Referer` header and
 in `document.referrer`, even where the page asks for `unsafe-url`; the same site keeps its full
 referrer. A site turned off is left as it is. Added at the owner's request on 2026-11-02.
 **Evidence:** `tests/e2e/link-privacy.spec.ts`: on a page with `<meta name="referrer"
@@ -500,6 +503,8 @@ were changed in this gate's commit wherever a phase's files or proof moved.
 | DV-18 | Owner, 2026-11-04: the interface in Spanish, German and French | The sentences the core builds (why a name is refused, what an import file holds, why a file is refused) are tested word for word in English | They stay English for now; the interface around them is translated. Translating them means the core returning message keys, a later change. **Closed 2026-11-04:** the core now takes these sentences from the translations too (`translate`, English outside the extension, so its tests read the same words); `tests/e2e/welcome.spec.ts` shows a refusal in German |
 | DV-19 | Owner, 2026-11-04: copy selected text with clean links | Chrome passes a selection to a menu handler with its line breaks turned into spaces | Every word is kept and every link cleaned; line breaks are lost. Reading the selection from the page keeps them, at the cost of a script run in the page on each copy. **Closed 2026-11-04:** the background asks the page's content script for the selection (a message only the extension may send), which keeps the line breaks; the menu's text is the fallback where a page cannot answer |
 | DV-20 | Plan, decisions: Chrome and Firefox; R15, R17, R27, R40 | Owner, 2026-11-04: focus on the Chrome release; every browser but Chrome waits until after it | `main` builds, tests and packages Chrome only: no `dist-firefox/`, no Firefox manifest, no `web-ext lint` check, no CI `firefox` job, no source archive (only Firefox Add-ons asked for it). The Firefox, Firefox for Android and Edge work stays whole on the branch `browsers/firefox-edge` (from `main` at ea788ee), where DV-15 and DV-17 still describe it. The shared code keeps its guards for a browser without menus, shortcuts or an offscreen document, and the core keeps its Firefox query style, so that branch merges back with little conflict. To reverse: merge `main` into that branch, then that branch into `main` |
+| DV-21 | [TypeScript conventions](rules/typescript-conventions.md): data that crosses a boundary is parsed with a Zod schema | Zod was more than half of the script every page loads, for four small shapes | Stored settings, preferences and settings files are parsed by hand in `src/core/settings.ts`, `src/core/preferences.ts` and `src/core/settings-file.ts`, on the checks of `src/core/stored-shapes.ts`; the refusal tests are the same. To reverse: add `zod` back and write those three parsers as schemas |
+| DV-22 | Phase 7: `web-ext build` writes the store package | All ten findings of `npm audit` came through `web-ext`, and the Chrome package needs only a zip | `scripts/zip.ts` writes the package, the same bytes for the same files; `tests/zip.test.ts` reads it back. `browsers/firefox-edge` still needs `web-ext lint`. To reverse: restore the dependency and call it from `scripts/package.ts` |
 
 ## Traceability matrix
 

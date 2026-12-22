@@ -12,7 +12,7 @@ describe("rewriteLink: Amazon product links", () => {
   it.each([
     [
       "https://www.amazon.com/Some-Long-Product-Name/dp/B08N5WRWNW/ref=sr_1_3?crid=2X&keywords=kettle&qid=1700&sr=8-3",
-      "https://www.amazon.com/dp/B08N5WRWNW?crid=2X&keywords=kettle&qid=1700&sr=8-3",
+      "https://www.amazon.com/dp/B08N5WRWNW?keywords=kettle",
     ],
     [
       "https://www.amazon.com/dp/B08N5WRWNW/ref=nav_logo?th=1&psc=1&ref_=ast",

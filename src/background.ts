@@ -94,7 +94,7 @@ async function refreshCountBadge(tabId: number): Promise<void> {
   // the count comes back after.
   const heldBadge = copyBadgeHeldByTab.get(tabId);
   if (heldBadge !== undefined && heldBadge.untilMilliseconds > Date.now()) {
-    await chrome.action.setBadgeText({ tabId, text: heldBadge.text });
+    await setBadgeOf(tabId, heldBadge.text);
     return;
   }
   const preferences = await readPreferences();
@@ -103,8 +103,13 @@ async function refreshCountBadge(tabId: number): Promise<void> {
   const cleanedLinkCount = parseTabTally(storedItems[storageKey]).cleanedLinkCount;
   const badgeText =
     preferences.showsCountOnButton && cleanedLinkCount > 0 ? String(cleanedLinkCount) : "";
+  await setBadgeOf(tabId, badgeText);
+}
+
+/** Set the text on a tab's toolbar button. */
+async function setBadgeOf(tabId: number, badgeText: string): Promise<void> {
   await chrome.action.setBadgeText({ tabId, text: badgeText }).catch((badgeError: unknown) => {
-    // The tab may have closed since its last cleaning; nothing else can fail here.
+    // The tab may have closed since; nothing else can fail here.
     console.warn(`Plainlink: no button to update for tab ${tabId}`, badgeError);
   });
 }
@@ -130,17 +135,36 @@ async function refreshEveryCountBadge(): Promise<void> {
   }
 }
 
+/** Copies run one after another, so none closes the offscreen document under another. */
+let pendingCopy: Promise<unknown> = Promise.resolve();
+
+/** Copy text once every copy asked for before it is done. */
+function copyToClipboardInTurn(text: string): Promise<boolean> {
+  const thisCopy = pendingCopy.then(() => copyThroughTheBrowser(text));
+  // The next copy waits for this one, whether or not it works; its caller hears of a failure.
+  pendingCopy = thisCopy.catch(() => undefined);
+  return thisCopy;
+}
+
 /**
- * Copy text where this browser allows it: through the offscreen document in Chrome, or right here
- * in Firefox's event page, which has a document of its own and no offscreen API.
+ * Copy text where this browser allows it: through the offscreen document in Chrome, closed again
+ * right after, or right here in Firefox's event page, which has a document of its own and no
+ * offscreen API.
  */
 async function copyThroughTheBrowser(text: string): Promise<boolean> {
   if (typeof chrome.offscreen === "undefined") {
     return copyToClipboard(text);
   }
   await ensureOffscreenDocument();
-  const copyResult: unknown = await chrome.runtime.sendMessage({ type: "copy-to-clipboard", text });
-  return copyResult === true;
+  try {
+    const copyResult: unknown = await chrome.runtime.sendMessage({
+      type: "copy-to-clipboard",
+      text,
+    });
+    return copyResult === true;
+  } finally {
+    await chrome.offscreen.closeDocument();
+  }
 }
 
 /** Open the offscreen document unless it is already open. */
@@ -171,7 +195,7 @@ async function copyCleanLink(linkUrl: string): Promise<void> {
   const cleanLink =
     rewriteLink(linkUrl, trackingRuleData, siteSettings, { honourSitesOff: false }) ??
     cleanForSite(linkUrl, trackingRuleData, siteSettings).url;
-  const didCopy = await copyThroughTheBrowser(cleanLink);
+  const didCopy = await copyToClipboardInTurn(cleanLink);
   if (!didCopy) {
     throw new ClipboardRefusedError(
       "The clipboard refused the clean link; reload the extension and try again.",
@@ -194,7 +218,7 @@ const copyCleanLinksInSelectionMenuId = "copy-clean-links-in-selection";
 async function copyCleanLinksInText(selectedText: string): Promise<void> {
   const siteSettings = await readSiteSettings();
   const cleanedText = cleanLinksInText(selectedText, trackingRuleData, siteSettings).text;
-  const didCopy = await copyThroughTheBrowser(cleanedText);
+  const didCopy = await copyToClipboardInTurn(cleanedText);
   if (!didCopy) {
     throw new ClipboardRefusedError("The clipboard refused the cleaned text; try again.");
   }
@@ -249,6 +273,46 @@ const copyCleanPageLinkMenuId = "copy-clean-page-link";
 const copiedBadgeMilliseconds = 2_000;
 
 /**
+ * Show how a copy went on the tab's button for two seconds: a check, or "!" when it failed. A
+ * copy that says nothing leaves the user pasting to find out.
+ *
+ * @param tabId - The tab the copy was asked for on.
+ * @param copyAction - The copy; a failure is logged and shown, not thrown.
+ */
+async function showCopyOnButton(tabId: number, copyAction: () => Promise<void>): Promise<void> {
+  const didCopy = await copyAction().then(
+    () => true,
+    (copyError: unknown) => {
+      console.error("Plainlink: a copy failed", copyError);
+      return false;
+    },
+  );
+  const copyMark = didCopy ? "✓" : "!";
+  const heldBadge: HeldBadge = {
+    text: copyMark,
+    untilMilliseconds: Date.now() + copiedBadgeMilliseconds,
+  };
+  copyBadgeHeldByTab.set(tabId, heldBadge);
+  // The browser resets the button's text when a navigation commits, so the mark is put back as the
+  // tab changes. Listened for only while a mark is held: each event would wake this worker.
+  const putMarkBack = (updatedTabId: number): void => {
+    if (updatedTabId === tabId) {
+      void refreshCountBadge(tabId);
+    }
+  };
+  chrome.tabs.onUpdated.addListener(putMarkBack);
+  await setBadgeOf(tabId, copyMark);
+  setTimeout(() => {
+    chrome.tabs.onUpdated.removeListener(putMarkBack);
+    // A second copy within the two seconds holds the button for its own.
+    if (copyBadgeHeldByTab.get(tabId) === heldBadge) {
+      copyBadgeHeldByTab.delete(tabId);
+      void refreshCountBadge(tabId);
+    }
+  }, copiedBadgeMilliseconds);
+}
+
+/**
  * Copy the clean link of the page a tab shows, and confirm with a check on the toolbar button
  * for two seconds, or "!" when the page is not a web page or the copy failed (UC-10). The shortcut and the page's menu item call it; the e2e specs call it
  * through `globalThis.copyCleanPageLinkForShortcut`, since a test cannot press a browser shortcut.
@@ -261,25 +325,12 @@ async function copyCleanPageLink(tabId: number): Promise<void> {
   const isWebPage = pageUrl.startsWith("http://") || pageUrl.startsWith("https://");
   // UC-10: a shortcut that does nothing is worse than an error, so a refusal shows "!" and the
   // clipboard is left as it was.
-  const didCopy = isWebPage
-    ? await copyCleanLink(pageUrl).then(
-        () => true,
-        (copyError: unknown) => {
-          console.error("Plainlink: copying the page's clean link failed", copyError);
-          return false;
-        },
-      )
-    : false;
-  const copyMark = didCopy ? "✓" : "!";
-  copyBadgeHeldByTab.set(tabId, {
-    text: copyMark,
-    untilMilliseconds: Date.now() + copiedBadgeMilliseconds,
+  await showCopyOnButton(tabId, async () => {
+    if (!isWebPage) {
+      throw new ClipboardRefusedError("This page is not a web page, so it has no link to copy.");
+    }
+    await copyCleanLink(pageUrl);
   });
-  await chrome.action.setBadgeText({ tabId, text: copyMark });
-  setTimeout(() => {
-    copyBadgeHeldByTab.delete(tabId);
-    void refreshCountBadge(tabId);
-  }, copiedBadgeMilliseconds);
 }
 
 (
@@ -313,25 +364,31 @@ chrome.runtime.onInstalled.addListener((installDetails) => {
     void chrome.tabs.create({ url: chrome.runtime.getURL("welcome.html") });
   }
   if (hasContextMenus) {
-    chrome.contextMenus.create({
-      id: copyCleanLinkMenuId,
-      title: translate("menuCopyCleanLink"),
-      contexts: ["link"],
-      targetUrlPatterns: ["http://*/*", "https://*/*"],
-    });
-    chrome.contextMenus.create({
-      id: copyCleanLinksInSelectionMenuId,
-      title: translate("menuCopyWithCleanLinks"),
-      contexts: ["selection"],
-    });
-    chrome.contextMenus.create({
-      id: copyCleanPageLinkMenuId,
-      title: translate("menuCopyPageLink"),
-      contexts: ["page"],
-      documentUrlPatterns: ["http://*/*", "https://*/*"],
-    });
+    void writeContextMenus();
   }
 });
+
+/** Write the menu items anew: after an update the old ones may still be there. */
+async function writeContextMenus(): Promise<void> {
+  await chrome.contextMenus.removeAll();
+  chrome.contextMenus.create({
+    id: copyCleanLinkMenuId,
+    title: translate("menuCopyCleanLink"),
+    contexts: ["link"],
+    targetUrlPatterns: ["http://*/*", "https://*/*"],
+  });
+  chrome.contextMenus.create({
+    id: copyCleanLinksInSelectionMenuId,
+    title: translate("menuCopyWithCleanLinks"),
+    contexts: ["selection"],
+  });
+  chrome.contextMenus.create({
+    id: copyCleanPageLinkMenuId,
+    title: translate("menuCopyPageLink"),
+    contexts: ["page"],
+    documentUrlPatterns: ["http://*/*", "https://*/*"],
+  });
+}
 
 chrome.runtime.onStartup.addListener(() => {
   queueRuleWrite();
@@ -349,22 +406,21 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
 
 if (hasContextMenus) {
   chrome.contextMenus.onClicked.addListener((clickData, clickedTab) => {
-    if (clickData.menuItemId === copyCleanLinkMenuId && clickData.linkUrl !== undefined) {
-      void copyCleanLink(clickData.linkUrl);
+    const { linkUrl, selectionText } = clickData;
+    const tabId = clickedTab?.id;
+    if (tabId === undefined) {
+      return;
     }
-    if (
-      clickData.menuItemId === copyCleanLinksInSelectionMenuId &&
-      clickData.selectionText !== undefined &&
-      clickedTab?.id !== undefined
-    ) {
-      void copySelectionWithCleanLinks(
-        clickedTab.id,
-        clickData.frameId ?? 0,
-        clickData.selectionText,
+    if (clickData.menuItemId === copyCleanLinkMenuId && linkUrl !== undefined) {
+      void showCopyOnButton(tabId, () => copyCleanLink(linkUrl));
+    }
+    if (clickData.menuItemId === copyCleanLinksInSelectionMenuId && selectionText !== undefined) {
+      void showCopyOnButton(tabId, () =>
+        copySelectionWithCleanLinks(tabId, clickData.frameId ?? 0, selectionText),
       );
     }
-    if (clickData.menuItemId === copyCleanPageLinkMenuId && clickedTab?.id !== undefined) {
-      void copyCleanPageLink(clickedTab.id);
+    if (clickData.menuItemId === copyCleanPageLinkMenuId) {
+      void copyCleanPageLink(tabId);
     }
   });
 }
@@ -398,12 +454,22 @@ chrome.webRequest.onBeforeRedirect.addListener(
   { urls: ["<all_urls>"], types: ["main_frame", "sub_frame"] },
 );
 
-// The browser resets a tab's button text when a navigation commits, which can land after the
-// count was set from the redirect; setting it again once the page has loaded keeps it.
-chrome.tabs.onUpdated.addListener((updatedTabId, changeInfo) => {
-  if (changeInfo.status === "complete") {
-    void refreshCountBadge(updatedTabId);
+// The browser resets a tab's button text when a navigation commits, after the count was set from
+// the redirect. A page's content script asks for it back, and only while there is a count to show:
+// listening to every tab's updates would wake this worker on every page for a setting off by default.
+chrome.runtime.onMessage.addListener((message: unknown, sender) => {
+  const tabId = sender.tab?.id;
+  if (
+    sender.id === chrome.runtime.id &&
+    tabId !== undefined &&
+    typeof message === "object" &&
+    message !== null &&
+    "type" in message &&
+    message.type === "restore-count"
+  ) {
+    void refreshCountBadge(tabId);
   }
+  return false;
 });
 
 chrome.tabs.onRemoved.addListener((closedTabId) => {

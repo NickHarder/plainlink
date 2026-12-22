@@ -6,6 +6,7 @@
  */
 
 import type { TrackingRuleData } from "../rules/data.ts";
+import { cappedReferrerPolicy, leakyReferrerPolicies } from "./link-privacy.ts";
 import { defaultPreferences, type Preferences } from "./preferences.ts";
 import { defaultSiteSettings, type SiteSettings } from "./settings.ts";
 import {
@@ -18,8 +19,20 @@ import {
 /** The id of the global redirect rule; host rules take the ids after it. */
 export const globalRedirectRuleId = 1;
 
-/** The id of the one allow rule that holds every site turned off. */
+/** The id of the allow rule that holds every site turned off. */
 export const siteOffRuleId = 1_000_000;
+
+/** The id of the allow rule for the frames inside a site turned off, whoever serves them. */
+export const framesOfSitesOffRuleId = 1_000_001;
+
+/** The id of the rule that caps a page's referrer policy. */
+export const referrerCapRuleId = 900_000;
+
+/** The first id of the allow rules for addresses left whole; one each. */
+const firstLeftWholeRuleId = 900_001;
+
+/** Above every redirect and below a site turned off. */
+const leftWholeRulePriority = 900;
 
 /** Above every redirect: a site turned off is never cleaned (ARCHITECTURE.md, AD-02). */
 const siteOffRulePriority = 1_000;
@@ -94,9 +107,65 @@ export function buildRedirectRules(
   return [globalRule, ...hostRedirectRules];
 }
 
+/** The kinds of request the cleaning rules apply to: pages and frames. */
+const navigationResourceTypes: chrome.declarativeNetRequest.RuleCondition["resourceTypes"] = [
+  "main_frame",
+  "sub_frame",
+];
+
+/** Build one allow rule per kind of address nothing is removed from. */
+function buildLeftWholeRules(ruleData: TrackingRuleData): chrome.declarativeNetRequest.Rule[] {
+  return (ruleData.addressesLeftWhole ?? []).map(({ pattern }, patternIndex) => ({
+    id: firstLeftWholeRuleId + patternIndex,
+    priority: leftWholeRulePriority,
+    action: { type: "allow" },
+    condition: { resourceTypes: navigationResourceTypes, regexFilter: pattern },
+  }));
+}
+
 /**
- * Build the whole dynamic ruleset: the redirect rules, and an allow rule for the sites turned off;
- * nothing at all while the user has paused cleaning everywhere.
+ * The rule that caps the referrer policy a page's own header asks for, when it would send the full
+ * address to other sites: they get the page's origin instead (AD-10). A page with a stricter
+ * policy, or none, is not matched, so nothing is ever loosened.
+ */
+const referrerCapRule: chrome.declarativeNetRequest.Rule = {
+  id: referrerCapRuleId,
+  priority: globalRedirectRulePriority,
+  action: {
+    type: "modifyHeaders",
+    responseHeaders: [{ header: "referrer-policy", operation: "set", value: cappedReferrerPolicy }],
+  },
+  condition: {
+    resourceTypes: navigationResourceTypes,
+    responseHeaders: [{ header: "referrer-policy", values: [...leakyReferrerPolicies] }],
+  },
+};
+
+/** Build the allow rules for the sites turned off: the sites, and the frames inside them. */
+function buildSiteOffRules(disabledHosts: readonly string[]): chrome.declarativeNetRequest.Rule[] {
+  if (disabledHosts.length === 0) {
+    return [];
+  }
+  return [
+    {
+      id: siteOffRuleId,
+      priority: siteOffRulePriority,
+      action: { type: "allow" },
+      condition: { resourceTypes: navigationResourceTypes, requestDomains: [...disabledHosts] },
+    },
+    {
+      id: framesOfSitesOffRuleId,
+      priority: siteOffRulePriority,
+      action: { type: "allow" },
+      condition: { resourceTypes: ["sub_frame"], initiatorDomains: [...disabledHosts] },
+    },
+  ];
+}
+
+/**
+ * Build the whole dynamic ruleset: the redirect rules, the addresses left whole, the referrer cap
+ * and the allow rules for the sites turned off; nothing at all while the user has paused cleaning
+ * everywhere.
  *
  * @param ruleData - The whole rule data.
  * @param siteSettings - The user's validated settings.
@@ -108,21 +177,12 @@ export function buildDynamicRules(
   siteSettings: SiteSettings,
   preferences: Preferences = defaultPreferences,
 ): chrome.declarativeNetRequest.Rule[] {
-  if (preferences.isPaused) {
-    return [];
-  }
-  const redirectRules = buildRedirectRules(ruleData, siteSettings);
-  if (siteSettings.disabledHosts.length === 0) {
-    return redirectRules;
-  }
-  const siteOffRule: chrome.declarativeNetRequest.Rule = {
-    id: siteOffRuleId,
-    priority: siteOffRulePriority,
-    action: { type: "allow" },
-    condition: {
-      resourceTypes: ["main_frame", "sub_frame"],
-      requestDomains: [...siteSettings.disabledHosts],
-    },
-  };
-  return [...redirectRules, siteOffRule];
+  return preferences.isPaused
+    ? []
+    : [
+        ...buildRedirectRules(ruleData, siteSettings),
+        ...buildLeftWholeRules(ruleData),
+        referrerCapRule,
+        ...buildSiteOffRules(siteSettings.disabledHosts),
+      ];
 }

@@ -14,7 +14,7 @@ import { build } from "esbuild";
 import { buildRedirectRules } from "../src/core/dnr-rules.ts";
 import { BuildConfigurationError } from "../src/errors.ts";
 import { localeFilesFor } from "../src/i18n/locale-files.ts";
-import { buildChromeManifest, iconSizesInPixels } from "../src/manifest.ts";
+import { buildChromeManifest, iconSizesInPixels, minimumChromeVersion } from "../src/manifest.ts";
 import { trackingRuleData } from "../src/rules/data.ts";
 
 /** Chrome's cap on dynamic redirect rules (docs/audit/performance.md, PERF-02). */
@@ -26,7 +26,7 @@ const repositoryRoot = path.resolve(import.meta.dirname, "..");
 const outputDirectoryName = "dist";
 
 /** The oldest Chrome the bundles are compiled for. */
-const esbuildTarget = "chrome120";
+const esbuildTarget = `chrome${minimumChromeVersion}`;
 
 /** The version in package.json, which the manifest carries. */
 async function readPackageVersion(): Promise<string> {

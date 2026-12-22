@@ -5,6 +5,7 @@ import {
   buildDynamicRules,
   buildGlobalRedirectRule,
   buildRedirectRules,
+  framesOfSitesOffRuleId,
   globalRedirectRuleId,
   siteOffRuleId,
 } from "../src/core/dnr-rules.ts";
@@ -58,10 +59,12 @@ describe("buildRedirectRules", () => {
         redirectRule.condition.requestDomains?.includes(hostRule.host),
       );
       expect(builtRule?.condition.requestDomains).toEqual([hostRule.host]);
-      expect(builtRule?.action.redirect?.transform?.queryTransform?.removeParams).toEqual([
-        ...globalNames,
-        ...hostRule.parameters.map((parameter) => parameter.name),
-      ]);
+      const keptThere = hostRule.keptParameters?.map((parameter) => parameter.name) ?? [];
+      expect(builtRule?.action.redirect?.transform?.queryTransform?.removeParams).toEqual(
+        [...globalNames, ...hostRule.parameters.map((parameter) => parameter.name)].filter(
+          (name) => !keptThere.includes(name),
+        ),
+      );
       expect(builtRule?.priority).toBeGreaterThan(1);
       expect(builtRule?.condition.resourceTypes).toEqual(["main_frame", "sub_frame"]);
     }
@@ -76,13 +79,16 @@ describe("buildRedirectRules", () => {
 });
 
 describe("buildDynamicRules", () => {
-  it("[DR-03] adds no allow rule while no site is off", () => {
+  it("[DR-03] adds no site-off rule while no site is off", () => {
     const dynamicRules = buildDynamicRules(trackingRuleData, {
       disabledHosts: [],
       keptParameters: {},
       customParameters: [],
     });
-    expect(dynamicRules.map((dynamicRule) => dynamicRule.action.type)).not.toContain("allow");
+    // Addresses left whole have allow rules of their own, on by default since 2026-12-22.
+    const ruleIds = dynamicRules.map((dynamicRule) => dynamicRule.id);
+    expect(ruleIds).not.toContain(siteOffRuleId);
+    expect(ruleIds).not.toContain(framesOfSitesOffRuleId);
   });
 
   it("[DR-03] adds one allow rule for the sites turned off, above every redirect", () => {
@@ -103,5 +109,18 @@ describe("buildDynamicRules", () => {
     expect(allowRule?.priority).toBeGreaterThan(highestRedirectPriority);
     const ruleIds = dynamicRules.map((dynamicRule) => dynamicRule.id);
     expect(new Set(ruleIds).size).toBe(ruleIds.length);
+  });
+
+  it("[DR-03] leaves the frames inside a site turned off alone too, whoever serves them", () => {
+    const dynamicRules = buildDynamicRules(trackingRuleData, {
+      disabledHosts: ["shop.example"],
+      keptParameters: {},
+      customParameters: [],
+    });
+    const framesRule = dynamicRules.find((rule) => rule.id === framesOfSitesOffRuleId);
+    expect(framesRule?.condition).toEqual({
+      resourceTypes: ["sub_frame"],
+      initiatorDomains: ["shop.example"],
+    });
   });
 });

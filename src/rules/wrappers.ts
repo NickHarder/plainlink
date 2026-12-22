@@ -14,17 +14,27 @@ export type TargetEncoding = "url-encoded" | "bing-base64";
 export interface RedirectWrapper {
   readonly hosts: readonly string[];
   readonly hostSuffixes: readonly string[];
+  /** Hosts too many to list, such as Google's in each country. */
+  readonly hostPattern?: RegExp;
   readonly pathPattern: RegExp;
+  /** For a wrapper that carries the target in its path: the pattern whose first group holds it. */
+  readonly targetPathPattern?: RegExp;
   readonly targetParameterNames: readonly string[];
   readonly targetEncoding: TargetEncoding;
+  /** True for a wrapper that checks the target for harm at the click: a click keeps it. */
+  readonly isSecurityCheck?: boolean;
   readonly source: string;
 }
+
+/** Google's search domains: `google.` and a country's ending, with or without `www.`. */
+export const googleHostPattern = /^(?:www\.)?google\.(?:com|[a-z]{2}|com?\.[a-z]{2})$/;
 
 /** Every wrapper the content script and "Copy clean link" skip. */
 export const redirectWrappers: readonly RedirectWrapper[] = [
   {
-    hosts: ["google.com", "www.google.com"],
+    hosts: [],
     hostSuffixes: [],
+    hostPattern: googleHostPattern,
     pathPattern: /^\/url$/,
     targetParameterNames: ["q", "url"],
     targetEncoding: "url-encoded",
@@ -60,6 +70,7 @@ export const redirectWrappers: readonly RedirectWrapper[] = [
     pathPattern: /^\/$/,
     targetParameterNames: ["url"],
     targetEncoding: "url-encoded",
+    isSecurityCheck: true,
     source: "Microsoft Defender for Office 365 Safe Links, which rewrites links in Outlook mail",
   },
   {
@@ -101,5 +112,78 @@ export const redirectWrappers: readonly RedirectWrapper[] = [
     targetParameterNames: ["u"],
     targetEncoding: "bing-base64",
     source: "Bing's result click tracker: `u` is `a1` and the target in URL-safe base64",
+  },
+  {
+    hosts: ["l.messenger.com", "l.threads.com", "l.threads.net"],
+    hostSuffixes: [],
+    pathPattern: /^\/(?:l\.php)?$/,
+    targetParameterNames: ["u"],
+    targetEncoding: "url-encoded",
+    source: "Meta's outbound link shim, the same as l.facebook.com, on Messenger and Threads",
+  },
+  {
+    hosts: ["l.wl.co"],
+    hostSuffixes: [],
+    pathPattern: /^\/l$/,
+    targetParameterNames: ["u"],
+    targetEncoding: "url-encoded",
+    source: "Meta's outbound link shim on WhatsApp",
+  },
+  {
+    hosts: ["linkedin.com", "www.linkedin.com"],
+    hostSuffixes: [],
+    pathPattern: /^\/(?:redir\/redirect|safety\/go)\/?$/,
+    targetParameterNames: ["url"],
+    targetEncoding: "url-encoded",
+    source: "LinkedIn's outbound link redirect",
+  },
+  {
+    hosts: ["tiktok.com", "www.tiktok.com"],
+    hostSuffixes: [],
+    pathPattern: /^\/link\/v2$/,
+    targetParameterNames: ["target"],
+    targetEncoding: "url-encoded",
+    source: "TikTok's outbound link redirect",
+  },
+  {
+    hosts: ["pinterest.com", "www.pinterest.com"],
+    hostSuffixes: [],
+    pathPattern: /^\/offsite\/?$/,
+    targetParameterNames: ["url"],
+    targetEncoding: "url-encoded",
+    source: "Pinterest's outbound link redirect",
+  },
+  {
+    hosts: ["vk.com", "m.vk.com", "away.vk.com"],
+    hostSuffixes: [],
+    pathPattern: /^\/away(?:\.php)?$/,
+    targetParameterNames: ["to"],
+    targetEncoding: "url-encoded",
+    source: "VK's outbound link redirect",
+  },
+  {
+    hosts: ["t.umblr.com"],
+    hostSuffixes: [],
+    pathPattern: /^\/redirect$/,
+    targetParameterNames: ["z"],
+    targetEncoding: "url-encoded",
+    source: "Tumblr's outbound link redirect",
+  },
+  {
+    hosts: ["exit.sc", "gate.sc"],
+    hostSuffixes: [],
+    pathPattern: /^\/$/,
+    targetParameterNames: ["url"],
+    targetEncoding: "url-encoded",
+    source: "SoundCloud's outbound link redirect",
+  },
+  {
+    hosts: ["r.search.yahoo.com"],
+    hostSuffixes: [],
+    pathPattern: /\/RU=/,
+    targetPathPattern: /\/RU=([^/]+)/,
+    targetParameterNames: [],
+    targetEncoding: "url-encoded",
+    source: "Yahoo's result click tracker: the target is the RU= part of its path",
   },
 ];
