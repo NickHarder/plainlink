@@ -190,7 +190,7 @@ export const englishMessages = {
   welcomeOpenSettings: { message: "Open the settings", description: "Welcome page button" },
   refusalTypeAName: { message: "Type a parameter name first.", description: "Refusal" },
   refusalNotAName: {
-    message: "$1 is not a parameter name: no spaces, &, =, #, ? or *.",
+    message: "$1 is not a parameter name: use letters, digits, - _ and . only.",
     description: "Refusal; $1 what the user typed",
   },
   refusalTooCommon: {
@@ -335,7 +335,7 @@ const spanishMessages: Translation = {
     "Abre Plainlink desde la barra de herramientas y desactívalo en ese sitio, o mantén solo el parámetro que ese sitio necesita.",
   welcomeOpenSettings: "Abrir los ajustes",
   refusalTypeAName: "Escribe primero un nombre de parámetro.",
-  refusalNotAName: "$1 no es un nombre de parámetro: sin espacios, &, =, #, ? ni *.",
+  refusalNotAName: "$1 no es un nombre de parámetro: usa solo letras, cifras, - _ y .",
   refusalTooCommon:
     "Muchos sitios necesitan $1 para funcionar, así que no se puede quitar en todas partes.",
   refusalBuiltIn: "$1 ya se quita en todas partes.",
@@ -437,7 +437,7 @@ const germanMessages: Translation = {
     "Öffne Plainlink in der Symbolleiste und schalte es für diese Website aus, oder behalte nur den einen Parameter, den die Website braucht.",
   welcomeOpenSettings: "Einstellungen öffnen",
   refusalTypeAName: "Gib zuerst einen Parameternamen ein.",
-  refusalNotAName: "$1 ist kein Parametername: keine Leerzeichen, &, =, #, ? oder *.",
+  refusalNotAName: "$1 ist kein Parametername: nur Buchstaben, Ziffern, - _ und . sind erlaubt.",
   refusalTooCommon:
     "$1 wird von vielen Websites zum Funktionieren gebraucht und kann daher nicht überall entfernt werden.",
   refusalBuiltIn: "$1 wird bereits überall entfernt.",
@@ -540,7 +540,7 @@ const frenchMessages: Translation = {
     "Ouvrez Plainlink depuis la barre d'outils et désactivez-le pour ce site, ou gardez seulement le paramètre dont ce site a besoin.",
   welcomeOpenSettings: "Ouvrir les réglages",
   refusalTypeAName: "Saisissez d'abord un nom de paramètre.",
-  refusalNotAName: "$1 n'est pas un nom de paramètre : pas d'espaces, ni &, =, #, ? ou *.",
+  refusalNotAName: "$1 n'est pas un nom de paramètre : lettres, chiffres, - _ et . seulement.",
   refusalTooCommon:
     "$1 est nécessaire au fonctionnement de nombreux sites, il ne peut donc pas être retiré partout.",
   refusalBuiltIn: "$1 est déjà retiré partout.",
@@ -582,18 +582,20 @@ export function fillSubstitutions(message: string, substitutions: readonly strin
   });
 }
 
+/** Defined by the build (scripts/build.ts); absent outside one, as in the unit tests. */
+declare const LINK_CLEANER_BROWSER: string | undefined;
+
 /**
- * A message in the browser's language, with its substitutions: from `chrome.i18n` inside the
- * extension, from the English source anywhere else.
+ * A message in the browser's language, with its substitutions: from `chrome.i18n` in the built
+ * extension, whose `_locales/` files hold every message, and from the English source anywhere
+ * else. The build drops the second branch, and the messages with it, from every script.
  *
  * @param messageKey - Which message.
  * @param substitutions - The values for `$1`, `$2`.
  * @returns The text to show.
  */
 export function translate(messageKey: MessageKey, ...substitutions: string[]): string {
-  const browserI18n = (globalThis as { chrome?: { i18n?: typeof chrome.i18n } }).chrome?.i18n;
-  const fromBrowser = browserI18n?.getMessage(messageKey, substitutions) ?? "";
-  return fromBrowser === ""
+  return typeof LINK_CLEANER_BROWSER === "undefined"
     ? fillSubstitutions(englishMessages[messageKey].message, substitutions)
-    : fromBrowser;
+    : chrome.i18n.getMessage(messageKey, substitutions);
 }

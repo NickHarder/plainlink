@@ -1,10 +1,10 @@
 /** EC-06: redirect wrappers are skipped to their cleaned target, and unsafe targets are refused. */
 import { describe, expect, it } from "vitest";
+import { rewriteLink } from "../../src/core/rewrite.ts";
 import { defaultSiteSettings, withSiteOff } from "../../src/core/settings.ts";
-import { unwrapRedirect } from "../../src/core/unwrap.ts";
 import { trackingRuleData } from "../../src/rules/data.ts";
 
-describe("unwrapRedirect", () => {
+describe("a redirect wrapper", () => {
   it.each([
     [
       "https://www.google.com/url?q=https%3A%2F%2Fnews.example%2Fstory%3Fid%3D7&sa=D&usg=AOvVaw",
@@ -55,8 +55,49 @@ describe("unwrapRedirect", () => {
       "https://www.bing.com/ck/a?!&&p=abc&u=a1aHR0cHM6Ly9uZXdzLmV4YW1wbGUvc3Rvcnk_dXRtX3NvdXJjZT1iaW5n&ntb=1",
       "https://news.example/story",
     ],
+    ["https://www.google.co.uk/url?q=https%3A%2F%2Fnews.example%2F", "https://news.example/"],
+    [
+      "https://www.google.de/url?url=https%3A%2F%2Fnews.example%2F&q=kettles",
+      "https://news.example/",
+    ],
+    [
+      "https://l.threads.com/?u=https%3A%2F%2Fnews.example%2F%3Futm_source%3Dthreads&e=AT0",
+      "https://news.example/",
+    ],
+    ["https://l.messenger.com/l.php?u=https%3A%2F%2Fnews.example%2F", "https://news.example/"],
+    ["https://l.wl.co/l?u=https%3A%2F%2Fnews.example%2F", "https://news.example/"],
+    [
+      "https://www.linkedin.com/redir/redirect?url=https%3A%2F%2Fnews.example%2F&urlhash=x",
+      "https://news.example/",
+    ],
+    [
+      "https://www.linkedin.com/safety/go?url=https%3A%2F%2Fnews.example%2F",
+      "https://news.example/",
+    ],
+    [
+      "https://www.tiktok.com/link/v2?aid=1988&target=https%3A%2F%2Fnews.example%2F",
+      "https://news.example/",
+    ],
+    [
+      "https://www.pinterest.com/offsite/?url=https%3A%2F%2Fnews.example%2F",
+      "https://news.example/",
+    ],
+    ["https://vk.com/away.php?to=https%3A%2F%2Fnews.example%2F", "https://news.example/"],
+    ["https://t.umblr.com/redirect?z=https%3A%2F%2Fnews.example%2F&t=x", "https://news.example/"],
+    ["https://exit.sc/?url=https%3A%2F%2Fnews.example%2F", "https://news.example/"],
+    [
+      "https://r.search.yahoo.com/_ylt=Awr/RV=2/RE=17/RO=10/RU=https%3a%2f%2fnews.example%2fstory%3fid%3d7/RK=2/RS=x-",
+      "https://news.example/story?id=7",
+    ],
+    [
+      // A mail filter's wrapper around a wrapped link.
+      `https://nam12.safelinks.protection.outlook.com/?url=${encodeURIComponent("https://www.google.com/url?q=https%3A%2F%2Fnews.example%2F%3Ffbclid%3Dx")}`,
+      "https://news.example/",
+    ],
   ])("[DR-04] skips %s to %s", (wrappedUrl, expectedTarget) => {
-    expect(unwrapRedirect(wrappedUrl, trackingRuleData)).toBe(expectedTarget);
+    expect(
+      rewriteLink(wrappedUrl, trackingRuleData, defaultSiteSettings, { honourSitesOff: false }),
+    ).toBe(expectedTarget);
   });
 
   it.each([
@@ -72,6 +113,8 @@ describe("unwrapRedirect", () => {
     ],
     ["a scheme-relative target", "https://www.google.com/url?q=%2F%2Fevil.example%2F"],
     ["a relative target", "https://www.google.com/url?q=%2Fsearch%3Fq%3Dx"],
+    ["a Yahoo target that is not valid encoding", "https://r.search.yahoo.com/RU=https%3a%2/RK=2"],
+    ["a Google look-alike host", "https://www.google.evil.example/url?q=https%3A%2F%2Fx.example"],
     ["no target", "https://www.google.com/url?sa=t"],
     ["a file target", "https://www.youtube.com/redirect?q=file%3A%2F%2F%2Fetc%2Fpasswd"],
     ["a Bing target that is not base64", "https://www.bing.com/ck/a?u=a1%%%%"],
@@ -88,7 +131,9 @@ describe("unwrapRedirect", () => {
       "https://safelinks.protection.outlook.com.evil.example/?url=https%3A%2F%2Fx.example",
     ],
   ])("[GR-01] refuses %s, leaving the link as it was", (_label, wrappedUrl) => {
-    expect(unwrapRedirect(wrappedUrl, trackingRuleData)).toBeUndefined();
+    expect(
+      rewriteLink(wrappedUrl, trackingRuleData, defaultSiteSettings, { honourSitesOff: false }),
+    ).toBeUndefined();
   });
 
   it.each([
@@ -98,35 +143,59 @@ describe("unwrapRedirect", () => {
     "https://news.example/story?id=7",
     "not a url",
   ])("[GR-01] leaves %s alone: not a known wrapper", (otherUrl) => {
-    expect(unwrapRedirect(otherUrl, trackingRuleData)).toBeUndefined();
+    expect(
+      rewriteLink(otherUrl, trackingRuleData, defaultSiteSettings, { honourSitesOff: false }),
+    ).toBeUndefined();
   });
 });
 
-describe("unwrapRedirect and a destination turned off", () => {
+describe("a redirect wrapper and a destination turned off", () => {
   const breaksOff = withSiteOff(defaultSiteSettings, "breaks.example");
   const wrappedToBreaks =
     "https://www.google.com/url?q=https%3A%2F%2Fbreaks.example%2Fapp%3Futm_source%3Dx";
 
   it("[DR-03] skips the wrapper but leaves the destination's parameters when its site is off", () => {
     expect(
-      unwrapRedirect(wrappedToBreaks, trackingRuleData, breaksOff, { honourSitesOff: true }),
+      rewriteLink(wrappedToBreaks, trackingRuleData, breaksOff, { honourSitesOff: true }),
     ).toBe("https://breaks.example/app?utm_source=x");
   });
 
   it("[DR-04] still cleans for Copy clean link, which ignores the off switch", () => {
     expect(
-      unwrapRedirect(wrappedToBreaks, trackingRuleData, breaksOff, { honourSitesOff: false }),
+      rewriteLink(wrappedToBreaks, trackingRuleData, breaksOff, { honourSitesOff: false }),
     ).toBe("https://breaks.example/app");
   });
 
   it("[GR-01] still refuses an unsafe target on a site turned off", () => {
     expect(
-      unwrapRedirect(
+      rewriteLink(
         "https://www.google.com/url?q=javascript%3Aalert(1)",
         trackingRuleData,
         withSiteOff(defaultSiteSettings, "google.com"),
         { honourSitesOff: true },
       ),
     ).toBeUndefined();
+  });
+});
+
+describe("a wrapper that checks its target for harm", () => {
+  const safeLink =
+    "https://nam12.safelinks.protection.outlook.com/?url=https%3A%2F%2Fnews.example%2Fstory";
+
+  it("[GR-01] keeps Outlook's Safe Links on a click, and skips it for a copy", () => {
+    // The owner's choice of 2026-12-22: a click keeps Microsoft's phishing check.
+    expect(
+      rewriteLink(safeLink, trackingRuleData, defaultSiteSettings, { honourSitesOff: true }),
+    ).toBeUndefined();
+    expect(
+      rewriteLink(safeLink, trackingRuleData, defaultSiteSettings, { honourSitesOff: false }),
+    ).toBe("https://news.example/story");
+  });
+
+  it("[GR-01] a click through another wrapper stops at the check", () => {
+    const wrappedSafeLink = `https://www.google.com/url?q=${encodeURIComponent(safeLink)}`;
+    expect(
+      rewriteLink(wrappedSafeLink, trackingRuleData, defaultSiteSettings, { honourSitesOff: true }),
+    ).toBe(safeLink);
   });
 });

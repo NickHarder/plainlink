@@ -132,6 +132,13 @@ export const test = base.extend<Record<never, never>, ExtensionFixtures>({
           referer: request.headers.referer ?? "",
         });
         response.setHeader("content-type", "text/html");
+        // A fixture page may ask for a referrer policy in its header, as a real server does.
+        const headerPolicy = new URL(pathWithQuery, "https://fixture.invalid").searchParams.get(
+          "header-policy",
+        );
+        if (headerPolicy !== null) {
+          response.setHeader("referrer-policy", headerPolicy);
+        }
         response.end(fixturePageFor(pathWithQuery) ?? "<title>ok</title>ok");
       });
       await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));

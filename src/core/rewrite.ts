@@ -90,7 +90,7 @@ export function rewriteLinkDetailed(
 ): RewrittenLink | undefined {
   const isLeftAlone = (hostname: string): boolean =>
     unwrapOptions.honourSitesOff && isSiteOff(siteSettings, hostname);
-  const afterWrapper = wrapperTargetOf(url) ?? url;
+  const afterWrapper = wrapperTargetOf(url, unwrapOptions.honourSitesOff) ?? url;
   const wrapperOrSource = parsedWebUrl(afterWrapper);
   if (wrapperOrSource === undefined) {
     return undefined;

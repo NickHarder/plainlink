@@ -56,8 +56,58 @@ function removedNamesForRuleHost(
     ruleData.hostRules
       .find((hostRule) => hostRule.host === dataHost)
       ?.parameters.map((parameter) => parameter.name) ?? [];
-  const keptNames = new Set(keptParameterNamesOn(siteSettings, ruleHost));
+  // The user's kept names, and those the site needs to work.
+  const keptByTheData = ruleData.hostRules
+    .filter((hostRule) => isOnSite(ruleHost, hostRule.host))
+    .flatMap((hostRule) => hostRule.keptParameters?.map((parameter) => parameter.name) ?? []);
+  const keptNames = new Set([...keptParameterNamesOn(siteSettings, ruleHost), ...keptByTheData]);
   return [...new Set([...globalNames, ...dataHostNames])].filter((name) => !keptNames.has(name));
+}
+
+/** The names removed on a host, by rule host, worked out so far for one settings object. */
+interface KnownNames {
+  readonly ruleHosts: readonly string[];
+  readonly removedNamesByRuleHost: Map<string, readonly string[]>;
+}
+
+/** What is worked out for each settings object, which is never changed in place. */
+const knownNamesBySettings = new WeakMap<SiteSettings, WeakMap<TrackingRuleData, KnownNames>>();
+
+/** The names known for these settings: a page can hold thousands of links to clean. */
+function knownNamesFor(ruleData: TrackingRuleData, siteSettings: SiteSettings): KnownNames {
+  const knownByData =
+    knownNamesBySettings.get(siteSettings) ?? new WeakMap<TrackingRuleData, KnownNames>();
+  knownNamesBySettings.set(siteSettings, knownByData);
+  const knownNames = knownByData.get(ruleData) ?? {
+    ruleHosts: [
+      ...new Set([
+        ...ruleData.hostRules.map((hostRule) => hostRule.host),
+        ...Object.keys(siteSettings.keptParameters),
+      ]),
+    ],
+    removedNamesByRuleHost: new Map<string, readonly string[]>(),
+  };
+  knownByData.set(ruleData, knownNames);
+  return knownNames;
+}
+
+/** The key the names of a host without a rule of its own are remembered under. */
+const everyOtherHost = "";
+
+/** The names removed under one host's rule, or everywhere else, worked out at most once. */
+function removedNamesUnder(
+  ruleHost: string,
+  ruleData: TrackingRuleData,
+  siteSettings: SiteSettings,
+): readonly string[] {
+  const { removedNamesByRuleHost } = knownNamesFor(ruleData, siteSettings);
+  const removedNames =
+    removedNamesByRuleHost.get(ruleHost) ??
+    (ruleHost === everyOtherHost
+      ? globalNamesWith(ruleData, siteSettings)
+      : removedNamesForRuleHost(ruleHost, ruleData, siteSettings));
+  removedNamesByRuleHost.set(ruleHost, removedNames);
+  return removedNames;
 }
 
 /**
@@ -70,16 +120,10 @@ function removedNamesForRuleHost(
 export function effectiveHostRules(
   ruleData: TrackingRuleData,
   siteSettings: SiteSettings,
-): EffectiveHostRule[] {
-  const ruleHosts = [
-    ...new Set([
-      ...ruleData.hostRules.map((hostRule) => hostRule.host),
-      ...Object.keys(siteSettings.keptParameters),
-    ]),
-  ];
-  return ruleHosts.map((ruleHost) => ({
+): readonly EffectiveHostRule[] {
+  return knownNamesFor(ruleData, siteSettings).ruleHosts.map((ruleHost) => ({
     host: ruleHost,
-    removedNames: removedNamesForRuleHost(ruleHost, ruleData, siteSettings),
+    removedNames: removedNamesUnder(ruleHost, ruleData, siteSettings),
   }));
 }
 
@@ -92,11 +136,9 @@ export function removedNamesForHostname(
   ruleData: TrackingRuleData,
   siteSettings: SiteSettings,
 ): readonly string[] {
-  const hostRules = effectiveHostRules(ruleData, siteSettings);
   const ruleHost = mostSpecificCoveringHost(
     hostname,
-    hostRules.map((hostRule) => hostRule.host),
+    knownNamesFor(ruleData, siteSettings).ruleHosts,
   );
-  const matchingRule = hostRules.find((hostRule) => hostRule.host === ruleHost);
-  return matchingRule?.removedNames ?? globalNamesWith(ruleData, siteSettings);
+  return removedNamesUnder(ruleHost ?? everyOtherHost, ruleData, siteSettings);
 }

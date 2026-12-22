@@ -3,24 +3,11 @@
  * pages, which carry tracking in the path (`/Name/dp/<id>/ref=...`), and Google's AMP pages, which
  * hold the publisher's address in theirs (ARCHITECTURE.md, AD-11).
  */
+import { amazonStorefrontDomains } from "./storefronts.ts";
 
 /** Amazon's storefronts whose product links are cut to `/dp/<id>`: each with and without `www.`. */
 export const amazonStorefrontHosts: ReadonlySet<string> = new Set(
-  [
-    "amazon.com",
-    "amazon.co.uk",
-    "amazon.de",
-    "amazon.fr",
-    "amazon.it",
-    "amazon.es",
-    "amazon.ca",
-    "amazon.co.jp",
-    "amazon.in",
-    "amazon.com.au",
-    "amazon.com.mx",
-    "amazon.com.br",
-    "amazon.nl",
-  ].flatMap((storefront) => [storefront, `www.${storefront}`]),
+  amazonStorefrontDomains.flatMap((storefront) => [storefront, `www.${storefront}`]),
 );
 
 /** A product path: an optional name, `dp/` or `gp/product/`, and a ten-character product id. */
