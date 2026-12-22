@@ -10,7 +10,7 @@ import {
   normalizedHostName,
   parseSiteSettings,
   type SiteSettings,
-  storedSiteSettingsSchema,
+  storedSettingsShapeOf,
 } from "./settings.ts";
 
 /** What marks a file as Plainlink's settings. */
@@ -74,15 +74,15 @@ export function parseSettingsFile(fileText: string): SettingsFileResult {
   ) {
     return { isValid: false, reason: translate("fileNoSettings") };
   }
-  const strictResult = storedSiteSettingsSchema.safeParse({ disabledHosts: [], ...storedSettings });
-  if (!strictResult.success) {
+  const storedShape = storedSettingsShapeOf({ disabledHosts: [], ...storedSettings });
+  if (storedShape === undefined) {
     return {
       isValid: false,
       reason: translate("fileUnknownContent"),
     };
   }
-  const settings = parseSiteSettings(strictResult.data);
-  if (!keepsEveryEntry(strictResult.data, settings)) {
+  const settings = parseSiteSettings(storedShape);
+  if (!keepsEveryEntry(storedShape, settings)) {
     return {
       isValid: false,
       reason: translate("fileWouldDrop"),

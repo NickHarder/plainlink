@@ -57,7 +57,7 @@ export function affiliateProgramOf(url: string): string | undefined {
   if (programAsWritten !== undefined) {
     return programAsWritten.name;
   }
-  const unwrappedTarget = wrapperTargetOf(url);
+  const unwrappedTarget = wrapperTargetOf(url, false);
   const unwrapped = unwrappedTarget === undefined ? undefined : parsedWebUrl(unwrappedTarget);
   return unwrapped === undefined ? undefined : programOfParsedUrl(unwrapped)?.name;
 }

@@ -1,24 +1,16 @@
 /**
  * The user's preferences, kept apart from the per-site settings: pause cleaning everywhere, show
  * this tab's count on the toolbar button, and mark paid links on pages (Paid Link). The first two
- * are off by default, the marks on. Read back from `storage.local` through a schema, as every
- * boundary is.
+ * are off by default, the marks on. Read back from `storage.local` field by field, so one bad
+ * value costs only itself.
  */
-import * as z from "zod/mini";
+import { isPlainRecord } from "./stored-shapes.ts";
 
 /** The `storage.local` key the preferences live under. */
 export const preferencesStorageKey = "preferences";
 
 /** The `storage.local` key of the running total of links cleaned since install. */
 export const lifetimeCleanedCountStorageKey = "lifetimeCleanedCount";
-
-/** The stored shape. */
-const storedPreferencesSchema = z.strictObject({
-  isPaused: z.boolean(),
-  showsCountOnButton: z.boolean(),
-  // Optional: preferences stored before Paid Link lack it, and must keep their other values.
-  marksPaidLinks: z.optional(z.boolean()),
-});
 
 /** The preferences, as the background, the content script and the popup use them. */
 export interface Preferences {
@@ -38,17 +30,18 @@ export const defaultPreferences: Preferences = {
  * Parse preferences read back from storage.
  *
  * @param storedValue - Whatever `storage.local` holds under the preferences key.
- * @returns Valid preferences: the defaults when the stored value is not preferences.
+ * @returns Valid preferences: the default for each field that is missing or not a yes or no.
  */
 export function parsePreferences(storedValue: unknown): Preferences {
-  const parseResult = storedPreferencesSchema.safeParse(storedValue);
-  if (!parseResult.success) {
-    return defaultPreferences;
-  }
+  const storedFields = isPlainRecord(storedValue) ? storedValue : {};
+  const fieldOrDefault = (fieldName: keyof Preferences): boolean => {
+    const storedField = storedFields[fieldName];
+    return typeof storedField === "boolean" ? storedField : defaultPreferences[fieldName];
+  };
   return {
-    isPaused: parseResult.data.isPaused,
-    showsCountOnButton: parseResult.data.showsCountOnButton,
-    marksPaidLinks: parseResult.data.marksPaidLinks ?? defaultPreferences.marksPaidLinks,
+    isPaused: fieldOrDefault("isPaused"),
+    showsCountOnButton: fieldOrDefault("showsCountOnButton"),
+    marksPaidLinks: fieldOrDefault("marksPaidLinks"),
   };
 }
 

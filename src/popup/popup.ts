@@ -9,11 +9,15 @@
  * it for a given tab, as the e2e specs do; otherwise it is for the active tab.
  */
 
-import * as z from "zod/mini";
 import { brandHeader } from "../brand-header.ts";
 import { cleanForSite } from "../core/clean-url.ts";
+import { customNameRefusal } from "../core/custom-name-refusal.ts";
 import { explainLink, type LinkExplanation } from "../core/explain-link.ts";
-import { type PaidLinkSummary, summarizePaidLinks } from "../core/paid-link.ts";
+import {
+  type PaidLinkCounts,
+  type PaidLinkSummary,
+  summarizePaidLinks,
+} from "../core/paid-link.ts";
 import { buildPopupView, type PopupView } from "../core/popup-view.ts";
 import {
   lifetimeCleanedCountStorageKey,
@@ -24,7 +28,6 @@ import {
 } from "../core/preferences.ts";
 import { rewriteLink } from "../core/rewrite.ts";
 import {
-  customNameRefusal,
   isSiteOff,
   parseSiteSettings,
   type SiteSettings,
@@ -42,6 +45,7 @@ import {
   serializeSettingsFile,
   summaryOfSettings,
 } from "../core/settings-file.ts";
+import { isPlainRecord } from "../core/stored-shapes.ts";
 import { parseTabTally, tallyStorageKey } from "../core/tally.ts";
 import { ExtensionPageError } from "../errors.ts";
 import { privacyPolicyAddress, reportProblemAddress } from "../family-links.ts";
@@ -493,8 +497,16 @@ function paidLinksLine(paidLinkSummary: PaidLinkSummary): HTMLElement {
   return line;
 }
 
-/** What a page's content script may answer about its paid links: program names and counts. */
-const paidLinkCountsSchema = z.record(z.string(), z.number());
+/** Read a page's answer about its paid links: program names and counts, or none if it is not that. */
+function paidLinkCountsOf(answer: unknown): PaidLinkCounts {
+  return isPlainRecord(answer)
+    ? Object.fromEntries(
+        Object.entries(answer).filter(
+          (countEntry): countEntry is [string, number] => typeof countEntry[1] === "number",
+        ),
+      )
+    : {};
+}
 
 /** Ask the tab's top frame how many paid links it holds; none when it cannot answer. */
 async function paidLinkSummaryOfTab(tabId: number): Promise<PaidLinkSummary> {
@@ -508,8 +520,7 @@ async function paidLinkSummaryOfTab(tabId: number): Promise<PaidLinkSummary> {
       { type: "read-paid-links" },
       { frameId: 0 },
     );
-    const parseResult = paidLinkCountsSchema.safeParse(answer);
-    return parseResult.success ? summarizePaidLinks(parseResult.data) : emptySummary;
+    return summarizePaidLinks(paidLinkCountsOf(answer));
   } catch (messageError: unknown) {
     // A page the content script is not in (a browser page, one opened before install) has no
     // answer: the popup shows no paid-links line.

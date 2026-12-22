@@ -89,6 +89,21 @@ function hostnameOf(url: string): string {
   return URL.canParse(url) ? new URL(url).hostname : "";
 }
 
+/** Each rule data's patterns of addresses left whole, compiled once. */
+const leftWholePatternsByData = new WeakMap<TrackingRuleData, readonly RegExp[]>();
+
+/** Whether a URL is one nothing is removed from, as the browser's allow rules decide it. */
+function isLeftWhole(url: string, ruleData: TrackingRuleData): boolean {
+  const knownPatterns = leftWholePatternsByData.get(ruleData);
+  const leftWholePatterns =
+    knownPatterns ??
+    (ruleData.addressesLeftWhole ?? []).map(({ pattern }) => new RegExp(pattern, "i"));
+  if (knownPatterns === undefined) {
+    leftWholePatternsByData.set(ruleData, leftWholePatterns);
+  }
+  return leftWholePatterns.some((leftWholePattern) => leftWholePattern.test(url));
+}
+
 /**
  * The names the browser removes for a URL, given the rule data and the user's settings.
  *
@@ -102,7 +117,9 @@ export function trackingNamesForUrl(
   ruleData: TrackingRuleData,
   siteSettings: SiteSettings = defaultSiteSettings,
 ): readonly string[] {
-  return removedNamesForHostname(hostnameOf(url), ruleData, siteSettings);
+  return isLeftWhole(url, ruleData)
+    ? []
+    : removedNamesForHostname(hostnameOf(url), ruleData, siteSettings);
 }
 
 /**

@@ -4,10 +4,15 @@
  * https://site.example/story?utm_source=copy"), or with invisible characters woven in to trace
  * where a quote was taken from. Plainlink gives the user back what they selected.
  *
- * It undoes only an addition: the page's text must still hold the whole selection, with something
- * put before or after it, or invisible characters put inside it. A page that puts different text
- * on the clipboard (an editor copying its own model, a "copy as Markdown" button) is left alone.
+ * It undoes only an addition: the page's text must still hold the whole selection, with a credit or
+ * a link put before or after it, or invisible characters put inside it. Anything else a page puts
+ * on the clipboard is left alone: a notes app that copies "- item" for the item selected, an
+ * editor copying its own model, a "copy as Markdown" button.
  */
+
+/** What a credit line holds: an address, a copyright mark, or words that send the reader back. */
+const creditPattern =
+  /https?:\/\/|\bwww\.|©|\bcopyright\b|\ball rights reserved\b|\bread more\b|\bsource\s*:|\bvia\s+\S+\.\S/i;
 
 /**
  * Characters that show nothing and carry nothing a reader needs in copied text. The joiners that
@@ -32,11 +37,13 @@ function readableTextOf(text: string): string {
  *
  * @param pageText - The plain text the page's copy handler put on the clipboard.
  * @param selectedText - The text the user selected, as the browser reads the selection.
+ * @param pageHostname - The page's hostname: a page's own name in the addition is a credit too.
  * @returns The selection without the page's additions, or undefined to leave the page's text.
  */
 export function textWithoutCopyAdditions(
   pageText: string,
   selectedText: string,
+  pageHostname: string,
 ): string | undefined {
   const readableSelection = readableTextOf(selectedText);
   if (readableSelection.length === 0 || pageText === selectedText) {
@@ -44,8 +51,15 @@ export function textWithoutCopyAdditions(
   }
   const hasInvisibleCharacters = pageText.match(invisibleCharacterPattern) !== null;
   const readablePageText = readableTextOf(pageText);
-  const holdsTheSelection = readablePageText.includes(readableSelection);
-  const addsAroundTheSelection = holdsTheSelection && readablePageText !== readableSelection;
+  const selectionIndex = readablePageText.indexOf(readableSelection);
+  const addedText =
+    selectionIndex === -1
+      ? ""
+      : `${readablePageText.slice(0, selectionIndex)} ${readablePageText.slice(selectionIndex + readableSelection.length)}`;
+  const siteName = pageHostname.replace(/^www\./, "").toLowerCase();
+  const addsAroundTheSelection =
+    creditPattern.test(addedText) ||
+    (siteName !== "" && addedText.toLowerCase().includes(siteName));
   const addsOnlyInvisibleCharacters =
     hasInvisibleCharacters && readablePageText === readableSelection;
   if (!addsAroundTheSelection && !addsOnlyInvisibleCharacters) {
