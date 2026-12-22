@@ -26,6 +26,8 @@ export interface ReceivedRequest {
   readonly pathWithQuery: string;
   readonly method: string;
   readonly referer: string;
+  /** The request's body, empty until it has arrived. */
+  readonly body: string;
 }
 
 /** The local server, its port and the requests it has received, in arrival order. */
@@ -125,11 +127,16 @@ export const test = base.extend<Record<never, never>, ExtensionFixtures>({
       const receivedRequests: ReceivedRequest[] = [];
       const server = https.createServer(makeThrowawayCertificate(), (request, response) => {
         const pathWithQuery = request.url ?? "";
+        const bodyChunks: Buffer[] = [];
+        request.on("data", (bodyChunk: Buffer) => bodyChunks.push(bodyChunk));
         receivedRequests.push({
           host: request.headers.host ?? "",
           pathWithQuery,
           method: request.method ?? "",
           referer: request.headers.referer ?? "",
+          get body() {
+            return Buffer.concat(bodyChunks).toString("utf8");
+          },
         });
         response.setHeader("content-type", "text/html");
         // One made-up site that will not load without its tracker, as a few real ones do not.

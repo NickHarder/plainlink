@@ -36,10 +36,13 @@ describe("custom parameters", () => {
 
   it("[DR-03] go into the global rule and every host rule", () => {
     const dynamicRules = buildDynamicRules(trackingRuleData, withNewTracker);
+    // The redirects of pages and frames; the others trim trackers' reports, and remove no name.
     const redirectRules = dynamicRules.filter(
-      (dynamicRule) => dynamicRule.action.type === "redirect",
+      (dynamicRule) =>
+        dynamicRule.action.type === "redirect" &&
+        dynamicRule.condition.resourceTypes?.includes("main_frame"),
     );
-    expect(redirectRules.length).toBeGreaterThan(1);
+    expect(redirectRules.length).toBe(1 + trackingRuleData.hostRules.length);
     for (const redirectRule of redirectRules) {
       expect(redirectRule.action.redirect?.transform?.queryTransform?.removeParams).toContain(
         "newtracker",

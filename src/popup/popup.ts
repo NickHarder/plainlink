@@ -15,6 +15,11 @@ import { customNameRefusal } from "../core/custom-name-refusal.ts";
 import { explainLink, type LinkExplanation } from "../core/explain-link.ts";
 import { isLetThrough } from "../core/insistence.ts";
 import {
+  parseTrimmedFor,
+  trimmedForStorageKey,
+  trimmedForStorageKeyPrefix,
+} from "../core/page-address.ts";
+import {
   type PaidLinkCounts,
   type PaidLinkSummary,
   summarizePaidLinks,
@@ -478,6 +483,7 @@ function renderPopup(
   lifetimeCount: number,
   paidLinkSummary: PaidLinkSummary,
   insistence: "none" | "stuck" | "let-through",
+  trimmedForCompanies: readonly string[],
   popupActions: PopupActions,
 ): void {
   const root = document.getElementById("popup-root");
@@ -506,6 +512,20 @@ function renderPopup(
       // Under what was cleaned, above the buttons: it is news about this page, not a control.
       const copyPageButton = tabSection.querySelector('[data-testid="copy-page-link"]');
       tabSection.insertBefore(paidLinksLine(paidLinkSummary), copyPageButton);
+    }
+    if (popupView.kind === "cleaning" && trimmedForCompanies.length > 0) {
+      // "No tracking found" would be untrue beside it.
+      tabSection.querySelector('[data-testid="nothing-cleaned"]')?.remove();
+      const trimmedLine = elementWithText(
+        "p",
+        translate("addressTrimmedFor", trimmedForCompanies.join(", ")),
+        "address-trimmed-for",
+      );
+      trimmedLine.classList.add("muted");
+      tabSection.insertBefore(
+        trimmedLine,
+        tabSection.querySelector('[data-testid="copy-page-link"]'),
+      );
     }
     root.append(
       document.createElement("hr"),
@@ -749,7 +769,10 @@ async function showPopup(): Promise<void> {
   const renderNumber = newestRenderNumber;
   const tab = await tabOfPopup();
   const tabId = tab?.id ?? -1;
-  const sessionItems = await chrome.storage.session.get(tallyStorageKey(tabId));
+  const sessionItems = await chrome.storage.session.get([
+    tallyStorageKey(tabId),
+    trimmedForStorageKey(tabId),
+  ]);
   const tabUrl = tab?.url ?? "";
   const tabOrigin = URL.canParse(tabUrl) ? new URL(tabUrl).origin : "";
   const isWebOrigin = tabOrigin.startsWith("http://") || tabOrigin.startsWith("https://");
@@ -758,6 +781,7 @@ async function showPopup(): Promise<void> {
     : false;
   const sessionRules = await chrome.declarativeNetRequest.getSessionRules();
   const tally = parseTabTally(sessionItems[tallyStorageKey(tabId)]);
+  const trimmedForCompanies = parseTrimmedFor(sessionItems[trimmedForStorageKey(tabId)]);
   const localItems = await chrome.storage.local.get(siteSettingsStorageKey);
   const siteSettings = parseSiteSettings(localItems[siteSettingsStorageKey]);
   const siteHost = isWebOrigin ? new URL(tabUrl).hostname : "";
@@ -795,50 +819,60 @@ async function showPopup(): Promise<void> {
     lifetimeCount,
     paidLinkSummary,
     insistence,
+    trimmedForCompanies,
   ]);
   if (drawnState === lastDrawnState) {
     return;
   }
   lastDrawnState = drawnState;
-  renderPopup(popupView, siteSettings, preferences, lifetimeCount, paidLinkSummary, insistence, {
-    turnSiteOn: (host) => changeSettings((current) => withSiteOn(current, host)),
-    dropKeptNameOnSite: (host, parameterName) =>
-      changeSettings((current) => withParameterDropped(current, host, parameterName)),
-    explain: (pastedText) => explainLink(pastedText, trackingRuleData, siteSettings),
-    togglePause: () => changePreferences({ isPaused: !preferences.isPaused }),
-    setCountOnButton: (showsCountOnButton) => changePreferences({ showsCountOnButton }),
-    setMarksPaidLinks: (marksPaidLinks) => changePreferences({ marksPaidLinks }),
-    toggleSite: () =>
-      changeSettings((current) =>
-        popupView.kind === "site-off"
-          ? withSiteOn(current, siteHost)
-          : withSiteOff(current, siteNameOf(siteHost)),
-      ),
-    keepName: (parameterName) =>
-      changeSettings((current) => withParameterKept(current, siteHost, parameterName)),
-    dropKeptName: (parameterName) =>
-      changeSettings((current) => withParameterDroppedOnSite(current, siteHost, parameterName)),
-    addCustomName: (parameterName) =>
-      changeSettings((current) => withCustomParameterAdded(current, parameterName)),
-    refusalOfCustomName: (parameterName) =>
-      customNameRefusal(siteSettings, parameterName, trackingRuleData),
-    copyPageLink: async () => {
-      const cleanPageLink =
-        rewriteLink(tabUrl, trackingRuleData, siteSettings, { honourSitesOff: false }) ??
-        cleanForSite(tabUrl, trackingRuleData, siteSettings).url;
-      return navigator.clipboard.writeText(cleanPageLink).then(
-        () => true,
-        (clipboardError: unknown) => {
-          console.error("Plainlink: the clipboard refused the page's link", clipboardError);
-          return false;
-        },
-      );
+  renderPopup(
+    popupView,
+    siteSettings,
+    preferences,
+    lifetimeCount,
+    paidLinkSummary,
+    insistence,
+    trimmedForCompanies,
+    {
+      turnSiteOn: (host) => changeSettings((current) => withSiteOn(current, host)),
+      dropKeptNameOnSite: (host, parameterName) =>
+        changeSettings((current) => withParameterDropped(current, host, parameterName)),
+      explain: (pastedText) => explainLink(pastedText, trackingRuleData, siteSettings),
+      togglePause: () => changePreferences({ isPaused: !preferences.isPaused }),
+      setCountOnButton: (showsCountOnButton) => changePreferences({ showsCountOnButton }),
+      setMarksPaidLinks: (marksPaidLinks) => changePreferences({ marksPaidLinks }),
+      toggleSite: () =>
+        changeSettings((current) =>
+          popupView.kind === "site-off"
+            ? withSiteOn(current, siteHost)
+            : withSiteOff(current, siteNameOf(siteHost)),
+        ),
+      keepName: (parameterName) =>
+        changeSettings((current) => withParameterKept(current, siteHost, parameterName)),
+      dropKeptName: (parameterName) =>
+        changeSettings((current) => withParameterDroppedOnSite(current, siteHost, parameterName)),
+      addCustomName: (parameterName) =>
+        changeSettings((current) => withCustomParameterAdded(current, parameterName)),
+      refusalOfCustomName: (parameterName) =>
+        customNameRefusal(siteSettings, parameterName, trackingRuleData),
+      copyPageLink: async () => {
+        const cleanPageLink =
+          rewriteLink(tabUrl, trackingRuleData, siteSettings, { honourSitesOff: false }) ??
+          cleanForSite(tabUrl, trackingRuleData, siteSettings).url;
+        return navigator.clipboard.writeText(cleanPageLink).then(
+          () => true,
+          (clipboardError: unknown) => {
+            console.error("Plainlink: the clipboard refused the page's link", clipboardError);
+            return false;
+          },
+        );
+      },
+      removeCustomName: (parameterName) =>
+        changeSettings((current) => withCustomParameterRemoved(current, parameterName)),
+      exportSettings: () => downloadSettingsFile(siteSettings),
+      importSettingsFrom: (fileText) => showImportChoice(fileText),
     },
-    removeCustomName: (parameterName) =>
-      changeSettings((current) => withCustomParameterRemoved(current, parameterName)),
-    exportSettings: () => downloadSettingsFile(siteSettings),
-    importSettingsFrom: (fileText) => showImportChoice(fileText),
-  });
+  );
 }
 
 /**
@@ -908,7 +942,11 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
   const isTallyChange =
     areaName === "session" &&
     !isSettingsPage &&
-    Object.keys(changes).some((storageKey) => storageKey.startsWith(tallyStorageKeyPrefix));
+    Object.keys(changes).some(
+      (storageKey) =>
+        storageKey.startsWith(tallyStorageKeyPrefix) ||
+        storageKey.startsWith(trimmedForStorageKeyPrefix),
+    );
   if (isSettingsChange || isTallyChange) {
     void showPopup();
   }

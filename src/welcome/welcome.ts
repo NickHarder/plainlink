@@ -84,6 +84,8 @@ function renderWelcomePage(): void {
     translatedElement("li", "welcomeWhatClean"),
     translatedElement("li", "welcomeWhatSkip"),
     translatedElement("li", "welcomeWhatPaid", "what-paid"),
+    translatedElement("li", "welcomeWhatAddress"),
+    translatedElement("li", "welcomeWhatScanner"),
     copyLine,
   );
   const settingsButton = translatedElement("button", "welcomeOpenSettings", "open-settings");
