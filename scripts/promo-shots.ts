@@ -14,16 +14,11 @@ import { type BrowserContext, chromium, type Page } from "@playwright/test";
 const repositoryRoot = path.resolve(import.meta.dirname, "..");
 const builtExtensionDirectory = path.join(repositoryRoot, "dist");
 
-/** The tracked link the videos open, as a newsletter would send it. */
-export const promoTrackedUrl =
-  "https://www.harbourgazette.example/2026/12/ferry-returns?utm_source=newsletter&utm_medium=email&utm_campaign=weekend&fbclid=IwAR2xQ&id=42";
-
-/** The link the videos copy clean with the right-click menu: a shop link shared from an app. */
-export const promoSharedUrl =
-  "https://shop.example/kettle-17l?utm_source=share&utm_medium=social&gclid=Cj0KCQ&colour=sage";
+/** The tracked link the videos open, with the tag Facebook adds to a link clicked there. */
+const promoTrackedUrl = "https://www.gazette.example/ferry?fbclid=IwAR2xQ";
 
 /** The invented news story, the same page whatever its address. */
-const storyPageHtml = `<!doctype html><html lang="en"><meta charset="utf-8"><title>The ferry returns</title>
+const storyPageHtml = `<!doctype html><html lang="en"><meta charset="utf-8"><title>The ferry is back</title>
 <style>
   body{margin:0;font:18px/1.6 Georgia,serif;color:#1d1d1f;background:#fff}
   header{display:flex;align-items:center;justify-content:space-between;padding:18px 48px;
@@ -36,7 +31,7 @@ const storyPageHtml = `<!doctype html><html lang="en"><meta charset="utf-8"><tit
   .photo{height:150px;border-radius:8px;background:linear-gradient(160deg,#cfe3ea,#8fb3c2 60%,#5d8799);margin-bottom:22px}
 </style>
 <header><span>THE HARBOUR GAZETTE</span><nav><span>Local</span><span>Weather</span><span>Sport</span></nav></header>
-<article><div class="kicker">Local</div><h1>The ferry returns to the north pier after a winter away</h1>
+<article><div class="kicker">Local</div><h1>The ferry is back</h1>
 <div class="byline">By Mara Quill · 4 min read</div><div class="photo"></div>
 <p>The little blue ferry was back at the north pier on Saturday morning, its first crossing since the storms.</p></article></html>`;
 
@@ -115,7 +110,7 @@ export async function takePromoShots(): Promise<PromoShots> {
       const storyTab = await extensionBrowser.newPage();
       const addressWithPlainlink = await openAndReadAddress(storyTab, promoTrackedUrl);
       const tabId = await backgroundWorker.evaluate(async () => {
-        const [newsTab] = await chrome.tabs.query({ url: "*://www.harbourgazette.example/*" });
+        const [newsTab] = await chrome.tabs.query({ url: "*://www.gazette.example/*" });
         return newsTab?.id ?? -1;
       });
       const popup = await extensionBrowser.newPage();
