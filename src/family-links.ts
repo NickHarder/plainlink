@@ -10,4 +10,4 @@ export const privacyPolicyAddress =
   "https://nickharder.github.io/plot-armor-site/plainlink/privacy.html";
 
 /** The page the welcome page's example link opens: the extensions' own site. */
-export const exampleAddress = "https://nickharder.github.io/plot-armor-site/";
+export const exampleAddress = "https://nickharder.github.io/Nick-s-extensions/";
