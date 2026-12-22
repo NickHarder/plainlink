@@ -78,6 +78,31 @@ test("[DR-04] the copy button says how it went, keeps the focus, and copies agai
   await page.close();
 });
 
+test("[DR-04] with the popup open, the copy button follows the tab to its next page", async ({
+  extensionContext,
+  backgroundWorker,
+}) => {
+  await extensionContext.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const page = await extensionContext.newPage();
+  await page.goto("https://copy-next.example/a?id=1");
+  const popup = await popupFor(
+    extensionContext,
+    backgroundWorker,
+    "https://copy-next.example/a?id=1",
+  );
+  const copyButton = popup.getByTestId("copy-page-link");
+  await expect(copyButton).toBeVisible();
+  await page.goto("https://copy-next.example/b?id=2");
+  await expect(async () => {
+    await copyButton.click();
+    expect(await popup.evaluate(() => navigator.clipboard.readText())).toBe(
+      "https://copy-next.example/b?id=2",
+    );
+  }).toPass({ timeout: 5_000 });
+  await popup.close();
+  await page.close();
+});
+
 test("[DR-03] turning off www.shop.example turns off the whole site, and says to reopen the link", async ({
   extensionContext,
   backgroundWorker,

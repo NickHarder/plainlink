@@ -772,6 +772,7 @@ async function showPopup(): Promise<void> {
   // Drawing the same thing again could take a button away just as it is pressed.
   const isCirclingHere = isCircling(tally, siteHost);
   const drawnState = JSON.stringify([
+    tabUrl, // Not shown, but it is what the copy button copies.
     popupView,
     siteSettings,
     preferences,
