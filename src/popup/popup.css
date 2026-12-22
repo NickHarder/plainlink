@@ -184,6 +184,24 @@ label {
   margin-top: 10px;
   font-size: 12px;
 }
+input[type="file"] {
+  font: inherit;
+  color: var(--muted);
+}
+input[type="file"]::file-selector-button {
+  margin-right: 8px;
+  padding: 3px 12px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--control-border);
+  border-radius: 999px;
+  cursor: pointer;
+}
+input[type="file"]::file-selector-button:hover {
+  border-color: var(--accent);
+}
 label input[type="checkbox"] {
   vertical-align: middle;
   accent-color: var(--accent);

@@ -249,7 +249,7 @@ const popupPart = {
 /** The share scene's view, under its caption, and the world the camera moves over inside it. */
 const shareView = { top: 136, height: 574 };
 const sharedLinkPoint = { x: 300, y: 262 };
-const menuPlace = { left: sharedLinkPoint.x + 8, top: sharedLinkPoint.y + 10 };
+const menuPlace = { left: sharedLinkPoint.x + 8, top: sharedLinkPoint.y + 22 };
 const cleanLinkMenuItemPoint = { x: menuPlace.left + 240, y: menuPlace.top + 160 };
 
 /** The camera looking at a point of the share scene's world, at a scale. */
@@ -486,10 +486,11 @@ function animationsOf(cut: Cut): StageAnimation[] {
       animations.push(shownOnCut("#share-page", at(0)));
       const menuOpenSeconds = at(1.1);
       const clickSeconds = at(3);
-      const bubbleSeconds = at(4.4);
-      // From the link, in on the menu's last item, then across to the message it is pasted into.
+      // The message is in the chat before the camera gets there, so the chat is never seen empty.
+      const bubbleSeconds = clickSeconds + 0.6;
+      // From the link, in on the whole link and its menu, then across to the message.
       const linkView = shareCameraAt(380, 262, 1.2);
-      const menuView = shareCameraAt(menuPlace.left + 150, menuPlace.top + 98, 2.3);
+      const menuView = shareCameraAt(375, 360, 2.2);
       const chatView = shareCameraAt(1655, 178, 1.75);
       animations.push({
         selector: "#share-camera",
@@ -531,7 +532,7 @@ function animationsOf(cut: Cut): StageAnimation[] {
         ],
       });
       animations.push(poppedIn("#share-bubble", bubbleSeconds, "translateY(20px) scale(.9)"));
-      animations.push(poppedIn("#share-note", bubbleSeconds + 1));
+      animations.push(poppedIn("#share-note", bubbleSeconds + 2));
     }
     if (sceneName === "control") {
       animations.push(shownOnCut("#control-caption", at(0)));
