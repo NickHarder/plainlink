@@ -8,6 +8,7 @@
 /** The fields of the manifest this project writes. */
 export interface ChromeManifest {
   readonly manifest_version: 3;
+  readonly minimum_chrome_version: string;
   readonly default_locale: string;
   readonly name: string;
   readonly version: string;
@@ -29,6 +30,9 @@ export interface ChromeManifest {
     >
   >;
 }
+
+/** The oldest Chrome Plainlink runs on, which the bundles are compiled for too. */
+export const minimumChromeVersion = "128";
 
 /** The icon sizes the stores and the toolbar ask for, in pixels. */
 export const iconSizesInPixels: readonly number[] = [16, 32, 48, 128];
@@ -55,6 +59,8 @@ export interface ContentScriptEntry {
 export function buildChromeManifest(extensionVersion: string): ChromeManifest {
   return {
     manifest_version: 3,
+    // The first Chrome whose rules can match a response header (AD-10); the newest API used.
+    minimum_chrome_version: minimumChromeVersion,
     // The name, the description and the shortcut's text come from the translations
     // (src/i18n/messages.ts), which the build writes into _locales/.
     default_locale: "en",

@@ -6,6 +6,7 @@
  * as a parent domain at a label boundary (`go.skimresources.com` matches `skimresources.com`;
  * `notamazon.com` never matches `amazon.com`).
  */
+import { amazonStorefrontDomains, ebayStorefrontDomains } from "./storefronts.ts";
 
 /** One affiliate program and how its links are told apart. */
 export interface AffiliateProgram {
@@ -21,43 +22,12 @@ export interface AffiliateProgram {
   readonly source: string;
 }
 
-/** Amazon's storefronts, as Associates links name them. */
-const amazonStoreHosts: readonly string[] = [
-  "amazon.com",
-  "amazon.co.uk",
-  "amazon.de",
-  "amazon.fr",
-  "amazon.it",
-  "amazon.es",
-  "amazon.ca",
-  "amazon.co.jp",
-  "amazon.in",
-  "amazon.com.au",
-  "amazon.com.mx",
-  "amazon.com.br",
-  "amazon.nl",
-  "amazon.se",
-  "amazon.pl",
-];
-
-/** eBay's storefronts, as eBay Partner Network links name them. */
-const ebayStoreHosts: readonly string[] = [
-  "ebay.com",
-  "ebay.co.uk",
-  "ebay.de",
-  "ebay.fr",
-  "ebay.it",
-  "ebay.es",
-  "ebay.ca",
-  "ebay.com.au",
-];
-
 /** Every program Paid Link marks. */
 export const affiliatePrograms: readonly AffiliateProgram[] = [
   {
     name: "Amazon Associates",
     clickHosts: ["amzn.to"],
-    storeHosts: amazonStoreHosts,
+    storeHosts: amazonStorefrontDomains,
     idParameterNames: ["tag"],
     source:
       "Amazon Associates help: the store id travels in `tag`; SiteStripe's short links are amzn.to",
@@ -65,7 +35,7 @@ export const affiliatePrograms: readonly AffiliateProgram[] = [
   {
     name: "eBay Partner Network",
     clickHosts: ["rover.ebay.com"],
-    storeHosts: ebayStoreHosts,
+    storeHosts: ebayStorefrontDomains,
     idParameterNames: ["campid"],
     source: "eBay Partner Network: the campaign id travels in `campid`; older links use rover",
   },
@@ -195,9 +165,3 @@ export const affiliatePrograms: readonly AffiliateProgram[] = [
     source: "Howl, formerly Narrativ: its creator link hosts",
   },
 ];
-
-/**
- * The name shown for a link the page itself marks `rel="sponsored"`, which Google asks sites to
- * put on paid and affiliate links (developers.google.com/search/docs/crawling-indexing/qualify-outbound-links).
- */
-export const sponsoredByPageProgramName = "Marked sponsored by this site";

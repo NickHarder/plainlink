@@ -2,9 +2,9 @@
 import { describe, expect, it } from "vitest";
 
 import { cleanForSite } from "../../src/core/clean-url.ts";
+import { customNameRefusal } from "../../src/core/custom-name-refusal.ts";
 import { buildDynamicRules, globalRedirectRuleId } from "../../src/core/dnr-rules.ts";
 import {
-  customNameRefusal,
   defaultSiteSettings,
   maximumCustomParameters,
   parseSiteSettings,
@@ -66,7 +66,7 @@ describe("custom parameters", () => {
     expect(withCustomParameterRemoved(withNewTracker, "newtracker").customParameters).toEqual([]);
   });
 
-  it.each(["", "a b", "a&b", "a=b", "x*", "id", "q", "ref", "code", "state", "v"])(
+  it.each(["", "a b", "a&b", "a=b", "x*", "a[0]", "%24x", "id", "q", "ref", "code", "state", "v"])(
     "[GR-01] refuses %j: not an exact name, or one that carries function on many sites",
     (refusedName) => {
       expect(withCustomParameterAdded(defaultSiteSettings, refusedName)).toBe(defaultSiteSettings);
@@ -94,7 +94,7 @@ describe("customNameRefusal", () => {
   it.each([
     ["utm_source", "utm_source is already removed everywhere."],
     ["id", "id is used by many sites to work, so it cannot be removed everywhere."],
-    ["a b", "a b is not a parameter name: no spaces, &, =, #, ? or *."],
+    ["a b", "a b is not a parameter name: use letters, digits, - _ and . only."],
     ["", "Type a parameter name first."],
   ])("[DR-03] says why %j is refused", (refusedName, expectedReason) => {
     expect(customNameRefusal(defaultSiteSettings, refusedName, trackingRuleData)).toBe(
