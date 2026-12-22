@@ -73,6 +73,14 @@ export function recordRedirect(
   };
 }
 
+/** A tab's tally with its newest cleanings taken back: the site was let through after all. */
+export function withoutNewestCleanings(tabTally: TabTally, cleaningCount: number): TabTally {
+  return {
+    cleanedLinkCount: Math.max(0, tabTally.cleanedLinkCount - cleaningCount),
+    cleanings: tabTally.cleanings.slice(0, Math.max(0, tabTally.cleanings.length - cleaningCount)),
+  };
+}
+
 /** This many cleanings on one site, this close together, are one address going round in circles. */
 const circlingCleaningCount = 8;
 const circlingMilliseconds = 10_000;

@@ -35,6 +35,53 @@ test("[DR-04] the page shows the unwrapped target on hover, before any click", a
   await page.close();
 });
 
+/** Put a link on a page as X lays one out: the address in pieces, some hidden, and a "…". */
+function addLinkOfX(
+  pieces: readonly { readonly text: string; readonly isHidden: boolean }[],
+): void {
+  const link = document.createElement("a");
+  link.id = "post-link";
+  link.href = "https://t.co/AbC123";
+  for (const piece of pieces) {
+    const span = document.createElement("span");
+    span.textContent = piece.text;
+    if (piece.isHidden) span.setAttribute("aria-hidden", "true");
+    link.append(span);
+  }
+  document.body.append(link);
+}
+
+const piecesOfX = [
+  { text: "https://", isHidden: true },
+  { text: "news.example/2026/a-long", isHidden: false },
+  { text: "-story?utm_source=x&id=7", isHidden: true },
+  { text: "…", isHidden: true },
+];
+
+test("[DR-04] on X, a t.co link goes straight to the address its text gives, cleaned", async ({
+  extensionContext,
+  recordingServer,
+}) => {
+  const page = await extensionContext.newPage();
+  await page.goto("https://x.com/someone");
+  await page.evaluate(addLinkOfX, piecesOfX);
+  const link = page.locator("#post-link");
+  await expect(link).toHaveAttribute("href", "https://news.example/2026/a-long-story?id=7");
+  await link.click();
+  await page.waitForURL("https://news.example/2026/a-long-story?id=7");
+  expect(receivedFor(recordingServer, "https://t.co/AbC123")).toEqual([]);
+  await page.close();
+});
+
+test("[GR-01] anywhere else, a t.co link's text is not believed", async ({ extensionContext }) => {
+  const page = await extensionContext.newPage();
+  await page.goto("https://not-x.example/post");
+  await page.evaluate(addLinkOfX, piecesOfX);
+  await page.locator("#post-link").dispatchEvent("mousedown");
+  await expect(page.locator("#post-link")).toHaveAttribute("href", "https://t.co/AbC123");
+  await page.close();
+});
+
 test("[GR-01] a wrapped javascript: target is left as the page wrote it", async ({
   extensionContext,
 }) => {

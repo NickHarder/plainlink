@@ -3,6 +3,7 @@
  * - replaces a link through a redirect wrapper or an AMP page with its cleaned destination, and
  *   cuts an Amazon product link to `/dp/<id>`, so a click goes straight there and hovering shows
  *   where it goes (src/core/rewrite.ts);
+ * - on X, points a `t.co` link at the destination its own text gives (src/core/shown-destination.ts);
  * - removes its `ping` attribute, so the click sends no tracking beacon;
  * - replaces a referrer policy that sends the page's full address to other sites, on the link or
  *   in the page's `<meta name="referrer">` (AD-10; a header's is the browser rules' to replace).
@@ -19,6 +20,7 @@
  * themselves and the extension's settings.
  */
 
+import { cleanForSite } from "./core/clean-url.ts";
 import { textWithoutCopyAdditions } from "./core/copy-additions.ts";
 import { isHostToRead } from "./core/link-hosts.ts";
 import { trimmedMetaReferrerPolicy, trimmedReferrerPolicy } from "./core/link-privacy.ts";
@@ -32,6 +34,7 @@ import {
   type SiteSettings,
   siteSettingsStorageKey,
 } from "./core/settings.ts";
+import { isPageOfX, isShortLinkOfX, shownDestinationOf } from "./core/shown-destination.ts";
 import { translate } from "./i18n/messages.ts";
 import { createPaidMark, isPaidMark, paidMarkTagName } from "./paid-link-mark.ts";
 import { trackingRuleData } from "./rules/data.ts";
@@ -142,6 +145,24 @@ function updateMarkOf(link: HTMLAnchorElement, programName: string | undefined):
   newestMarks.push(paidMark);
 }
 
+/** Whether this is one of X's pages, whose short links say where they go. */
+const isOnX = isPageOfX(location.hostname);
+
+/** Point one of X's short links at the destination its own text gives, cleaned. */
+function skipShortAddressOfX(link: HTMLAnchorElement): void {
+  const destination = shownDestinationOf(
+    [...link.childNodes].map((childNode) => ({
+      text: childNode.textContent ?? "",
+      isHidden: childNode instanceof Element && childNode.getAttribute("aria-hidden") === "true",
+    })),
+  );
+  if (destination !== undefined) {
+    link.href = isSiteOff(currentSiteSettings, new URL(destination).hostname)
+      ? destination
+      : cleanForSite(destination, trackingRuleData, currentSiteSettings).url;
+  }
+}
+
 /** Clean one link: unwrap it, drop its ping, cap a referrer policy that leaks. */
 function cleanLinkElement(link: HTMLAnchorElement): void {
   if (link.hasAttribute("ping")) {
@@ -152,6 +173,9 @@ function cleanLinkElement(link: HTMLAnchorElement): void {
     if (cappedPolicy !== undefined) {
       link.referrerPolicy = cappedPolicy;
     }
+  }
+  if (isOnX && isShortLinkOfX(link.hostname)) {
+    skipShortAddressOfX(link);
   }
   if (!isLinkToRead(link)) {
     return;

@@ -205,30 +205,68 @@ test("[DR-03] a site that redirects without end can be turned off from the brows
   backgroundWorker,
 }) => {
   const page = await extensionContext.newPage();
-  // The site adds its tracker to every address without one, so removing it never ends.
-  await expect(page.goto("https://loop.example/p")).rejects.toThrow("ERR_TOO_MANY_REDIRECTS");
+  // The site adds its tracker at a new address each time, so no page is seen to come back.
+  await expect(page.goto("https://maze.example/p")).rejects.toThrow("ERR_TOO_MANY_REDIRECTS");
   // The error page takes the tab over a moment after the load fails.
   await expect
     .poll(() =>
       backgroundWorker.evaluate(
-        async () => (await chrome.tabs.query({ url: "*://loop.example/*" })).length,
+        async () => (await chrome.tabs.query({ url: "*://maze.example/*" })).length,
       ),
     )
     .toBe(1);
-  const popup = await popupFor(
-    extensionContext,
-    backgroundWorker,
-    "https://loop.example/p?utm_source=loop",
-  );
-  await expect(popup.getByTestId("stuck")).toContainText("loop.example puts its tracker back");
-  await popup.getByRole("button", { name: "Turn off for loop.example" }).click();
+  const popup = await popupFor(extensionContext, backgroundWorker, "https://maze.example/*");
+  await expect(popup.getByTestId("stuck")).toContainText("maze.example puts its tracker back");
+  await popup.getByRole("button", { name: "Turn off for maze.example" }).click();
   await expect(popup.getByTestId("site-off")).toBeVisible();
   await expect
     .poll(async () => {
-      await page.goto("https://loop.example/p").catch(() => undefined);
+      await page.goto("https://maze.example/p").catch(() => undefined);
       return page.url();
     })
-    .toBe("https://loop.example/p?utm_source=loop");
+    .toBe("https://maze.example/px?utm_source=loop");
   await popup.close();
   await page.close();
 });
+
+for (const insistingHost of ["loop.example", "script-loop.example"]) {
+  test(`[DR-03] ${insistingHost} puts its tracker back each time, and loads by itself in this tab only`, async ({
+    extensionContext,
+    backgroundWorker,
+  }) => {
+    const trackedAddress = `https://${insistingHost}/p?utm_source=loop`;
+    const readTotal = () =>
+      backgroundWorker.evaluate(
+        async () =>
+          (await chrome.storage.local.get("lifetimeCleanedCount")).lifetimeCleanedCount ?? 0,
+      );
+    const totalBefore = await readTotal();
+    const page = await extensionContext.newPage();
+    await page.goto(`https://${insistingHost}/p`, { waitUntil: "commit" }).catch(() => undefined);
+    await expect(page.locator("body")).toHaveText("ok");
+    expect(page.url()).toBe(trackedAddress);
+
+    const popup = await popupFor(extensionContext, backgroundWorker, trackedAddress);
+    await expect(popup.getByTestId("let-through")).toContainText(
+      `${insistingHost} does not load without its tracker`,
+    );
+    await expect(popup.getByTestId("site-switch")).toBeVisible();
+    await popup.close();
+    // What was let through is not counted as cleaned.
+    await expect.poll(readTotal).toBe(totalBefore);
+
+    // Any other site is cleaned in this tab as ever.
+    await page.goto("https://quiet.example/after?utm_source=x");
+    expect(page.url()).toBe("https://quiet.example/after");
+
+    // Nothing outlives the tab.
+    await page.close();
+    await expect
+      .poll(() =>
+        backgroundWorker.evaluate(
+          async () => (await chrome.declarativeNetRequest.getSessionRules()).length,
+        ),
+      )
+      .toBe(0);
+  });
+}

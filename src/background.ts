@@ -10,6 +10,14 @@ import { cleanLinksInText } from "./core/clean-text.ts";
 import { cleanForSite } from "./core/clean-url.ts";
 import { buildDynamicRules } from "./core/dnr-rules.ts";
 import {
+  isInsisting,
+  isLetThrough,
+  letThroughUpdate,
+  type RepeatedCleaning,
+  ruleIdsOfTab,
+  withCleaningNoted,
+} from "./core/insistence.ts";
+import {
   lifetimeCleanedCountStorageKey,
   type Preferences,
   parseLifetimeCount,
@@ -28,6 +36,7 @@ import {
   recordRedirect,
   tallyStorageKey,
   tallyStorageKeyPrefix,
+  withoutNewestCleanings,
 } from "./core/tally.ts";
 import { ClipboardRefusedError } from "./errors.ts";
 import { translate } from "./i18n/messages.ts";
@@ -67,12 +76,16 @@ async function writeDynamicRules(): Promise<void> {
 /** Tally writes run one after another, so two redirects on one tab never overwrite each other. */
 let pendingTallyWrite: Promise<void> = Promise.resolve();
 
-/** Add one observed redirect to its tab's tally, if the core agrees it was a cleaning. */
+/**
+ * Add one observed redirect to its tab's tally, if the core agrees it was a cleaning.
+ *
+ * @returns Whether it was.
+ */
 async function recordRedirectForTab(
   tabId: number,
   url: string,
   redirectUrl: string,
-): Promise<void> {
+): Promise<boolean> {
   const storageKey = tallyStorageKey(tabId);
   const storedItems = await chrome.storage.session.get(storageKey);
   const tabTally = parseTabTally(storedItems[storageKey]);
@@ -84,13 +97,20 @@ async function recordRedirectForTab(
     Date.now(),
     siteSettings,
   );
-  if (updatedTally !== tabTally) {
-    await chrome.storage.session.set({ [storageKey]: updatedTally });
-    const storedTotal = await chrome.storage.local.get(lifetimeCleanedCountStorageKey);
-    const lifetimeCount = parseLifetimeCount(storedTotal[lifetimeCleanedCountStorageKey]);
-    await chrome.storage.local.set({ [lifetimeCleanedCountStorageKey]: lifetimeCount + 1 });
-    await refreshCountBadge(tabId);
+  if (updatedTally === tabTally) {
+    return false;
   }
+  // A site let through in this tab is not cleaned; redirects from just before may still arrive.
+  const sessionRules = await chrome.declarativeNetRequest.getSessionRules();
+  if (isLetThrough(sessionRules, tabId, new URL(url).hostname)) {
+    return false;
+  }
+  await chrome.storage.session.set({ [storageKey]: updatedTally });
+  const storedTotal = await chrome.storage.local.get(lifetimeCleanedCountStorageKey);
+  const lifetimeCount = parseLifetimeCount(storedTotal[lifetimeCleanedCountStorageKey]);
+  await chrome.storage.local.set({ [lifetimeCleanedCountStorageKey]: lifetimeCount + 1 });
+  await refreshCountBadge(tabId);
+  return true;
 }
 
 /** The last cleaning counted after a server's redirect, in case the browser reports it as well. */
@@ -126,7 +146,80 @@ async function recordCleaningAfterRedirect(
     !(await chrome.permissions.contains({ origins: [`${origin}/*`] }));
   if (!isLeftAlone) {
     countedAfterRedirect = `${requestId} ${redirectUrl}`;
-    await recordRedirectForTab(tabId, redirectUrl, cleanedTarget.url);
+    if (await recordRedirectForTab(tabId, redirectUrl, cleanedTarget.url)) {
+      await noticeInsistence(redirectDetails, redirectUrl, cleanedTarget.url);
+    }
+  }
+}
+
+/** The page each tab was last cleaned on, and how often in a row: a loop is over in seconds. */
+const repeatedCleaningByTab = new Map<number, RepeatedCleaning>();
+
+/**
+ * Let a site through in this tab when it puts its tracker back each time it is removed, and open
+ * the page again as the site wants it. Until then the page cannot load at all.
+ *
+ * @param redirectDetails - The redirect the cleaning was seen in.
+ * @param trackedUrl - The address before the cleaning.
+ * @param cleanUrl - The address after it.
+ */
+async function noticeInsistence(
+  redirectDetails: chrome.webRequest.OnBeforeRedirectDetails,
+  trackedUrl: string,
+  cleanUrl: string,
+): Promise<void> {
+  const { documentLifecycle, tabId, type } = redirectDetails;
+  if (type !== "main_frame" || documentLifecycle === "prerender") {
+    return;
+  }
+  const repeatedCleaning = withCleaningNoted(
+    repeatedCleaningByTab.get(tabId),
+    cleanUrl,
+    Date.now(),
+  );
+  repeatedCleaningByTab.set(tabId, repeatedCleaning);
+  if (!isInsisting(repeatedCleaning)) {
+    return;
+  }
+  repeatedCleaningByTab.delete(tabId);
+  const { hostname } = new URL(trackedUrl);
+  const sessionRules = await chrome.declarativeNetRequest.getSessionRules();
+  await chrome.declarativeNetRequest.updateSessionRules(
+    letThroughUpdate(sessionRules, tabId, hostname),
+  );
+  await takeBackCleanings(tabId, repeatedCleaning.count);
+  // Only if the user has not gone elsewhere since.
+  const tab = await chrome.tabs.get(tabId);
+  const tabUrl = tab.pendingUrl ?? tab.url ?? "";
+  if (URL.canParse(tabUrl) && new URL(tabUrl).hostname === hostname) {
+    await chrome.tabs.update(tabId, { url: trackedUrl });
+  }
+}
+
+/** Take cleanings that came to nothing back out of the tab's count and the running total. */
+async function takeBackCleanings(tabId: number, cleaningCount: number): Promise<void> {
+  const storageKey = tallyStorageKey(tabId);
+  const storedItems = await chrome.storage.session.get(storageKey);
+  const tabTally = withoutNewestCleanings(parseTabTally(storedItems[storageKey]), cleaningCount);
+  await chrome.storage.session.set({ [storageKey]: tabTally });
+  const storedTotal = await chrome.storage.local.get(lifetimeCleanedCountStorageKey);
+  const lifetimeCount = parseLifetimeCount(storedTotal[lifetimeCleanedCountStorageKey]);
+  await chrome.storage.local.set({
+    [lifetimeCleanedCountStorageKey]: Math.max(0, lifetimeCount - cleaningCount),
+  });
+  await refreshCountBadge(tabId);
+}
+
+/** Forget a closed tab: its tally, and any site let through in it. */
+async function forgetTab(closedTabId: number): Promise<void> {
+  repeatedCleaningByTab.delete(closedTabId);
+  await chrome.storage.session.remove(tallyStorageKey(closedTabId));
+  const removeRuleIds = ruleIdsOfTab(
+    await chrome.declarativeNetRequest.getSessionRules(),
+    closedTabId,
+  );
+  if (removeRuleIds.length > 0) {
+    await chrome.declarativeNetRequest.updateSessionRules({ removeRuleIds });
   }
 }
 
@@ -136,7 +229,10 @@ async function recordRedirectEvent(
 ): Promise<void> {
   const { redirectUrl, requestId, tabId, url } = redirectDetails;
   if (`${requestId} ${url}` !== countedAfterRedirect) {
-    await recordRedirectForTab(tabId, url, redirectUrl);
+    const isCleaning = await recordRedirectForTab(tabId, url, redirectUrl);
+    if (isCleaning) {
+      await noticeInsistence(redirectDetails, url, redirectUrl);
+    }
   }
   await recordCleaningAfterRedirect(redirectDetails);
 }
@@ -537,5 +633,5 @@ chrome.runtime.onMessage.addListener((message: unknown, sender) => {
 });
 
 chrome.tabs.onRemoved.addListener((closedTabId) => {
-  void chrome.storage.session.remove(tallyStorageKey(closedTabId));
+  void forgetTab(closedTabId);
 });

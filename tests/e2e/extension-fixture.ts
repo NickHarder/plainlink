@@ -138,6 +138,20 @@ export const test = base.extend<Record<never, never>, ExtensionFixtures>({
           response.end();
           return;
         }
+        // The same, by a script: the browser never gives up on this one by itself.
+        if (
+          request.headers.host === "script-loop.example" &&
+          !pathWithQuery.includes("utm_source")
+        ) {
+          response.end('<script>location.replace("?utm_source=loop")</script>');
+          return;
+        }
+        // The same, at a new path each time, so no address comes back twice.
+        if (request.headers.host === "maze.example" && !pathWithQuery.includes("utm_source")) {
+          response.writeHead(302, { location: `${pathWithQuery}x?utm_source=loop` });
+          response.end();
+          return;
+        }
         // A newsletter's or an ad's click counter: it redirects to the page, with its trackers on.
         const clickUrl = new URL(pathWithQuery, "https://fixture.invalid");
         if (clickUrl.pathname === "/__fixture/click") {
