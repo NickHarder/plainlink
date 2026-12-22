@@ -60,7 +60,7 @@ test("[DR-02] the popup speaks the browser's language: German", async () => {
     await popup.getByTestId("custom-name-input").fill("id");
     await popup.getByTestId("add-custom-name").click();
     await expect(popup.getByTestId("custom-name-refused")).toHaveText(
-      "id wird von vielen Websites zum Funktionieren gebraucht und kann daher nicht überall entfernt werden.",
+      "Viele Websites brauchen id, um zu funktionieren, daher kann es nicht überall entfernt werden.",
     );
   } finally {
     await germanContext.close();

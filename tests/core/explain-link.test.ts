@@ -18,6 +18,7 @@ describe("explainLink", () => {
       cleanUrl: "https://shop.example/p?id=7",
       removedNames: ["utm_source", "fbclid"],
       isRewritten: false,
+      isShortLink: false,
     });
   });
 
@@ -33,6 +34,7 @@ describe("explainLink", () => {
       cleanUrl: "https://news.example/story",
       removedNames: ["utm_source"],
       isRewritten: true,
+      isShortLink: false,
     });
   });
 
@@ -45,6 +47,7 @@ describe("explainLink", () => {
       cleanUrl: "https://shop.example/p?utm_source=x",
       removedNames: [],
       isRewritten: false,
+      isShortLink: false,
     });
   });
 
@@ -54,6 +57,16 @@ describe("explainLink", () => {
       expect(explainLink(notALink, trackingRuleData, defaultSiteSettings).isLink).toBe(false);
     },
   );
+
+  it.each([
+    ["https://bit.ly/3abc?utm_source=x", true],
+    ["https://t.co/AbC123", true],
+    ["https://bit.ly/", false],
+    ["https://shop.example/p", false],
+    ["https://www.google.com/url?q=https%3A%2F%2Fbit.ly%2F3abc", true],
+  ])("[DR-01] says whether %s hides where it goes", (link, isShortLink) => {
+    expect(explainLink(link, trackingRuleData, defaultSiteSettings).isShortLink).toBe(isShortLink);
+  });
 
   it("[DR-01] trims spaces around a pasted link", () => {
     expect(

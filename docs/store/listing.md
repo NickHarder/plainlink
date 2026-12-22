@@ -31,12 +31,13 @@ share stay clean.
 
 - Strips tracking parameters such as utm_source, fbclid and gclid before the request is sent.
 - Skips redirect wrappers from Google, Facebook, Instagram, YouTube, LinkedIn, Reddit and more,
-  straight to the real page.
+  straight to the real page. On X, t.co links go straight there too.
 - Copies clean links from the right-click menu or with Alt+Shift+L, Amazon and AMP links included.
 - Shows what it removed on each tab and whose tracker it was, so you can see it working.
 - Marks links in reviews and "best of" lists that pay the writer a commission, so you know who
   is paid for a pick. The link still works and the writer is still paid.
 - Undoes the "Read more at" lines some pages add to what you copy.
+- Lets a page that will not load without its tracker through by itself, in that tab only.
 - Turns off for any site that breaks, or keeps just the one parameter that site needs.
 - Works in English, Spanish, German and French.
 
@@ -86,7 +87,7 @@ parameters and redirect wrappers appear on links to any site, so the cleaning ru
 every navigation; no shorter list of sites can know where a link will lead. The content script runs
 on every page, including inside frames such as embedded posts and comment sections, because links
 in those frames carry the same tracking. It reads the links: it replaces a redirect wrapper with its
-real destination, removes the link's ping beacon, and puts a small "Paid" mark after a link whose
+real destination (on X, the one written in the link's own text), removes the link's ping beacon, and puts a small "Paid" mark after a link whose
 address shows it pays the writer a commission. Where a page or a link would send the page's full
 address to other sites, it limits that to the site's origin. It reads text only when the user copies
 it: to clean the links in it when the user chooses "Copy with clean links", and to put back exactly
@@ -96,6 +97,8 @@ text and sends nothing anywhere. The user can turn Plainlink off for any site fr
 **`declarativeNetRequestWithHostAccess`:** Removes tracking parameters inside Chrome's network
 stack, before the request is sent, by redirecting to the same address without them. One more rule
 replaces a page's `Referrer-Policy` header when it would send the page's full address to other sites.
+When a site keeps putting its tracker back so the page cannot load, a rule for that one tab lets it
+through until the tab is closed.
 The rules ship inside the extension; it never reads page content to do this.
 
 **`webRequest`:** Observes, without blocking or changing anything, the redirect Chrome makes when a
