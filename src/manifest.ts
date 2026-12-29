@@ -44,9 +44,10 @@ const iconFilesBySize: Readonly<Record<string, string>> = Object.fromEntries(
   iconSizesInPixels.map((sizeInPixels) => [String(sizeInPixels), `icons/icon-${sizeInPixels}.png`]),
 );
 
-/** One content script entry: where it runs, in which frames, and when. */
+/** One content script entry: where it runs, where it stays out, in which frames, and when. */
 export interface ContentScriptEntry {
   readonly matches: readonly string[];
+  readonly exclude_matches?: readonly string[];
   readonly js: readonly string[];
   readonly all_frames: boolean;
   readonly run_at: "document_start" | "document_end" | "document_idle";
@@ -100,6 +101,17 @@ export function buildChromeManifest(extensionVersion: string): ChromeManifest {
     content_scripts: [
       {
         matches: ["http://*/*", "https://*/*"],
+        // Keep the general content script out of government/military portals and payment-processor
+        // iframes while leaving webmail and ordinary pages covered.
+        exclude_matches: [
+          "https://*.gov/*",
+          "https://*.mil/*",
+          "https://js.stripe.com/*",
+          "https://hooks.stripe.com/*",
+          "https://assets.braintreegateway.com/*",
+          "https://checkoutshopper-live.adyen.com/*",
+          "https://*.paypal.com/*",
+        ],
         js: ["content.js"],
         all_frames: true,
         run_at: "document_start",
