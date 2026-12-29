@@ -50,6 +50,104 @@ async function heardByPage(page: Page): Promise<unknown> {
   });
 }
 
+/** A node from Chromium's accessibility tree, which sees inside closed shadow roots as users do. */
+interface AccessibilityNode {
+  readonly nodeId: string;
+  readonly role?: { readonly value?: unknown };
+  readonly name?: { readonly value?: unknown };
+  readonly childIds?: readonly string[];
+  readonly backendDOMNodeId?: number;
+}
+
+/** Read the question dialog from Chromium's accessibility tree, or undefined if none is open. */
+async function questionDialogInAccessibilityTree(
+  extensionContext: BrowserContext,
+  page: Page,
+): Promise<
+  | {
+      readonly name: string;
+      readonly text: string;
+      readonly buttons: ReadonlyMap<string, number>;
+    }
+  | undefined
+> {
+  const cdpSession = await extensionContext.newCDPSession(page);
+  try {
+    const response = (await cdpSession.send("Accessibility.getFullAXTree")) as {
+      readonly nodes: readonly AccessibilityNode[];
+    };
+    const nodesById = new Map(response.nodes.map((node) => [node.nodeId, node]));
+    const dialogNode = response.nodes.find((node) => node.role?.value === "dialog");
+    if (dialogNode === undefined) {
+      return undefined;
+    }
+    const textParts: string[] = [];
+    const buttons = new Map<string, number>();
+    const pendingIds = [...(dialogNode.childIds ?? [])];
+    while (pendingIds.length > 0) {
+      const nextId = pendingIds.shift();
+      const childNode = nextId === undefined ? undefined : nodesById.get(nextId);
+      if (childNode === undefined) {
+        continue;
+      }
+      if (childNode.role?.value === "StaticText" && typeof childNode.name?.value === "string") {
+        textParts.push(childNode.name.value);
+      }
+      if (
+        childNode.role?.value === "button" &&
+        typeof childNode.name?.value === "string" &&
+        childNode.backendDOMNodeId !== undefined
+      ) {
+        buttons.set(childNode.name.value, childNode.backendDOMNodeId);
+      }
+      pendingIds.push(...(childNode.childIds ?? []));
+    }
+    return {
+      name: typeof dialogNode.name?.value === "string" ? dialogNode.name.value : "",
+      text: textParts.join(" "),
+      buttons,
+    };
+  } finally {
+    await cdpSession.detach();
+  }
+}
+
+/** Click a button inside the closed shadow root by its accessible name, as a real user click. */
+async function clickQuestionButton(
+  extensionContext: BrowserContext,
+  page: Page,
+  buttonName: string,
+): Promise<void> {
+  const dialog = await questionDialogInAccessibilityTree(extensionContext, page);
+  const backendNodeId = dialog?.buttons.get(buttonName);
+  expect(backendNodeId).toBeDefined();
+  if (backendNodeId === undefined) {
+    return;
+  }
+  const cdpSession = await extensionContext.newCDPSession(page);
+  try {
+    const boxModel = (await cdpSession.send("DOM.getBoxModel", {
+      backendNodeId,
+    })) as { readonly model: { readonly content: readonly number[] } };
+    const [leftX, topY, , , rightX, bottomY] = boxModel.model.content;
+    expect(leftX).toBeDefined();
+    expect(topY).toBeDefined();
+    expect(rightX).toBeDefined();
+    expect(bottomY).toBeDefined();
+    if (
+      leftX === undefined ||
+      topY === undefined ||
+      rightX === undefined ||
+      bottomY === undefined
+    ) {
+      return;
+    }
+    await page.mouse.click((leftX + rightX) / 2, (topY + bottomY) / 2);
+  } finally {
+    await cdpSession.detach();
+  }
+}
+
 test.beforeEach(({ backgroundWorker }) => {
   expect(backgroundWorker.url()).toMatch(/^chrome-extension:\/\//);
 });
@@ -59,15 +157,18 @@ test("holds a reset link back, and puts in only the site when asked", async ({
 }) => {
   const page = await openScanner(extensionContext);
   await paste(page, resetLink);
-  const question = page.getByRole("dialog", { name: "This link may work like a password" });
-  await expect(question).toContainText("urlscan.io");
-  await expect(question).toContainText("token=…");
-  expect(await question.textContent()).not.toContain(madeUpKey);
+  const questionHost = page.locator("plainlink-question");
+  await expect(questionHost).toHaveCount(1);
+  const question = await questionDialogInAccessibilityTree(extensionContext, page);
+  expect(question?.name).toBe("This link may work like a password");
+  expect(question?.text).toContain("urlscan.io");
+  expect(question?.text).toContain("token=…");
+  expect(question?.text).not.toContain(madeUpKey);
   expect(await heardByPage(page)).toEqual({ pastes: [], typed: "" });
   const accessibility = await new AxeBuilder({ page }).analyze();
   expect(accessibility.violations).toEqual([]);
   await page.keyboard.press("Enter");
-  await expect(question).toHaveCount(0);
+  await expect(questionHost).toHaveCount(0);
   await expect(page.locator("#field")).toHaveValue("https://bank.example/");
   expect(await heardByPage(page)).toEqual({ pastes: [], typed: "https://bank.example/" });
   await page.close();
@@ -76,14 +177,17 @@ test("holds a reset link back, and puts in only the site when asked", async ({
 test("does not let the page answer its question", async ({ extensionContext }) => {
   const page = await openScanner(extensionContext);
   await paste(page, resetLink);
-  await expect(page.getByRole("dialog")).toBeVisible();
-  await page.evaluate(() => {
+  const questionHost = page.locator("plainlink-question");
+  await expect(questionHost).toHaveCount(1);
+  const pageAccess = await page.evaluate(() => {
     const question = document.querySelector("plainlink-question");
-    question?.shadowRoot
-      ?.querySelector<HTMLButtonElement>('button[data-choice="whole-link"]')
-      ?.click();
+    return {
+      hasShadowRoot: question?.shadowRoot !== null,
+      textContent: question?.textContent ?? "",
+    };
   });
-  await expect(page.getByRole("dialog")).toBeVisible();
+  expect(pageAccess).toEqual({ hasShadowRoot: false, textContent: "" });
+  await expect(questionHost).toHaveCount(1);
   expect(await heardByPage(page)).toEqual({ pastes: [], typed: "" });
   await page.close();
 });
@@ -91,11 +195,14 @@ test("does not let the page answer its question", async ({ extensionContext }) =
 test("puts in the whole link, or nothing, when asked", async ({ extensionContext }) => {
   const page = await openScanner(extensionContext, "https://www.virustotal.com/gui/home/url");
   await paste(page, resetLink);
+  const questionHost = page.locator("plainlink-question");
+  await expect(questionHost).toHaveCount(1);
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(questionHost).toHaveCount(0);
   await expect(page.locator("#field")).toHaveValue("");
   await paste(page, resetLink);
-  await page.getByRole("button", { name: "Put in the whole link" }).click();
+  await expect(questionHost).toHaveCount(1);
+  await clickQuestionButton(extensionContext, page, "Put in the whole link");
   await expect(page.locator("#field")).toHaveValue(resetLink);
   await page.close();
 });
@@ -110,7 +217,7 @@ test("lets an ordinary link in, and asks nowhere but on a scanner", async ({
   const mail = await openScanner(extensionContext, "https://mail.example/");
   await paste(mail, resetLink);
   await expect(mail.locator("#field")).toHaveValue(resetLink);
-  await expect(mail.getByRole("dialog")).toHaveCount(0);
+  await expect(mail.locator("plainlink-question")).toHaveCount(0);
   await mail.close();
 });
 

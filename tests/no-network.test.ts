@@ -25,12 +25,21 @@ const addressPattern = /[a-z][a-z0-9+.-]*:\/\/[^\s"'`<>)]*/gi;
  * The hosted privacy policy joined on 2026-12-18: the popup's foot links to it, as Plot Armor's
  * and No Sale's do to theirs; it is opened in a tab on a click, never fetched. The extensions' own
  * site joined on 2026-12-22: the welcome page's example link opens it, also on a click only.
+ * The `exclude_matches` patterns joined on 2026-12-29: Chrome manifest exclusions that keep
+ * `content.js` out of government/military portals and payment-processor iframes, never fetched.
  */
 const allowedAddresses: ReadonlySet<string> = new Set([
   "http://",
   "https://",
   "http://*/*",
   "https://*/*",
+  "https://*.gov/*",
+  "https://*.mil/*",
+  "https://js.stripe.com/*",
+  "https://hooks.stripe.com/*",
+  "https://assets.braintreegateway.com/*",
+  "https://checkoutshopper-live.adyen.com/*",
+  "https://*.paypal.com/*",
   "https://nickharder.github.io/Nick-s-extensions/",
   "https://nickharder.github.io/plot-armor-site/support.html#plainlink",
   "https://nickharder.github.io/plot-armor-site/plainlink/privacy.html",

@@ -90,7 +90,8 @@ function elementWithText(tagName: string, text: string): HTMLElement {
  */
 function ask(secretLink: SecretLink, heldText: string, field: EventTarget | undefined): void {
   const questionHost = document.createElement("plainlink-question");
-  const shadowRoot = questionHost.attachShadow({ mode: "open" });
+  // Closed so an untrusted link-scanner page cannot inspect the secret hint or tamper with buttons.
+  const shadowRoot = questionHost.attachShadow({ mode: "closed" });
   const styleElement = document.createElement("style");
   styleElement.textContent = questionStyleSheet;
   const dialog = document.createElement("dialog");

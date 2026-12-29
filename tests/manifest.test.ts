@@ -45,4 +45,32 @@ describe("buildChromeManifest", () => {
     expect(chromeManifest.action.default_popup).toBe("popup.html");
     expect(chromeManifest.content_scripts[0]?.matches).toEqual(["http://*/*", "https://*/*"]);
   });
+
+  it("[GR-03] excludes government, military, and payment-processor frames from content.js while keeping webmail", () => {
+    const excludeMatches = chromeManifest.content_scripts[0]?.exclude_matches;
+    expect(excludeMatches).toEqual([
+      "https://*.gov/*",
+      "https://*.mil/*",
+      "https://js.stripe.com/*",
+      "https://hooks.stripe.com/*",
+      "https://assets.braintreegateway.com/*",
+      "https://checkoutshopper-live.adyen.com/*",
+      "https://*.paypal.com/*",
+    ]);
+    const webmailHosts = [
+      "mail.google.com",
+      "outlook.live.com",
+      "outlook.office.com",
+      "mail.yahoo.com",
+    ];
+    for (const webmailHost of webmailHosts) {
+      const isExcluded = (excludeMatches ?? []).some((pattern) => {
+        const patternHost = pattern.replace(/^https:\/\//, "").replace(/\/\*$/, "");
+        return patternHost.startsWith("*.")
+          ? webmailHost === patternHost.slice(2) || webmailHost.endsWith(patternHost.slice(1))
+          : webmailHost === patternHost;
+      });
+      expect(isExcluded).toBe(false);
+    }
+  });
 });
